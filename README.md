@@ -1,128 +1,96 @@
-<p align="center">
-  <img src="public/tessera-mark.svg" alt="TESSERA Logo" width="120" />
-</p>
+# Tessera
 
-<h1 align="center">TESSERA</h1>
+Mesa de RPG online: contas, campanhas privadas por código e um tabuleiro colaborativo em tempo real
+(peões, neblina de guerra, cenários, iniciativa, rolagem de dados animada, anotações do Mestre).
 
-Do latim ***tessera***, o termo designava originalmente cada pequena peça lapidada que compunha um mosaico romano e também a ficha ou selo pessoal que garantia acesso e reconhecimento entre aliados.
-
-É exatamente essa dualidade entre **peças táticas sobre um tabuleiro** e **selos privados de entrada** que o **Tessera** traz para as mesas virtuais de RPG (VTT). Um ambiente web leve, atmosférico e livre de instalações pesadas, projetado com estética de grimório editorial para Mestres e grupos conduzirem suas campanhas diretamente pelo navegador.
-
-Ao reunir tabuleiro tático, névoa de guerra, medição de alcances, controle de turnos e gestão de crônicas por selos de convite em um único lugar, o TESSERA elimina configurações complexas de servidor e interfaces poluídas que quebram a imersão da sessão.
+> **Por que "Tessera"?** Em latim, *tessera* é tanto o **dado de jogo** dos romanos quanto a **ficha de acesso** e a
+> peça de um **mosaico**: jogadores reunidos em tempo real compõem uma história maior. O Tessera nasceu como extensão
+> do Cenaculum, a "sala de reunião" onde clubes se organizam; o Tessera é a mesa virtual onde o jogo acontece.
 
 ## Funcionalidades
 
-- **Códice de Crônicas:** Criação, administração e organização de campanhas privadas separadas entre mesas que você mestra e aventuras em que participa.
-- **Acesso por Selo de Convite:** Cada campanha possui um código exclusivo (e regenerável pelo Mestre) para entrada imediata dos jogadores via link ou código.
-- **Tabuleiro Tático & Cartografia:** Grade ajustável em metros ou quadrados, zoom fluido, movimentação de tokens e marcações de *ping* em tempo real.
-- **Régua & Áreas de Efeito:** Medição instantânea de deslocamento, cones, linhas e explosões diretamente sobre o mapa.
-- **Névoa de Guerra & Regência:** Controle de visibilidade de salas, camadas ocultas e tokens reservados ao Mestre.
-- **Ordem de Iniciativa & Dados:** Acompanhamento integrado de turnos, pontos de vida, condições e rolagens compartilhadas na mesa.
-- **Estética de Grimório:** Interface autoral escura em tons de couro envelhecido, filetes em latão (`#C5A36A`) e tipografia *Cormorant Garamond*.
+- Cadastro e login (senhas com scrypt, sessão por cookie `HttpOnly`).
+- Campanhas privadas: o criador é **Mestre (GM)**; jogadores entram por código. O papel vale por campanha.
+- Tabuleiro em tempo real: peões com HP/PE/condições, neblina, régua, áreas de efeito, *ping*, desfazer.
+- Vários cenários por campanha, com notas, quadro de avisos (*handout*) e importação de peões entre cenários.
+- Iniciativa, histórico de rolagens (incluindo rolagens secretas do Mestre) e relatório da sessão em CSV.
+- Dados: `2d6+3`, `2d20kh1`, `4d6kl3` com animação.
+- Rolagens secretas do Mestre, que ele pode **revelar** aos jogadores na hora ou após 5 s, 15 s, 30 s ou 1 min (com contagem regressiva e opção de cancelar).
 
-## Stack Tecnológica
+## Stack
 
-- **Frontend:** [React](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
-- **Bundler & Dev Server:** [Vite](https://vite.dev/)
-- **Estilização:** [Tailwind CSS](https://tailwindcss.com/) + sistema visual customizado (`ts-grimoire`)
-- **Canvas & Tabuleiro:** HTML5 / SVG / TypeScript modular (`src/board`)
-- **Autenticação & API:** Sessões HTTP com cookies (`credentials: 'include'`) e endpoints REST (`/api/auth`, `/api/campaigns`)
+React 18 · TypeScript · Vite · Tailwind CSS · Express · `ws` · PostgreSQL + Prisma · Upstash Redis (opcional).
 
-## Pré-requisitos
+## Começando
 
-- [Node.js](https://nodejs.org/) (LTS recomendado)
-- [npm](https://www.npmjs.com/)
-- Servidor backend/API do TESSERA em execução (ou proxy configurado no Vite para `/api`)
+Requisitos: Node.js 20+ e Docker (ou um PostgreSQL próprio).
 
-## Como Rodar o Projeto
-
-1. **Clone o repositório:**
-   ```bash
-   git clone https://github.com/devfreitas/tessera.git
-   cd tessera
-
-2. **Instale as dependências:**
-
-```Bash
+```bash
+git clone <url-do-repositorio> tessera && cd tessera
+cp .env.example .env              # defina SESSION_SECRET: openssl rand -base64 48
+docker compose up -d db           # PostgreSQL local
 npm install
+npx prisma migrate deploy         # cria as tabelas
+npm run dev:server                # API + WebSocket em http://localhost:3000
+npm run dev                       # front-end em http://localhost:5173
 ```
 
-3. **Configure as variáveis de ambiente (se aplicável):**
+Produção local: `npm run build && npm start` (o Express serve `dist/` e o WebSocket em `/ws`).
 
-```Bash
-cp .env.example .env
-```
+### Scripts
 
-4. **Inicie o servidor de desenvolvimento:**
+| Comando | O que faz |
+|---|---|
+| `npm run typecheck` | TypeScript (cliente, servidor e configs) |
+| `npm run lint` / `npm run format` | ESLint / Prettier |
+| `npm test` | Vitest (dados, validação, visibilidade, controle de fluxo) |
+| `npm run build` | Typecheck + build do cliente (Vite) e do servidor (esbuild → `build/server.js`) |
+| `npm run db:migrate` | Cria/aplica migrations em desenvolvimento |
 
-```Bash
-npm run dev
-```
+## Configuração
 
-5. **Gere o build de produção:**
+Veja [`.env.example`](.env.example). `DATABASE_URL` e `SESSION_SECRET` são obrigatórios. Sem Upstash, o estado do
+tabuleiro vai para arquivos em `DATA_DIR`, o que serve para desenvolvimento ou uma única instância com disco
+persistente.
 
-```Bash
-npm run build
-```
+## Deploy
 
-## Estrutura de Pastas
-```Plaintext
-├── public/                 # Ativos estáticos públicos (tessera-mark.svg, favicons)
-├── src/
-│   ├── board/              # Núcleo do tabuleiro tático (board.html, board.css, lógica da mesa)
-│   ├── components/         # Telas e identidade visual do portal
-│   │   ├── LandingScreen.tsx   # Vitrine pública com demonstração animada da mesa
-│   │   ├── AuthScreen.tsx      # Entrada e cadastro no Códice (/entrar, /criar-conta)
-│   │   ├── HomeScreen.tsx      # Arquivo de Crônicas e gestão de campanhas (/cronicas)
-│   │   └── TesseraLogo.tsx     # Emblema geométrico e tipografia da marca
-│   ├── index.css           # Tokens visuais, resets de isolamento e estilos do grimório
-│   └── main.tsx            # Roteamento principal e integração Portal ↔ Tabuleiro
-├── index.html
-├── package.json
-└── tsconfig.json
-```
+O repositório inclui um [`render.yaml`](render.yaml) (Render). O serviço aplica `prisma migrate deploy` ao subir.
+Configure `DATABASE_URL`, `PASSWORD_PEPPER` e, para persistir o tabuleiro entre deploys, as credenciais do Upstash.
+O Render gera o `SESSION_SECRET`.
 
-### Fluxo de Navegação
-- / — Página inicial pública com prévia cinematográfica do tabuleiro em tempo real.
+## Estrutura (tudo em TypeScript)
 
-- /entrar e /criar-conta — Autenticação de Portador com preservação automática de códigos de convite (?sala=CODIGO).
+- `server/`: backend. `index.ts` (Express + WS), `auth.ts` e `campaigns.ts` (contas e campanhas), `room.ts`, `net.ts`, `handlers.ts` (mensagens do tabuleiro), `dice.ts`, `store.ts`, `validate.ts`, `config.ts`, `db.ts`.
+- `src/shared/`: `types.ts` define o protocolo WebSocket (`ClientMsg`/`ServerMsg`) usado por servidor **e** cliente; `constants.ts`.
+- `src/board/`: tabuleiro. `view.ts`, `tools.ts` (régua/áreas/neblina), `scenes.ts`, `menu.ts`, `notes.ts`, `session.ts`, `dice-ui.ts`, `dice-fx.ts`, `net.ts`; `board.html` (marcação) e `board.css` (tema).
+- `src/main.tsx`: portal React (entrar, criar conta, painel) que carrega o tabuleiro.
 
-- /cronicas — Painel pessoal para criar campanhas, gerenciar membros, regenerar selos e abrir mesas.
+## Modelo de acesso
 
-- /?sala=CODIGO — Sessão ativa do tabuleiro tático.
+- Toda conta autenticada pode criar campanhas; o criador recebe o papel `GM`.
+- O ingresso é feito exclusivamente por código.
+- Campanhas são privadas por padrão.
+- Os papéis `GM` e `PLAYER` pertencem à associação usuário/campanha, não à conta global.
+- A mesma conta pode ser GM em uma campanha e Player em outra.
+- A sessão web usa cookie `HttpOnly`, `SameSite=Lax` e `Secure` em produção. O token não é exposto ao JavaScript do navegador.
 
-## Como Contribuir
-Contribuições são muito bem-vindas! Para colaborar com o projeto:
+## Observação sobre o tabuleiro
 
-1. **Faça um Fork do repositório**
+O estado de jogo fica por campanha no Redis/arquivos. O WebSocket valida o cookie da conta e a associação à campanha; o papel GM vem de `campaign_members`. Tokens ocultos/em neblina são filtrados no servidor; a imagem do cenário, porém, chega inteira ao navegador do jogador (a neblina a esconde só visualmente).
 
-2. **Crie uma branch para sua feature ou correção:**
+## Documentação
 
-```Bash
-git checkout -b feat/minha-feature
-```
+- [Arquitetura](docs/ARCHITECTURE.md): módulos, protocolo, modelo de segurança e limitações.
+- [Como contribuir](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Código de Conduta](CODE_OF_CONDUCT.md)
+- [Créditos de mídia](docs/ASSETS.md)
 
-3. **Faça suas alterações seguindo o padrão de código do projeto e valide com o build e typecheck:**
+## Limitações conhecidas
 
-```Bash
-npx tsc --noEmit
-npm run build
-```
-
-4. **Faça o commit das suas alterações:**
-
-```Bash
-git commit -m "feat: minha nova funcionalidade"
-```
-
-5. **Envie para o seu fork (git push origin feat/minha-feature) e abra um Pull Request.**
-
-## Issues e Sugestões
-Encontrou algum bug, comportamento inesperado ou tem uma ideia para melhorar o TESSERA?
-
-- **Bugs:** Abra uma Issue descrevendo o problema, os passos para reproduzir, o comportamento esperado e, se possível, capturas de tela ou logs.
-
-- **Sugestões:** Abra uma Issue com a proposta de melhoria ou nova funcionalidade para discutirmos antes da implementação.
+- O servidor mantém as salas em memória: roda em **uma instância**.
+- A imagem do cenário chega inteira aos jogadores; a neblina a esconde só visualmente.
+- Sem verificação de e-mail nem recuperação de senha (ainda).
 
 ## Licença
-Este projeto está sob a licença especificada no arquivo [LICENSE](LICENSE)
+
+[MIT](LICENSE)

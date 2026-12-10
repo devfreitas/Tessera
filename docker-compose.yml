@@ -1,0 +1,15 @@
+# Postgres local para desenvolvimento: `docker compose up -d db`
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tessera
+      POSTGRES_PASSWORD: tessera
+      POSTGRES_DB: tessera
+    ports:
+      - '5432:5432'
+    volumes:
+      - tessera-db:/var/lib/postgresql/data
+
+volumes:
+  tessera-db:

@@ -1,0 +1,19 @@
+# dependências e builds
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# segredos e dados locais — nunca versionar
+.env
+.env.*
+!.env.example
+data/
+
+# sistema / editores
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log

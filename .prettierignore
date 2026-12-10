@@ -1,0 +1,6 @@
+dist
+build
+node_modules
+package-lock.json
+prisma/migrations
+public

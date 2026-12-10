@@ -1,0 +1,68 @@
+import type { ServerMsg } from '../shared/types';
+import { $, esc, toast } from './dom';
+import { enqueueRoll } from './dice-fx';
+import { logRoll, updateRoll } from './dice-ui';
+import { addLog, clearSessionLog } from './session';
+import { LETTERS, RT, S, pid, sala } from './state';
+import { setAreas, showPing } from './tools';
+import { refreshNotesFromSync } from './notes';
+import { renderAll, renderRoster, renderScenes, renderTokens, setFog, setImage, setMaster, setSession } from './view';
+
+let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+
+function onMessage(m: ServerMsg): void {
+  switch (m.type) {
+    case 'state':
+      S.me = m.me; S.scenes = m.scenes; S.current = m.current; S.tokens = m.tokens; S.init = m.init;
+      setMaster(m.master); setSession(m.sessionActive); setImage(m.image); setFog(m.fog); setAreas(m.areas); renderAll();
+      $('dlog').innerHTML = ''; m.rolls.forEach(r => logRoll(r, false));
+      break;
+    case 'image': if (m.id === S.current) setImage(m.image); break;
+    case 'scene':
+      S.scenes = m.scenes; S.current = m.current; S.tokens = m.tokens || []; S.init = m.init || S.init;
+      setImage(m.image); setFog(m.fog); setAreas(m.areas); renderAll();
+      break;
+    case 'scenes': S.scenes = m.scenes; S.current = m.current; renderScenes(); renderRoster(); break;
+    case 'fog': setFog(m.fog); break;
+    case 'handout': {
+      const sc = S.scenes.find(x => x.id === m.id);
+      if (sc) sc.handout = m.handout || undefined;
+      if (m.id === S.current) refreshNotesFromSync();
+      break;
+    }
+    case 'areas': setAreas(m.areas); break;
+    case 'session': setSession(m.active); if (!m.active) clearSessionLog(); break;
+    case 'tokens': S.tokens = m.tokens; renderTokens(); renderRoster(); break;
+    case 'moved': {
+      const t = S.tokens.find(x => x.id === m.id);
+      if (!t) break;
+      const from = `${LETTERS[t.col]}${t.row + 1}`, to = `${LETTERS[m.col]}${m.row + 1}`;
+      t.col = m.col; t.row = m.row;
+      addLog('Movimento', t.name, `${from} -> ${to}`);
+      renderTokens(); renderRoster();
+      break;
+    }
+    case 'roll':
+      addLog('Dado', m.roll.who, `${m.roll.expr} = ${m.roll.total}${m.roll.secret ? ' (secreta)' : ''}`);
+      enqueueRoll(m.roll);
+      break;
+    case 'rollUpdate': updateRoll(m.roll); break;
+    case 'rollReveal':
+      addLog('Dado revelado', m.roll.who, `${m.roll.expr} = ${m.roll.total}`);
+      if (S.master) { updateRoll(m.roll); toast(`Rolagem revelada aos jogadores: <span class="tot">${m.roll.total}</span>`); }
+      else enqueueRoll(m.roll);   // jogadores veem a rolagem agora: animação, aviso e histórico
+      break;
+    case 'ping': showPing(m); break;
+    case 'toast': toast(esc(m.msg)); break;
+    case 'error': alert(m.msg); break;
+  }
+}
+
+/** conecta ao servidor (a sessão do login vai no cookie) e reconecta sozinho se cair */
+export function connect(): void {
+  const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+  const ws = new WebSocket(`${proto}${location.host}/ws?sala=${encodeURIComponent(sala)}&pid=${encodeURIComponent(pid)}`);
+  RT.ws = ws;
+  ws.onclose = () => { clearTimeout(reconnectTimer); reconnectTimer = setTimeout(connect, 1500); };
+  ws.onmessage = e => { onMessage(JSON.parse(e.data as string) as ServerMsg); };
+}

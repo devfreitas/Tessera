@@ -1,0 +1,334 @@
+<div class="bar">
+  <button id="toggleAdd"><span data-lucide="user-plus"></span> Personagem</button>
+  <span class="grp">
+    <select id="sceneSel" title="Cenário"></select>
+    <span class="mo">
+      <button id="sAdd" title="Novo cenário"><span data-lucide="plus"></span> Cenário</button>
+      <button id="sImport" title="Trazer personagens de outro cenário"><span data-lucide="users"></span> Trazer</button>
+      <button id="sRen" title="Renomear cenário"><span data-lucide="pencil"></span></button>
+      <button id="sDel" title="Excluir cenário"><span data-lucide="trash-2"></span></button>
+      <button id="img" title="Definir imagem do cenário"><span data-lucide="image"></span></button>
+      <button id="noimg" title="Remover imagem do cenário"><span data-lucide="x"></span></button>
+    </span>
+  </span>
+  <span class="sep"></span>
+  <span id="roomBadge" class="mo"></span>
+  <button id="sessionBtn" class="pri"><span data-lucide="play"></span> Iniciar Sessão</button>
+  <button id="masterBtn" style="display:none"><span data-lucide="key-round"></span> Mestre</button>
+  <input id="file" type="file" accept="image/*" hidden>
+  <input id="tokFile" type="file" accept="image/*" hidden>
+  <input id="tokFile2" type="file" accept="image/*" hidden>
+</div>
+<div id="addPop">
+  <div class="row">
+    <input id="name" type="text" placeholder="Nome do personagem" maxlength="24">
+  </div>
+  <div class="color-picker-row">
+    <span class="cp-lbl">Cor do token</span>
+    <div class="cp-swatches" id="colorSwatches">
+      <button type="button" class="cp-dot on" data-col="#E74C3C" style="background:#E74C3C" title="Carmesim"></button>
+      <button type="button" class="cp-dot" data-col="#C5A36A" style="background:#C5A36A" title="Ouro"></button>
+      <button type="button" class="cp-dot" data-col="#3B82F6" style="background:#3B82F6" title="Safira"></button>
+      <button type="button" class="cp-dot" data-col="#10B981" style="background:#10B981" title="Esmeralda"></button>
+      <button type="button" class="cp-dot" data-col="#A855F7" style="background:#A855F7" title="Ametista"></button>
+    </div>
+    <label class="cp-custom" id="colorWrap" style="background:#E74C3C" title="Escolher outra cor">
+      <span data-lucide="pipette"></span>
+      <input id="color" type="color" value="#e74c3c">
+    </label>
+  </div>
+  <div class="row"><input id="hpIn" type="number" min="1" max="9999" placeholder="HP máx" title="HP (vida) máximo" style="flex:1"><input id="peIn" type="number" min="1" max="9999" placeholder="PE máx" title="PE (energia / mana) máximo" style="flex:1"><button id="tokPhoto" title="Foto do personagem (opcional)"><span data-lucide="camera"></span></button></div>
+  <div id="idModeRow" class="id-choice" title="Escolha como seu nome aparece no ping, dados e ações da mesa">
+    <span class="id-choice-lbl">Identidade na mesa:</span>
+    <div class="id-choice-pills">
+      <button type="button" data-idmode="character" class="on">Personagem</button>
+      <button type="button" data-idmode="player" id="idModePlayerBtn">Meu nome</button>
+    </div>
+  </div>
+  <button id="add" class="pri wide">Adicionar ao tabuleiro</button>
+</div>
+<div id="dock">
+  <button id="mMove" class="on" title="Mover"><span data-lucide="move"></span> Mover</button>
+  <button id="mRuler" title="Régua"><span data-lucide="ruler"></span> Régua</button>
+  <button id="mAreas" title="Áreas de efeito (círculo, cone, linha, quadrado)"><span data-lucide="radar"></span> Áreas</button>
+  <span class="mo"><button id="mFog" title="Neblina de guerra"><span data-lucide="cloud-fog"></span> Neblina</button></span>
+  <button id="notesBtn" title="Caderno de notas, pistas e quadro da mesa"><span data-lucide="notebook-pen"></span> Notas</button>
+  <span class="dsep"></span>
+  <button id="gridBtn" title="Mostrar/ocultar grade"><span data-lucide="grid-3x3"></span></button>
+  <button id="undo" title="Desfazer (Ctrl+Z)"><span data-lucide="undo-2"></span></button>
+  <span class="dsep"></span>
+  <button id="zOut" title="Menos zoom"><span data-lucide="zoom-out"></span></button>
+  <button id="zReset" title="Zoom 100%"><span data-lucide="maximize-2"></span></button>
+  <button id="zIn" title="Mais zoom"><span data-lucide="zoom-in"></span></button>
+  <span class="dsep"></span>
+  <button id="diceBtn" title="Dados"><span data-lucide="dices"></span> Dados</button>
+  <button id="logBtn" title="Relatório da sessão"><span data-lucide="scroll-text"></span> Relatório</button>
+</div>
+<div id="areaTools" class="ts-subdock" style="display:none" role="region" aria-label="Opções de áreas de efeito">
+  <span class="tsd-badge">Áreas</span>
+  <div class="tsd-shapes">
+    <button type="button" data-ash="circle" class="on" title="Círculo (raio)"><span class="tsd-ico">○</span> Círculo</button>
+    <button type="button" data-ash="cone" title="Cone direcional"><span class="tsd-ico">◣</span> Cone</button>
+    <button type="button" data-ash="line" title="Linha reta"><span class="tsd-ico">▬</span> Linha</button>
+    <button type="button" data-ash="square" title="Quadrado / Cubo"><span class="tsd-ico">▢</span> Quadrado</button>
+  </div>
+  <span class="tsd-sep"></span>
+  <label class="tsd-color" title="Cor da área">
+    <span>Cor</span>
+    <input type="color" id="areaColor" value="#C5A36A">
+  </label>
+  <label class="tsd-check" title="Desaparece automaticamente após alguns segundos">
+    <input type="checkbox" id="areaTtl" checked>
+    <span>Temporária</span>
+  </label>
+  <span class="tsd-sep"></span>
+  <button type="button" id="areaClear" class="tsd-danger" title="Apagar todas as áreas">Limpar</button>
+  <button type="button" class="tsd-done" data-exit-mode="1" title="Voltar para Mover (Esc)">Concluir</button>
+</div>
+<div class="mo ts-subdock" id="fogTools" style="display:none" role="region" aria-label="Opções de neblina de guerra">
+  <span class="tsd-badge">Neblina</span>
+  <span class="tsd-hint">Clique ou arraste no mapa para alternar células</span>
+  <span class="tsd-sep"></span>
+  <button type="button" id="fogCover" title="Ocultar todo o mapa com neblina">Cobrir tudo</button>
+  <button type="button" id="fogClear" title="Revelar todo o mapa">Revelar tudo</button>
+  <button type="button" class="tsd-done" data-exit-mode="1" title="Voltar para Mover (Esc)">Concluir</button>
+</div>
+<div id="roster" class="bar"></div>
+<main id="main">
+  <div id="sessionGate">
+    <span data-lucide="lock" style="width:32px;height:32px;opacity:.7"></span>
+    <b>Sessão não iniciada</b>
+    <span>Aguardando o Mestre iniciar a sessão para liberar o tabuleiro.</span>
+  </div>
+  <div id="frame">
+    <div></div>
+    <div id="colsHdr"></div>
+    <div id="board">
+      <div id="grid"></div>
+      <div id="empty" class="empty">Nenhum mapa carregado — o mestre pode enviar uma imagem na barra superior</div>
+      <svg id="areas" viewBox="0 0 21 12" preserveAspectRatio="none"></svg>
+      <div id="fog"></div>
+      <svg id="ruler" viewBox="0 0 21 12" preserveAspectRatio="none">
+        <g id="rCells"></g>
+        <line id="rlineBg" stroke="rgba(16,16,15,0.85)" stroke-width="0.22" stroke-linecap="round"/>
+        <line id="rline" stroke="#D3B47E" stroke-width="0.11" stroke-linecap="round" stroke-dasharray="0.24 0.16"/>
+        <circle id="rStart" r="0.2" fill="#C5A36A" stroke="#151412" stroke-width="0.06"/>
+        <circle id="rEnd" r="0.24" fill="#F0ECE5" stroke="#C5A36A" stroke-width="0.08"/>
+      </svg>
+      <div id="rlabel"></div>
+    </div>
+    <div id="rowsHdr"></div>
+  </div>
+</main>
+<div id="endModal">
+  <div class="box">
+    <h3>Encerrar Sessão</h3>
+    <p id="endSummary" style="margin:0;font-size:13px;color:var(--soft)"></p>
+    <div class="actions">
+      <button id="dlCsv" class="wide"><span data-lucide="download"></span> Baixar Relatório (.csv)</button>
+      <button id="confirmEnd" class="dng wide">Encerrar Sessão</button>
+      <button id="cancelEnd" class="wide">Continuar Jogando</button>
+    </div>
+  </div>
+</div>
+<div id="importModal">
+  <div class="box">
+    <h3>Trazer Personagens</h3>
+    <select id="impFrom"></select>
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;opacity:.8">
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="impAll" checked> Selecionar todos</label>
+      <span id="impCount"></span>
+    </div>
+    <div id="impList"></div>
+    <div class="actions">
+      <button data-imp="duplicate" class="pri wide"><span data-lucide="copy"></span> Duplicar (só quem ainda não está aqui)</button>
+      <button data-imp="replace" class="dng wide"><span data-lucide="refresh-cw"></span> Substituir (atualizar quem já está aqui)</button>
+      <button data-imp="move" class="wide"><span data-lucide="arrow-right"></span> Mover (tirar do cenário de origem)</button>
+      <button id="impCancel" class="wide">Cancelar</button>
+    </div>
+  </div>
+</div>
+<div id="logPanel">
+  <div class="lh"><b style="display:inline-flex;align-items:center;gap:6px"><span data-lucide="scroll-text"></span> Relatório da Sessão</b><button id="logX"><span data-lucide="x"></span></button></div>
+  <div id="logList"></div>
+</div>
+<div id="toast"></div>
+<canvas id="dgl"></canvas>
+<div id="dstage"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <radialGradient id="dg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#8a6f4a"/><stop offset="1" stop-color="#2a2118"/></radialGradient>
+  <radialGradient id="dgn" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#a58bb8"/><stop offset="1" stop-color="#2c2036"/></radialGradient>
+  <radialGradient id="dgc" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#b8860b"/></radialGradient>
+  <radialGradient id="dgf" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ff7a70"/><stop offset="1" stop-color="#7a1010"/></radialGradient>
+</defs></svg>
+<div id="dice">
+  <div class="dh"><b style="display:inline-flex;align-items:center;gap:6px"><span data-lucide="dices"></span> Dados</b><button id="diceX"><span data-lucide="x"></span></button></div>
+  <div class="dq" id="dq"></div>
+  <div id="dpool"></div>
+  <div class="dmodrow"><span>Modificador</span><div class="step"><button id="dmMinus">−</button><input id="dmod" type="number" value="0" title="Modificador"><button id="dmPlus">+</button></div></div>
+  <div class="dgo"><button id="dclear" title="Esvaziar a seleção">Limpar</button><button id="droll"><span data-lucide="dices"></span> Rolar <span id="dgoTxt"></span></button></div>
+  <div class="dadvrow"><button id="dadv" title="Rola 2d20 e fica com o maior">▲ Vantagem</button><button id="ddis" title="Rola 2d20 e fica com o menor">▼ Desvantagem</button></div>
+  <details id="dcustom"><summary>Fórmula livre</summary><div class="dr"><input id="dexpr" type="text" placeholder="ex.: 4d6kh3+2"><button id="dgo2">Rolar</button></div></details>
+  <div class="dtog"><label><input type="checkbox" id="danim" checked><span>Animação</span></label><label><input type="checkbox" id="dsnd" checked><span>Som</span></label><label class="mo"><input type="checkbox" id="dsec"><span>🔒 Secreta</span></label></div>
+  <div class="dlh">Histórico</div>
+  <div id="dlog"></div>
+</div>
+<div id="notes">
+  <div class="dh">
+    <b style="display:inline-flex;align-items:center;gap:6px"><span data-lucide="notebook-pen"></span> Notas · <span id="notesScene"></span></b>
+    <div class="notes-top-actions">
+      <button type="button" id="notesSearchBtn" title="Buscar nas notas (Ctrl+F)"><span data-lucide="search"></span></button>
+      <button type="button" id="notesExportBtn" title="Exportar caderno em Markdown (.md)"><span data-lucide="download"></span></button>
+      <button type="button" id="notesX" title="Fechar"><span data-lucide="x"></span></button>
+    </div>
+  </div>
+
+  <div class="notes-tabs" role="tablist">
+    <button type="button" class="ntab on" data-ntab="general">Geral</button>
+    <button type="button" class="ntab" data-ntab="npcs">NPCs &amp; Ficha</button>
+    <button type="button" class="ntab" data-ntab="clues">Missões &amp; Pistas</button>
+    <button type="button" class="ntab ntab-shared" data-ntab="handout" title="Compartilhado em tempo real com toda a mesa">Quadro da Mesa</button>
+  </div>
+
+  <div id="notesSearchBar" class="notes-search" style="display:none">
+    <input type="search" id="notesSearchInput" placeholder="Buscar termo nesta aba…">
+    <span id="notesSearchCount">0</span>
+    <button type="button" id="notesSearchClose" title="Fechar busca">×</button>
+  </div>
+
+  <div class="notes-toolbar" id="notesToolbar">
+    <div class="notes-mode-switch">
+      <button type="button" id="notesModeEdit" class="on">Editar</button>
+      <button type="button" id="notesModeRead">Ler &amp; Checklist</button>
+    </div>
+    <div class="notes-templates" id="notesTemplates">
+      <button type="button" data-tpl="session" title="Inserir cabeçalho de sessão">+ Sessão</button>
+      <button type="button" data-tpl="npc" title="Inserir ficha rápida de NPC">+ NPC</button>
+      <button type="button" data-tpl="check" title="Inserir item de checklist">- [ ]</button>
+    </div>
+  </div>
+
+  <div id="notesScopeHint" class="notes-scope"></div>
+
+  <textarea id="notesTxt" maxlength="12000" placeholder="Escreva suas anotações em Markdown (- [ ] para checklist, **negrito**, # título)…"></textarea>
+  <div id="notesPreview" class="notes-preview" style="display:none"></div>
+
+  <div class="notes-foot">
+    <small id="notesSt">Salvo automaticamente</small>
+    <small id="notesStats">0 caracteres</small>
+  </div>
+</div>
+<div id="tokenStatModal" role="dialog" aria-modal="true" aria-labelledby="tsmTitle">
+  <div class="box">
+    <div class="tsm-head">
+      <div>
+        <span class="tsm-kicker" id="tsmKicker">PERSONAGEM</span>
+        <h3 id="tsmTitle">Ajustar Atributo</h3>
+      </div>
+      <button type="button" id="tsmClose" title="Fechar (Esc)"><span data-lucide="x"></span></button>
+    </div>
+
+    <div id="tsmMeter" class="tsm-meter" style="display:none">
+      <div class="tsm-meter-top">
+        <span id="tsmMeterLbl">HP</span>
+        <b id="tsmMeterVal">10 / 10</b>
+      </div>
+      <div class="tsm-track"><i id="tsmMeterFill"></i></div>
+    </div>
+
+    <div id="tsmDeltaBody" class="tsm-body" style="display:none">
+      <div class="tsm-quick" id="tsmQuickBtns">
+        <button type="button" data-delta="-10">-10</button>
+        <button type="button" data-delta="-5">-5</button>
+        <button type="button" data-delta="-1">-1</button>
+        <button type="button" data-delta="1">+1</button>
+        <button type="button" data-delta="5">+5</button>
+        <button type="button" data-delta="10">+10</button>
+      </div>
+      <label class="tsm-field">
+        <span id="tsmDeltaLbl">Valor a adicionar ou subtrair</span>
+        <input id="tsmDeltaIn" type="number" step="1" placeholder="Ex.: -5 ou 4">
+      </label>
+      <div class="tsm-actions">
+        <button type="button" id="tsmFullBtn" class="wide">Restaurar máximo</button>
+        <button type="button" id="tsmDeltaApply" class="pri wide">Aplicar</button>
+      </div>
+    </div>
+
+    <div id="tsmMaxBody" class="tsm-body" style="display:none">
+      <div class="tsm-grid2">
+        <label class="tsm-field">
+          <span>Valor máximo</span>
+          <input id="tsmMaxIn" type="number" min="1" max="9999" step="1" placeholder="Ex.: 30">
+        </label>
+        <label class="tsm-field">
+          <span>Valor atual</span>
+          <input id="tsmCurIn" type="number" min="0" max="9999" step="1" placeholder="Igual ao máx">
+        </label>
+      </div>
+      <div class="tsm-actions">
+        <button type="button" id="tsmClearBar" class="dng wide">Remover barra</button>
+        <button type="button" id="tsmMaxApply" class="pri wide">Salvar</button>
+      </div>
+    </div>
+
+    <div id="tsmRenameBody" class="tsm-body" style="display:none">
+      <label class="tsm-field">
+        <span>Nome do personagem</span>
+        <input id="tsmNameIn" type="text" maxlength="24" placeholder="Nome">
+      </label>
+      <div class="tsm-actions">
+        <button type="button" id="tsmRenameCancel" class="wide">Cancelar</button>
+        <button type="button" id="tsmRenameApply" class="pri wide">Salvar nome</button>
+      </div>
+    </div>
+
+    <div id="tsmColorBody" class="tsm-body" style="display:none">
+      <div class="tsm-color-preview-wrap">
+        <div id="tsmColorTokenPreview" class="tsm-color-circle">NE</div>
+        <div class="tsm-color-info">
+          <span class="tsm-color-sub">Cor selecionada</span>
+          <b id="tsmColorHex">#E74C3C</b>
+        </div>
+        <label class="tsm-custom-btn" title="Escolher cor personalizada">
+          <span data-lucide="pipette"></span>
+          <span>Livre</span>
+          <input id="tsmColorIn" type="color" value="#e74c3c">
+        </label>
+      </div>
+      <div class="tsm-palette" id="tsmColorPalette">
+        <button type="button" data-col="#E74C3C" style="background:#E74C3C" title="Carmesim"></button>
+        <button type="button" data-col="#C5A36A" style="background:#C5A36A" title="Ouro"></button>
+        <button type="button" data-col="#2938A8" style="background:#2938A8" title="Azul Real"></button>
+        <button type="button" data-col="#3B82F6" style="background:#3B82F6" title="Safira"></button>
+        <button type="button" data-col="#10B981" style="background:#10B981" title="Esmeralda"></button>
+        <button type="button" data-col="#A855F7" style="background:#A855F7" title="Ametista"></button>
+        <button type="button" data-col="#F59E0B" style="background:#F59E0B" title="Âmbar"></button>
+        <button type="button" data-col="#64748B" style="background:#64748B" title="Ardósia"></button>
+      </div>
+      <div class="tsm-actions">
+        <button type="button" id="tsmColorCancel" class="wide">Cancelar</button>
+        <button type="button" id="tsmColorApply" class="pri wide">Aplicar cor</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<div id="menu">
+  <button id="mRename"><span data-lucide="pencil"></span> Renomear</button>
+  <button id="mColor"><span data-lucide="palette"></span> Mudar cor</button>
+  <button id="mImg"><span data-lucide="image"></span> Mudar imagem</button>
+  <button id="mNoImg"><span data-lucide="image-off"></span> Tirar imagem</button>
+  <div class="msep"></div>
+  <button id="mHp"><span data-lucide="heart"></span> Definir HP máximo…</button>
+  <button id="mDmg"><span data-lucide="heart-pulse"></span> Adicionar / subtrair HP…</button>
+  <button id="mPe"><span data-lucide="zap"></span> Definir Mana (PE) máxima…</button>
+  <button id="mPeUse"><span data-lucide="sparkles"></span> Adicionar / subtrair Mana (PE)…</button>
+  <div class="msep"></div>
+  <div class="row"><span>Tamanho</span><button data-sz="1">1×1</button><button data-sz="2">2×2</button><button data-sz="3">3×3</button></div>
+  <div class="msep mo"></div>
+  <button id="mIdentity"><span data-lucide="badge-check"></span> <span id="mIdentityTxt">Usar na mesa</span></button>
+  <button id="mFree" class="mo"><span data-lucide="unlock"></span> Liberar p/ todos</button>
+  <button id="mDel" class="mo"><span data-lucide="trash-2"></span> Remover</button>
+  <input id="mColorIn" type="color" hidden>
+</div>

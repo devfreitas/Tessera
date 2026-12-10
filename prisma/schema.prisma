@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String            @id @default(uuid()) @db.Uuid
+  name          String            @db.VarChar(60)
+  email         String            @unique @db.VarChar(254)
+  passwordHash  String
+  emailVerified DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  sessions      Session[]
+  memberships   CampaignMember[]
+  createdCampaigns Campaign[]     @relation("CampaignCreator")
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique
+  userId    String   @db.Uuid
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Campaign {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        String           @db.VarChar(80)
+  code        String           @unique @db.VarChar(12)
+  visibility  CampaignVisibility @default(PRIVATE)
+  creatorId   String           @db.Uuid
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  creator     User             @relation("CampaignCreator", fields: [creatorId], references: [id])
+  members     CampaignMember[]
+
+  @@index([creatorId])
+  @@map("campaigns")
+}
+
+model CampaignMember {
+  id         String       @id @default(uuid()) @db.Uuid
+  campaignId String       @db.Uuid
+  userId     String       @db.Uuid
+  role       CampaignRole
+  joinedAt   DateTime     @default(now())
+  campaign   Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, userId])
+  @@index([userId])
+  @@map("campaign_members")
+}
+
+enum CampaignRole {
+  GM
+  PLAYER
+}
+
+enum CampaignVisibility {
+  PRIVATE
+}

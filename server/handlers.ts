@@ -1,0 +1,346 @@
+import { COLS, COND_OK, ROWS } from '../src/shared/constants';
+import type { Area, ClientMsg, RollEntry, Scene, Token } from '../src/shared/types';
+import { MAX_SCENE_IMG, MAX_SCENES, MAX_TOKEN_IMG, MAX_TOKENS } from './config';
+import { rollDice } from './dice';
+import { clamp, clean, okColor, okImg } from './validate';
+import { broadcast, canControl, isMaster, send, sendInit, sendScene, sendScenes, sendTokens, syncVisibility } from './net';
+import { type Client, type Room, type UndoAction, loadImage, save, sceneOf, sceneTokens, uid } from './room';
+import { cancelReveal, scheduleReveal } from './reveal';
+import { IMG, store } from './store';
+
+const tokSize = (t: Token) => t.size || 1;
+
+const pushUndo = (r: Room, ws: Client, e: UndoAction) => {
+  r.undo.push({ actor: ws.pidHash, ...e });
+  if (r.undo.length > 80) r.undo.shift();
+};
+
+function removeInit(r: Room, id: string): void {
+  const L = r.init.list, i = L.findIndex(e => e.id === id);
+  if (i < 0) return;
+  L.splice(i, 1);
+  if (r.init.turnId === id) r.init.turnId = L.length ? L[i % L.length].id : null;
+  if (!L.length) { r.init.round = 1; r.init.started = false; }
+}
+
+export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
+  const master = isMaster(ws);
+  const find = (id: string) => sceneTokens(r).find(t => t.id === id);
+
+  switch (m.type) {
+    case 'sessionStart':
+      if (!master) return;
+      r.sessionActive = true;
+      broadcast(r, { type: 'session', active: true });
+      return;
+
+    case 'sessionEnd':
+      if (!master) return;
+      r.sessionActive = false; r.tokens = []; r.undo = [];
+      r.scenes.forEach(s => { s.fog = []; s.tokens = []; });
+      save(r);
+      broadcast(r, { type: 'session', active: false });
+      sendTokens(r);
+      broadcast(r, { type: 'fog', fog: [] });
+      return;
+
+    // ---------- peões ----------
+    case 'addToken': {
+      const toks = sceneTokens(r);
+      if (!master && toks.some(t => t.owner === ws.pidHash)) return send(ws, { type: 'error', msg: 'Você já possui um personagem neste cenário.' });
+      if (toks.length >= MAX_TOKENS) return send(ws, { type: 'error', msg: 'Limite de personagens atingido.' });
+      const id = uid();
+      const t: Token = {
+        id, gid: id, name: clean(m.name) || '?', color: okColor(m.color) ? m.color : '#e74c3c',
+        col: clamp(m.col, 0, COLS - 1), row: clamp(m.row, 0, ROWS - 1), size: 1,
+        owner: ws.pidHash, ownerName: clean(ws.displayName) || 'Jogador',
+      };
+      if (okImg(m.img, MAX_TOKEN_IMG)) t.img = m.img;
+      if (Number(m.hp) > 0) t.hp = t.maxHp = clamp(m.hp, 1, 9999);
+      if (Number(m.pe) > 0) t.pe = t.maxPe = clamp(m.pe, 1, 9999);
+      toks.push(t); sendTokens(r); save(r);
+      return;
+    }
+    case 'moveToken': {
+      const t = find(m.id);
+      if (!t || !canControl(ws, t)) return;
+      const pc = t.col, pr = t.row;
+      t.col = clamp(m.col, 0, COLS - tokSize(t)); t.row = clamp(m.row, 0, ROWS - tokSize(t));
+      if (pc !== t.col || pr !== t.row) pushUndo(r, ws, { t: 'move', id: t.id, col: pc, row: pr });
+      syncVisibility(r, t); save(r);
+      return;
+    }
+    case 'editToken': {
+      const t = find(m.id);
+      if (!t || !canControl(ws, t)) return;
+      if (m.name !== undefined) t.name = clean(m.name) || t.name;
+      if (okColor(m.color)) t.color = m.color;
+      if ('img' in m) { if (m.img === null) delete t.img; else if (okImg(m.img, MAX_TOKEN_IMG)) t.img = m.img; }
+      if ('hp' in m) {
+        pushUndo(r, ws, { t: 'hp', id: t.id, hp: t.hp, maxHp: t.maxHp });
+        if (m.hp === null) { delete t.hp; delete t.maxHp; }
+        else {
+          t.hp = clamp(m.hp, -999, 9999);
+          if (m.maxHp != null) t.maxHp = clamp(m.maxHp, 1, 9999);
+          if (t.maxHp == null) t.maxHp = Math.max(1, t.hp);
+        }
+      }
+      if ('pe' in m) {
+        pushUndo(r, ws, { t: 'pe', id: t.id, pe: t.pe, maxPe: t.maxPe });
+        if (m.pe === null) { delete t.pe; delete t.maxPe; }
+        else {
+          t.pe = clamp(m.pe, 0, 9999);
+          if (m.maxPe != null) t.maxPe = clamp(m.maxPe, 1, 9999);
+          if (t.maxPe == null) t.maxPe = Math.max(1, t.pe);
+        }
+      }
+      if (Array.isArray(m.conds)) t.conds = [...new Set(m.conds)].filter(c => (COND_OK as readonly string[]).includes(c)).slice(0, 6);
+      if ('size' in m) { t.size = clamp(m.size, 1, 3) || 1; t.col = clamp(t.col, 0, COLS - t.size); t.row = clamp(t.row, 0, ROWS - t.size); }
+      sendTokens(r); save(r);
+      return;
+    }
+    case 'hideToken': {
+      if (!master) return;
+      const t = find(m.id); if (!t) return;
+      t.hidden = !!m.hidden; if (!t.hidden) delete t.hidden;
+      sendTokens(r); save(r);
+      return;
+    }
+    case 'freeToken': {
+      if (!master) return;
+      const t = find(m.id); if (!t) return;
+      t.owner = null; t.ownerName = null; sendTokens(r); save(r);
+      return;
+    }
+    case 'removeToken': {
+      if (!master) return;
+      const sc = sceneOf(r);
+      sc.tokens = sc.tokens.filter(t => t.id !== m.id);
+      removeInit(r, m.id); sendTokens(r); save(r);
+      return;
+    }
+    case 'undo': {
+      for (let i = r.undo.length - 1; i >= 0; i--) {
+        const u = r.undo[i];
+        if (u.actor !== ws.pidHash) continue;
+        r.undo.splice(i, 1);
+        if (u.t === 'fog') {
+          const sc = r.scenes.find(x => x.id === u.sid); if (!sc) continue;
+          sc.fog = u.fog;
+          if (sc.id === r.current) { broadcast(r, { type: 'fog', fog: sc.fog }); syncVisibility(r); }
+          save(r); return;
+        }
+        const t = find(u.id);
+        if (!t || !canControl(ws, t)) continue;
+        if (u.t === 'move') { t.col = u.col; t.row = u.row; syncVisibility(r, t); save(r); return; }
+        if (u.t === 'pe') {
+          if (u.pe === undefined) { delete t.pe; delete t.maxPe; } else { t.pe = u.pe; t.maxPe = u.maxPe; }
+          sendTokens(r); save(r); return;
+        }
+        if (u.t === 'hp') {
+          if (u.hp === undefined) { delete t.hp; delete t.maxHp; } else { t.hp = u.hp; t.maxHp = u.maxHp; }
+          sendTokens(r); save(r); return;
+        }
+      }
+      return send(ws, { type: 'toast', msg: 'Nada para desfazer.' });
+    }
+
+    // ---------- dados e ping ----------
+    case 'roll': {
+      const res = rollDice(m.expr);
+      if (!res) return send(ws, { type: 'error', msg: 'Expressão inválida. Exemplos: 1d20+5, 2d6+3, 2d20kh1' });
+      const secret = !!m.secret && master;
+      const entry: RollEntry = { id: uid(), who: clean(m.name) || 'Jogador', expr: String(m.expr).slice(0, 60), detail: res.detail, total: res.total, dice: res.dice, mod: res.mod, secret, ts: Date.now() };
+      r.rolls.push(entry); if (r.rolls.length > 40) r.rolls.shift();
+      r.clients.forEach(c => { if (!secret || isMaster(c)) send(c, { type: 'roll', roll: entry }); });
+      return;
+    }
+    case 'revealRoll':
+      if (master) scheduleReveal(r, String(m.id), Number(m.delay));
+      return;
+    case 'cancelReveal':
+      if (master) cancelReveal(r, String(m.id));
+      return;
+    case 'ping': {
+      const now = Date.now();
+      if (now - (ws.lastPing || 0) < 400) return;
+      ws.lastPing = now;
+      const fx = Math.max(0, Math.min(1, Number(m.fx) || 0)), fy = Math.max(0, Math.min(1, Number(m.fy) || 0));
+      broadcast(r, { type: 'ping', fx, fy, who: clean(m.name) || 'Jogador' });
+      return;
+    }
+
+    // ---------- imagem e cenários (só mestre) ----------
+    case 'setImage': {
+      if (!master) return;
+      if (!okImg(m.image, MAX_SCENE_IMG)) return send(ws, { type: 'error', msg: 'Imagem muito grande.' });
+      r.images.set(r.current, m.image);
+      broadcast(r, { type: 'image', id: r.current, image: m.image });
+      try { await store.set(IMG(r.name, r.current), m.image); }
+      catch (e) { console.error((e as Error).message); send(ws, { type: 'error', msg: 'Não consegui salvar a imagem (ela some se o servidor reiniciar).' }); }
+      return;
+    }
+    case 'clearImage': {
+      if (!master) return;
+      r.images.set(r.current, null);
+      broadcast(r, { type: 'image', id: r.current, image: null });
+      try { await store.set(IMG(r.name, r.current), ''); } catch { /* sem imagem salva: nada a fazer */ }
+      return;
+    }
+    case 'addScene': {
+      if (!master) return;
+      if (r.scenes.length >= MAX_SCENES) return send(ws, { type: 'error', msg: 'Limite de cenários atingido.' });
+      const s: Scene = { id: uid(), name: clean(m.name) || 'Cenário ' + (r.scenes.length + 1), fog: [], tokens: [] };
+      r.scenes.push(s); r.current = s.id; r.images.clear(); r.images.set(s.id, null);
+      sendScene(r); save(r);
+      return;
+    }
+    case 'renameScene': {
+      if (!master) return;
+      const s = r.scenes.find(x => x.id === m.id); if (!s) return;
+      s.name = clean(m.name) || s.name; sendScenes(r); save(r);
+      return;
+    }
+    case 'deleteScene': {
+      if (!master || r.scenes.length <= 1) return;
+      const i = r.scenes.findIndex(s => s.id === m.id); if (i < 0) return;
+      r.scenes.splice(i, 1);
+      try { await store.set(IMG(r.name, m.id), ''); } catch { /* idem */ }
+      if (r.current === m.id) { r.current = r.scenes[Math.max(0, i - 1)].id; r.images.clear(); await loadImage(r, r.current); sendScene(r); }
+      else sendScenes(r);
+      save(r);
+      return;
+    }
+    case 'switchScene': {
+      if (!master) return;
+      const s = r.scenes.find(x => x.id === m.id); if (!s || s.id === r.current) return;
+      r.current = s.id;
+      await loadImage(r, s.id);
+      for (const k of [...r.images.keys()]) if (k !== r.current) r.images.delete(k);
+      sendScene(r); save(r);
+      return;
+    }
+    case 'setNotes': {
+      if (!master) return;
+      const s = r.scenes.find(x => x.id === m.id); if (!s) return;
+      s.notes = String(m.notes || '').slice(0, 16000); if (!s.notes) delete s.notes;
+      save(r);
+      return;
+    }
+    case 'setHandout': {
+      if (!master) return;
+      const s = r.scenes.find(x => x.id === m.id); if (!s) return;
+      s.handout = String(m.handout || '').slice(0, 8000); if (!s.handout) delete s.handout;
+      save(r);
+      broadcast(r, { type: 'handout', id: s.id, handout: s.handout || '' });
+      return;
+    }
+    case 'importTokens': {
+      if (!master) return;
+      const src = r.scenes.find(s => s.id === m.fromSceneId), dst = sceneOf(r);
+      if (!src || src.id === dst.id) return;
+      const wanted = Array.isArray(m.ids) && m.ids.length ? new Set(m.ids) : null;
+      const picked = wanted ? src.tokens.filter(t => wanted.has(t.id)) : [...src.tokens];
+      if (!picked.length) return send(ws, { type: 'toast', msg: 'Nenhum personagem selecionado para trazer.' });
+      const mode = (['duplicate', 'replace', 'move'] as const).includes(m.mode) ? m.mode : 'duplicate';
+      // a mesma persona (gid) nunca aparece duas vezes no mesmo cenário
+      for (const t of src.tokens) t.gid ||= t.id;
+      for (const t of dst.tokens) t.gid ||= t.id;
+      const cloneTok = (t: Token): Token => ({ ...t, id: uid(), conds: Array.isArray(t.conds) ? [...t.conds] : undefined });
+      let added = 0, updated = 0, skipped = 0;
+      const movedIds = new Set<string>();
+      for (const t of picked) {
+        const ex = dst.tokens.find(x => x.gid === t.gid);
+        if (ex) {
+          if (mode === 'replace') { Object.assign(ex, { ...cloneTok(t), id: ex.id }); updated++; } else skipped++;
+          continue;
+        }
+        if (dst.tokens.length >= MAX_TOKENS) { skipped++; continue; }
+        dst.tokens.push(mode === 'move' ? t : cloneTok(t));
+        if (mode === 'move') movedIds.add(t.id);
+        added++;
+      }
+      if (mode === 'move') src.tokens = src.tokens.filter(t => !movedIds.has(t.id));
+      sendTokens(r); save(r);
+      const parts = [added && `${added} trazido(s)`, updated && `${updated} atualizado(s)`, skipped && `${skipped} já estava(m) neste cenário`].filter(Boolean);
+      send(ws, { type: 'toast', msg: `${parts.join(' · ')} (de "${src.name}")` });
+      return;
+    }
+
+    // ---------- áreas de efeito ----------
+    case 'addArea': {
+      if (!r.sessionActive && !master) return;
+      const sc = sceneOf(r), list = sc.areas ||= [];
+      if (!(['circle', 'cone', 'line', 'square'] as const).includes(m.shape)) return;
+      const num = (v: unknown, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(Number(v) * 100) / 100 || 0));
+      const a: Area = { id: uid(), shape: m.shape, x: num(m.x, 0, COLS), y: num(m.y, 0, ROWS), color: okColor(m.color) ? m.color : '#ff5c5c', owner: ws.pidHash, who: clean(m.who) };
+      if (m.shape === 'square') { a.w = num(m.w, -COLS, COLS); a.h = num(m.h, -ROWS, ROWS); if (!a.w || !a.h) return; }
+      else { a.len = num(m.len, 1, 30); if (!a.len) return; if (m.shape !== 'circle') a.a = num(m.a, -7, 7); }
+      if (list.length >= 40) list.shift();
+      if (m.ttl) {
+        a.exp = Date.now() + 8000;
+        setTimeout(() => {
+          const i = list.findIndex(x => x.id === a.id);
+          if (i >= 0) { list.splice(i, 1); if (sc.id === r.current) broadcast(r, { type: 'areas', areas: list }); }
+        }, 8000);
+      }
+      list.push(a);
+      broadcast(r, { type: 'areas', areas: list });
+      if (!m.ttl) save(r);
+      return;
+    }
+    case 'clearAreas': {
+      const sc = sceneOf(r); if (!sc.areas) return;
+      sc.areas = sc.areas.filter(a => !master && a.owner !== ws.pidHash);       // mestre limpa tudo; jogador só as suas
+      broadcast(r, { type: 'areas', areas: sc.areas }); save(r);
+      return;
+    }
+
+    // ---------- neblina ----------
+    case 'fog': {
+      if (!master || !Array.isArray(m.cells)) return;
+      const sc = sceneOf(r);
+      pushUndo(r, ws, { t: 'fog', sid: r.current, fog: [...sc.fog] });
+      const set = new Set(sc.fog);
+      for (const c of m.cells.slice(0, COLS * ROWS)) { const i = clamp(c, 0, COLS * ROWS - 1); if (m.hidden) set.add(i); else set.delete(i); }
+      sc.fog = [...set]; broadcast(r, { type: 'fog', fog: sc.fog }); syncVisibility(r); save(r);
+      return;
+    }
+    case 'fogAll': {
+      if (!master) return;
+      const sc = sceneOf(r);
+      pushUndo(r, ws, { t: 'fog', sid: r.current, fog: [...sc.fog] });
+      sc.fog = m.hidden ? Array.from({ length: COLS * ROWS }, (_, i) => i) : [];
+      broadcast(r, { type: 'fog', fog: sc.fog }); syncVisibility(r); save(r);
+      return;
+    }
+
+    // ---------- iniciativa (só mestre) ----------
+    case 'initAdd': {
+      if (!master || !find(m.id)) return;
+      const v = Number(m.v); if (!Number.isFinite(v)) return;
+      const L = r.init.list, e = L.find(x => x.id === m.id);
+      if (e) e.v = v; else L.push({ id: m.id, v });
+      L.sort((a, b) => b.v - a.v);
+      if (!r.init.started || !r.init.turnId || !L.some(x => x.id === r.init.turnId)) r.init.turnId = L[0].id;
+      sendInit(r); save(r);
+      return;
+    }
+    case 'initRemove':
+      if (!master) return;
+      removeInit(r, m.id); sendInit(r); save(r);
+      return;
+    case 'initNext': {
+      if (!master) return;
+      const L = r.init.list; if (!L.length) return;
+      const i = L.findIndex(e => e.id === r.init.turnId), n = (i + 1) % L.length;
+      if (i >= 0 && n === 0) r.init.round++;
+      r.init.started = true; r.init.turnId = L[n].id; sendInit(r); save(r);
+      return;
+    }
+    case 'initClear':
+      if (!master) return;
+      r.init = { list: [], turnId: null, round: 1, started: false }; sendInit(r); save(r);
+      return;
+  }
+}
