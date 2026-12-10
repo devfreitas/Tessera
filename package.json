@@ -52,7 +52,7 @@
     "tsx": "^4.23.15",
     "typescript": "~5.7.2",
     "typescript-eslint": "^8.75.0",
-    "vite": "^6.0.7",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2"
   },
   "description": "Tessera — mesa de RPG online com tabuleiro colaborativo em tempo real.",
