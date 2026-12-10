@@ -1,0 +1,33 @@
+<svg width="320" height="64" viewBox="0 0 320 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ts-brass-full" x1="22" y1="15" x2="42" y2="33" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0D9AA" />
+      <stop offset="52%" stop-color="#C5A36A" />
+      <stop offset="100%" stop-color="#8C6B35" />
+    </linearGradient>
+    <linearGradient id="ts-facet-full" x1="16" y1="24" x2="48" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D7B982" stop-opacity="0.68" />
+      <stop offset="100%" stop-color="#9A7840" stop-opacity="0.32" />
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(8, 8)">
+    <circle cx="24" cy="24" r="21.5" stroke="#C5A36A" stroke-width="0.75" stroke-opacity="0.24" stroke-dasharray="2 3" />
+    <path d="M24 2.5L45.5 24L24 45.5L2.5 24L24 2.5Z" stroke="#C5A36A" stroke-width="1.2" stroke-opacity="0.58" />
+    <path d="M24 0.8V4.2M24 43.8V47.2M0.8 24H4.2M43.8 24H47.2" stroke="#DFC28E" stroke-width="1.2" stroke-linecap="round" stroke-opacity="0.75" />
+    <path d="M24 7.8L31.4 15.2L24 22.6L16.6 15.2L24 7.8Z" fill="url(#ts-brass-full)" />
+    <path d="M24 10.6L28.6 15.2L24 19.8L19.4 15.2L24 10.6Z" stroke="#FFF4DC" stroke-width="0.65" stroke-opacity="0.45" />
+    <path d="M14.4 17.4L21.8 24.8L14.4 32.2L8.4 26.2V23.4L14.4 17.4Z" fill="url(#ts-facet-full)" stroke="#C5A36A" stroke-width="0.7" stroke-opacity="0.4" />
+    <path d="M33.6 17.4L39.6 23.4V26.2L33.6 32.2L26.2 24.8L33.6 17.4Z" fill="url(#ts-facet-full)" stroke="#C5A36A" stroke-width="0.7" stroke-opacity="0.4" />
+    <path d="M24 27L30.2 33.2L24 39.4L17.8 33.2L24 27Z" stroke="#C5A36A" stroke-width="1.35" fill="#141311" fill-opacity="0.65" />
+    <circle cx="24" cy="33.2" r="1.4" fill="#DFC28E" />
+    <path d="M24 22.6L26.2 24.8L24 27L21.8 24.8L24 22.6Z" fill="#F4E6C8" />
+  </g>
+
+  <text x="70" y="35" fill="#F4EFE6" font-family="&#39;Cormorant Garamond&#39;, Georgia, serif" font-size="26" font-weight="600" letter-spacing="6">
+    TESSERA
+  </text>
+  <text x="71" y="49" fill="#B5A17E" font-family="&#39;Inter&#39;, system-ui, sans-serif" font-size="9.5" font-weight="500" letter-spacing="2.4">
+    VIRTUAL TABLETOP
+  </text>
+</svg>
