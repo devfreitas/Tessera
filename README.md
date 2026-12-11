@@ -59,6 +59,8 @@ O repositório inclui um [`render.yaml`](render.yaml) (Render). O serviço aplic
 Configure `DATABASE_URL`, `PASSWORD_PEPPER` e, para persistir o tabuleiro entre deploys, as credenciais do Upstash.
 O Render gera o `SESSION_SECRET`.
 
+Guia completo para hospedar de graça (Render + Neon + Upstash, migração de banco e como evitar que o serviço durma): [docs/HOSTING.md](docs/HOSTING.md).
+
 ## Estrutura (tudo em TypeScript)
 
 - `server/`: backend. `index.ts` (Express + WS), `auth.ts` e `campaigns.ts` (contas e campanhas), `room.ts`, `net.ts`, `handlers.ts` (mensagens do tabuleiro), `dice.ts`, `store.ts`, `validate.ts`, `config.ts`, `db.ts`.
@@ -83,6 +85,7 @@ O estado de jogo fica por campanha no Redis/arquivos. O WebSocket valida o cooki
 
 - [Arquitetura](docs/ARCHITECTURE.md): módulos, protocolo, modelo de segurança e limitações.
 - [Como contribuir](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Código de Conduta](CODE_OF_CONDUCT.md)
+- [Hospedagem gratuita (Render + Neon + Upstash)](docs/HOSTING.md)
 - [Créditos de mídia](docs/ASSETS.md)
 
 ## Limitações conhecidas
