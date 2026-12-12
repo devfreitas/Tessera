@@ -1,6 +1,6 @@
 // Utilitários de DOM usados por todos os módulos do tabuleiro.
 import {
-  ArrowRight, BadgeCheck, Camera, CloudFog, Copy, Dices, Download, Grid3x3, Heart, HeartPulse, Image,
+  ArrowRight, BadgeCheck, Camera, CloudFog, Copy, Dices, Download, Grid3x3, Hash, Heart, HeartPulse, Image,
   ImageOff, KeyRound, Lock, Maximize2, Move, NotebookPen, Palette, Pencil, Pipette, Play, Plus, Radar, RefreshCw,
   Ruler, ScrollText, Search, Sparkles, Square, Trash2, Undo2, Unlock, UserPlus, Users, X, Zap, ZoomIn,
   ZoomOut, createIcons,
@@ -8,7 +8,7 @@ import {
 
 /** só os ícones realmente usados em board.html e nos módulos (mantém o bundle pequeno) */
 const ICONS = {
-  ArrowRight, BadgeCheck, Camera, CloudFog, Copy, Dices, Download, Grid3x3, Heart, HeartPulse, Image,
+  ArrowRight, BadgeCheck, Camera, CloudFog, Copy, Dices, Download, Grid3x3, Hash, Heart, HeartPulse, Image,
   ImageOff, KeyRound, Lock, Maximize2, Move, NotebookPen, Palette, Pencil, Pipette, Play, Plus, Radar, RefreshCw,
   Ruler, ScrollText, Search, Sparkles, Square, Trash2, Undo2, Unlock, UserPlus, Users, X, Zap, ZoomIn, ZoomOut,
 };

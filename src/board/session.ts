@@ -1,4 +1,4 @@
-import { $, esc, toast } from './dom';
+import { $, esc, icons, toast } from './dom';
 import { RT, S, sala, send } from './state';
 
 /** relatório da sessão: cada evento vira uma linha no painel e entra no CSV */
@@ -17,13 +17,25 @@ export function clearSessionLog(): void {
   $('dlog').innerHTML = ''; $('logList').innerHTML = '';
 }
 
+/** código da sala sempre visível ao lado do botão de sessão; clique copia */
+function initRoomBadge(): void {
+  const badge = document.getElementById('roomBadge');
+  if (!badge) return;
+  if (!sala) { badge.style.display = 'none'; return; }
+  badge.innerHTML = `<span data-lucide="hash"></span><span class="lbl">Sala</span><b>${esc(sala.toUpperCase())}</b><span data-lucide="copy" class="cp"></span>`;
+  badge.onclick = async () => {
+    try { await navigator.clipboard.writeText(sala.toUpperCase()); toast('Código da sala copiado.'); }
+    catch { toast(`Código da sala: ${sala.toUpperCase()}`); }
+  };
+  icons();
+}
+
 export function initSession(): void {
+  initRoomBadge();
   $('sessionBtn').onclick = () => {
     if (!RT.sessionActive) {
       if (!S.master) return toast('Aguardando o Mestre iniciar a sessão.');
       send({ type: 'sessionStart' });
-      const badge = document.getElementById('roomBadge');
-      if (badge) badge.innerHTML = `Partida: <b>${esc(sala)}</b>`;
       return;
     }
     if (!S.master) return toast('Somente o Mestre pode finalizar a sessão.');

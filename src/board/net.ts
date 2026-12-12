@@ -1,5 +1,6 @@
 import type { ServerMsg } from '../shared/types';
 import { $, esc, toast } from './dom';
+import { notice } from './dialog';
 import { enqueueRoll } from './dice-fx';
 import { logRoll, updateRoll } from './dice-ui';
 import { addLog, clearSessionLog } from './session';
@@ -54,7 +55,7 @@ function onMessage(m: ServerMsg): void {
       break;
     case 'ping': showPing(m); break;
     case 'toast': toast(esc(m.msg)); break;
-    case 'error': alert(m.msg); break;
+    case 'error': void notice({ title: 'Algo deu errado', message: m.msg }); break;
   }
 }
 

@@ -1,5 +1,6 @@
 import { $, esc, icons, toast } from './dom';
 import { S, send } from './state';
+import { askConfirm, askText } from './dialog';
 
 function renderImportList(): void {
   const src = S.scenes.find(s => s.id === $<HTMLSelectElement>('impFrom').value);
@@ -14,14 +15,22 @@ function renderImportList(): void {
 
 export function initScenes(): void {
   $<HTMLSelectElement>('sceneSel').onchange = e => send({ type: 'switchScene', id: (e.target as HTMLSelectElement).value });
-  $('sAdd').onclick = () => { const n = prompt('Nome do novo cenário:'); if (n !== null) send({ type: 'addScene', name: n }); };
-  $('sRen').onclick = () => {
-    const s = S.scenes.find(x => x.id === S.current), n = s && prompt('Novo nome:', s.name);
-    if (n && S.current) send({ type: 'renameScene', id: S.current, name: n });
+  $('sAdd').onclick = async () => {
+    const n = await askText({ title: 'Novo cenário', label: 'Nome do cenário', placeholder: 'Ex.: Taverna do Javali', confirmText: 'Criar cenário' });
+    if (n) send({ type: 'addScene', name: n });
   };
-  $('sDel').onclick = () => {
+  $('sRen').onclick = async () => {
     const s = S.scenes.find(x => x.id === S.current);
-    if (s && S.current && confirm('Excluir o cenário "' + s.name + '"?')) send({ type: 'deleteScene', id: S.current });
+    if (!s || !S.current) return;
+    const n = await askText({ title: 'Renomear cenário', label: 'Novo nome', value: s.name, confirmText: 'Salvar' });
+    if (n && n !== s.name) send({ type: 'renameScene', id: S.current, name: n });
+  };
+  $('sDel').onclick = async () => {
+    const s = S.scenes.find(x => x.id === S.current);
+    if (!s || !S.current) return;
+    const id = S.current;
+    const ok = await askConfirm({ title: 'Excluir cenário', message: `“${s.name}” e os personagens dele serão apagados. Isso não pode ser desfeito.`, confirmText: 'Excluir', danger: true });
+    if (ok) send({ type: 'deleteScene', id });
   };
 
   // trazer personagens de outro cenário

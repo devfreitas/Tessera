@@ -10,7 +10,6 @@
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--txt); font:14px Inter,system-ui,sans-serif; }
 #legacy-app { display:flex; flex-direction:column; height:100vh; height:100dvh; min-height:0; overflow:hidden; background:radial-gradient(1100px 600px at 50% -10%, rgba(197,163,106,.07), transparent 60%), var(--bg); font-family:'Inter',system-ui,sans-serif; }
-#legacy-app > .bar:first-child { padding-left:104px; }
 body:not(.master) .mo { display:none !important; }
 
 /* barras */
@@ -143,9 +142,8 @@ body.master #board.fog .fc.on { outline:1px dashed rgba(201,167,119,.4); outline
 #addPop input[type=number] { width:auto; min-width:0; }
 
 /* sessão */
-body:not(.session-on) .bar > :not(#sessionBtn):not(.sep) { display:none !important; }
+body:not(.session-on) .bar > :not(.rt):not(.sep) { display:none !important; }
 body.session-on:not(.master) #sessionBtn { display:none !important; }
-#roomBadge { font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:#b8996b; background:var(--field); border:1px solid var(--line-2); border-radius:8px; padding:6px 10px; }
 body:not(.session-on) #dock, body:not(.session-on) #toggleAdd, body:not(.session-on) #diceBtn, body:not(.session-on) #roster { opacity:.35; pointer-events:none; }
 #sessionGate { position:absolute; inset:0; z-index:70; background:rgba(16,16,15,.86); backdrop-filter:blur(5px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; color:var(--acc-2); }
 #sessionGate b { font-family:var(--serif); font-weight:400; font-size:24px; color:var(--txt); }
@@ -861,6 +859,48 @@ body.session-on #sessionGate { display:none; }
 
 /* Reserva o canto esquerdo da barra para o botão flutuante "← Crônicas" (position:fixed, em index.css),
    com um divisor, para ele não ficar colado em "Personagem". */
-.bar { position:relative; padding-left:132px; }
-.bar::before { content:''; position:absolute; left:116px; top:10px; bottom:10px; width:1px; background:var(--line-2); }
-@media (max-width:640px) { .bar { padding-left:124px; } .bar::before { left:108px; } }
+
+/* ---- barra superior: respiro em volta do botão "← Crônicas" (fixo) ---- */
+.leave-game { width:96px; justify-content:center; height:32px; padding:0 10px; }
+#legacy-app > .bar:first-child { position:relative; padding-left:128px; row-gap:8px; column-gap:10px; }
+#legacy-app > .bar:first-child::before { content:''; position:absolute; left:112px; top:10px; bottom:10px; width:1px; background:var(--line-2); }
+@media (max-width:640px) { #legacy-app > .bar:first-child { padding-left:124px; } #legacy-app > .bar:first-child::before { left:108px; } }
+
+/* ---- ferramentas de cenário (só Mestre): grupos com rótulos ---- */
+.grp.scn { gap:10px; flex-wrap:wrap; padding-left:12px; }
+.grp.scn select { max-width:170px; }
+.tools { display:inline-flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.tools .tg { display:inline-flex; gap:2px; padding:3px; border:1px solid var(--line-2); border-radius:10px; background:rgba(10,10,12,.28); }
+.tools .tg button { display:inline-flex; align-items:center; gap:6px; border:0; background:transparent; padding:5px 8px; border-radius:7px; font-size:12px; font-weight:500; color:var(--txt); }
+.tools .tg button em { font-style:normal; white-space:nowrap; }
+.tools .tg button:hover { background:rgba(197,163,106,.14); color:#E7D3A8; }
+.tools .tg button.del:hover { background:rgba(217,107,94,.16); color:#F2B8B0; }
+.tools .tg button svg { width:15px; height:15px; flex:none; }
+@media (max-width:760px) { .tools .tg button em { display:none; } .tools .tg button { padding:6px 8px; } }
+
+/* ---- código da sala ---- */
+#roomBadge { display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border-radius:8px; border:1px dashed var(--line-2); background:var(--field); color:#b8996b; font-size:12px; cursor:pointer; letter-spacing:0; text-transform:none; }
+#roomBadge .lbl { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+#roomBadge b { font:600 12.5px ui-monospace,SFMono-Regular,monospace; letter-spacing:.16em; color:#E7D3A8; }
+#roomBadge svg { width:14px; height:14px; opacity:.75; }
+#roomBadge:hover { border-color:var(--acc); border-style:solid; }
+@media (max-width:640px) { #roomBadge .lbl { display:none; } }
+
+.bar .rt { display:inline-flex; align-items:center; gap:8px; margin-left:auto; }
+
+/* ---- diálogos do app (substituem prompt/confirm/alert do navegador) ---- */
+.dlg-back { position:fixed; inset:0; z-index:400; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(6,6,8,.72); backdrop-filter:blur(6px); opacity:0; transition:opacity .14s ease; }
+.dlg-back.in { opacity:1; } .dlg-back.out { opacity:0; }
+.dlg { width:min(400px,100%); display:flex; flex-direction:column; gap:12px; padding:22px; border-radius:18px; border:1px solid var(--line-2); background:linear-gradient(180deg,#26272d,#1c1d22); box-shadow:0 30px 80px -20px #000; transform:translateY(10px) scale(.97); transition:transform .18s cubic-bezier(.2,.9,.3,1.1); }
+.dlg-back.in .dlg { transform:none; }
+.dlg h3 { margin:0; font-family:var(--serif); font-weight:500; font-size:24px; color:#F7F2E9; }
+.dlg .dlg-msg { margin:0; font-size:13.5px; line-height:1.55; color:var(--soft); }
+.dlg-field { display:flex; flex-direction:column; gap:6px; }
+.dlg-field span { font-size:11.5px; color:var(--muted); }
+.dlg-field input { width:100%; height:42px; padding:0 12px; border-radius:10px; border:1px solid var(--line-2); background:var(--field); color:var(--txt); font:14px Inter,system-ui,sans-serif; outline:none; }
+.dlg-field input:focus { border-color:var(--acc); box-shadow:0 0 0 3px rgba(197,163,106,.18); }
+.dlg-err { color:#F2B8B0; font-size:12px; }
+.dlg-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:4px; }
+.dlg-actions button { height:38px; padding:0 18px; border-radius:10px; font-weight:600; }
+@media (max-width:420px) { .dlg-actions { flex-direction:column-reverse; } .dlg-actions button { width:100%; } }
+@media (prefers-reduced-motion:reduce) { .dlg-back, .dlg { transition:none; } }
