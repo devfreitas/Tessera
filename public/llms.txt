@@ -1,0 +1,24 @@
+# Tessera
+
+> Mesa virtual de RPG em tempo real, de código aberto (licença MIT). Roda no navegador: o Mestre monta cenários, controla a névoa de guerra e os dados, e os jogadores entram com um código de convite.
+
+## O que o Tessera faz
+- Tabuleiro compartilhado em tempo real, com cenários, peões, régua e áreas de efeito.
+- Neblina de guerra e peões escondidos: o servidor decide o que cada jogador recebe.
+- Dados com animação, rolagens secretas que o Mestre revela e macros de rolagem por jogador.
+- Iniciativa e turnos, condições nos peões, chat com sussurros, documentos (handouts) e fichas de personagem.
+- Seis temas visuais por campanha: clássico, medieval, cyberpunk, terror, ficção científica e faroeste.
+- Exportar e importar campanhas em um arquivo JSON.
+
+## Limites atuais
+- Cada campanha tem até 10 cenários e 60 peões por cenário.
+- Jogadores precisam criar uma conta (nome, e-mail e senha) para entrar.
+
+## Páginas
+- /demo: mesa de demonstração que roda só no navegador, sem conta.
+- /sobre: o que é o projeto e no que ele acredita.
+- /contribuir: como rodar o projeto e abrir um Pull Request.
+- /privacidade e /termos: política de privacidade e termos de uso.
+
+## Tecnologia
+React, TypeScript, Node.js com WebSockets, PostgreSQL e Redis (Upstash) para o estado da mesa.

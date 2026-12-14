@@ -1,0 +1,65 @@
+/* Temas de campanha. Cada tema redefine as variáveis do tabuleiro (ver :root em board.css)
+   e pode somar detalhes próprios. A lista de temas está em src/shared/themes.ts. */
+
+[data-theme] #legacy-app { background: radial-gradient(1100px 600px at 50% -10%, var(--glow, rgba(197,163,106,.07)), transparent 60%), var(--bg); }
+[data-theme] .leave-game, [data-theme] .dlg { font-family: var(--ui, Inter, system-ui, sans-serif); }
+[data-theme] #legacy-app, [data-theme] .dlg-back { font-family: var(--ui, Inter, system-ui, sans-serif); }
+[data-theme] button, [data-theme] input, [data-theme] select { border-radius: var(--r, 8px); }
+
+/* ---------- Medieval ---------- */
+[data-theme="medieval"] {
+  --bg:#1B1612; --panel:#2A211A; --panel-2:#33281F; --field:#1B1612; --line:#4A3B2C; --line-2:#5C4A37;
+  --txt:#F2E8D5; --muted:#A39580; --soft:#DDCFB4; --acc:#C98B3C; --acc-2:#E0A957; --acc-ink:#1A1109; --danger:#C2503F;
+  --serif:'Cinzel',Georgia,serif; --glow:rgba(201,139,60,.10); --r:6px;
+  --acc-rgb:201,139,60; --board-bg:#1d1710; --board-line:rgba(242,232,213,.2); --fog:#0c0906; --scrim:27,22,18;
+}
+[data-theme="medieval"] .dlg h3, [data-theme="medieval"] .bar select { letter-spacing:.02em; }
+
+/* ---------- Cyberpunk ---------- */
+[data-theme="cyberpunk"] {
+  --bg:#0A0B14; --panel:#12142A; --panel-2:#181B38; --field:#0A0B14; --line:#232650; --line-2:#323770;
+  --txt:#E8F6FF; --muted:#7F88B8; --soft:#BCC8F0; --acc:#19F0E3; --acc-2:#FF2E9A; --acc-ink:#04141A; --danger:#FF4D6D;
+  --serif:'Rajdhani',system-ui,sans-serif; --ui:'Rajdhani',Inter,system-ui,sans-serif; --glow:rgba(25,240,227,.12); --r:3px;
+  --acc-rgb:25,240,227; --board-bg:radial-gradient(ellipse at 50% 0%, #0f1330, #070816 70%); --board-line:rgba(25,240,227,.26); --board-edge:rgba(25,240,227,.7); --board-fx:0 0 0 1px rgba(25,240,227,.18), 0 0 34px rgba(25,240,227,.22), 0 0 90px rgba(255,46,154,.10); --fog:#03040b; --scrim:10,11,20; --ruler-fx:drop-shadow(0 0 .12px #19f0e3);
+}
+[data-theme="cyberpunk"] button.pri, [data-theme="cyberpunk"] button.on { box-shadow:0 0 14px rgba(25,240,227,.45); }
+[data-theme="cyberpunk"] button:hover { box-shadow:0 0 10px rgba(255,46,154,.35); border-color:var(--acc-2); }
+[data-theme="cyberpunk"] .dlg { border-color:var(--acc); box-shadow:0 0 0 1px rgba(25,240,227,.25), 0 0 40px rgba(25,240,227,.15), 0 30px 80px -20px #000; }
+[data-theme="cyberpunk"] .dlg h3 { text-transform:uppercase; letter-spacing:.08em; text-shadow:0 0 12px rgba(25,240,227,.55); }
+[data-theme="cyberpunk"] #legacy-app::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:90; background:repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); mix-blend-mode:overlay; }
+
+/* ---------- Terror ---------- */
+[data-theme="horror"] {
+  --bg:#120F0E; --panel:#1D1816; --panel-2:#251E1B; --field:#120F0E; --line:#3A2E2A; --line-2:#4D3E38;
+  --txt:#E9DFD0; --muted:#8E8073; --soft:#CDBFAE; --acc:#A8322D; --acc-2:#C9A66B; --acc-ink:#FBEFE6; --danger:#D4483F;
+  --serif:'IM Fell English',Georgia,serif; --glow:rgba(168,50,45,.12); --r:4px;
+  --acc-rgb:168,50,45; --board-bg:#0e0b0a; --board-line:rgba(233,223,208,.16); --board-edge:rgba(168,50,45,.5); --fog:#030202; --scrim:18,15,14;
+}
+[data-theme="horror"] #legacy-app::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:90; background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); }
+[data-theme="horror"] button.pri, [data-theme="horror"] button.on { color:#FBEFE6; }
+
+/* ---------- Ficção científica ---------- */
+[data-theme="scifi"] {
+  --bg:#0A1018; --panel:#111B2A; --panel-2:#16243A; --field:#0A1018; --line:#1F3350; --line-2:#2C4770;
+  --txt:#E6F0FF; --muted:#7E94B5; --soft:#B7C9E6; --acc:#4DA3FF; --acc-2:#8CC8FF; --acc-ink:#04101D; --danger:#FF6B6B;
+  --serif:'Exo 2',system-ui,sans-serif; --ui:'Exo 2',Inter,system-ui,sans-serif; --glow:rgba(77,163,255,.12); --r:10px;
+  --acc-rgb:77,163,255; --board-bg:#070d16; --board-line:rgba(140,200,255,.22); --board-edge:rgba(77,163,255,.55); --board-fx:0 0 28px rgba(77,163,255,.15); --fog:#03070d; --scrim:10,16,24;
+}
+[data-theme="scifi"] button.pri, [data-theme="scifi"] button.on { box-shadow:0 0 12px rgba(77,163,255,.4); }
+[data-theme="scifi"] .dlg h3 { letter-spacing:.04em; }
+
+/* ---------- Faroeste ---------- */
+[data-theme="western"] {
+  --bg:#1E1610; --panel:#2E2118; --panel-2:#382920; --field:#1E1610; --line:#503A2A; --line-2:#654A36;
+  --txt:#F4E6D0; --muted:#A8917A; --soft:#E2CFB2; --acc:#D2762E; --acc-2:#E8A25A; --acc-ink:#1C0F06; --danger:#C0452F;
+  --serif:'Rye',Georgia,serif; --glow:rgba(210,118,46,.14); --r:5px;
+  --acc-rgb:210,118,46; --board-bg:#241a11; --board-line:rgba(244,230,208,.2); --fog:#0e0905; --scrim:30,22,16;
+}
+[data-theme="western"] .dlg h3 { font-size:20px; letter-spacing:.03em; }
+
+/* detalhes do tabuleiro por tema */
+[data-theme="cyberpunk"] .tools .tg, [data-theme="scifi"] .tools .tg { border-color:rgba(var(--acc-rgb),.35); }
+[data-theme="cyberpunk"] #dock, [data-theme="scifi"] #dock { border-color:rgba(var(--acc-rgb),.45); box-shadow:0 0 22px rgba(var(--acc-rgb),.18), 0 12px 40px rgba(0,0,0,.6); }
+[data-theme="cyberpunk"] .token, [data-theme="scifi"] .token { box-shadow:0 0 .9cqw rgba(var(--acc-rgb),.45), 0 .2cqw .6cqw rgba(0,0,0,.6); }
+[data-theme="cyberpunk"] #rlabel { color:var(--acc-2); box-shadow:0 0 12px rgba(255,46,154,.35); text-transform:uppercase; letter-spacing:.04em; }
+[data-theme="horror"] #board { filter:saturate(.9); }
