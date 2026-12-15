@@ -5,6 +5,7 @@ import { THEMES } from '../shared/themes';
 import { BoardPreview } from './BoardPreview';
 import { FogBackground } from './FogBackground';
 import { LuckyDie } from './LuckyDie';
+import { DemoPage } from './DemoPage';
 import { TesseraLogo } from './TesseraLogo';
 import './portal.css';
 
@@ -183,7 +184,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    const ids = ['recursos', 'como-funciona', 'faq'];
+    const ids = ['apresentacao', 'recursos', 'como-funciona', 'demonstracao', 'faq'];
     const io = new IntersectionObserver((es) => { es.forEach((e) => { if (e.isIntersecting) setActive(e.target.id); }); }, { rootMargin: '-45% 0px -50% 0px' });
     ids.forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
     return () => { window.removeEventListener('scroll', onScroll); io.disconnect(); };
@@ -209,7 +210,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
   const previewVars = { '--pv-bg': th.swatch[0], '--pv-acc': th.swatch[2], '--pv-acc2': th.swatch[3] } as React.CSSProperties;
 
   return (
-    <div ref={pageRef} className="tessera-portal tp-root">
+    <div ref={pageRef} className="tessera-portal tp-root tp-land">
       <FogBackground />
 
       <header className={`tp-topbar${scrolled ? ' scrolled' : ''}${menu ? ' open' : ''}`}>
@@ -218,10 +219,11 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
             <TesseraLogo size="sm" />
           </a>
           <nav className="tp-nav-links" aria-label="Principal">
+            <button type="button" className={active === 'apresentacao' ? 'cur' : ''} onClick={() => goTo('apresentacao')}>O Tessera</button>
             <button type="button" className={active === 'recursos' ? 'cur' : ''} onClick={() => goTo('recursos')}>Recursos</button>
             <button type="button" className={active === 'como-funciona' ? 'cur' : ''} onClick={() => goTo('como-funciona')}>Como funciona</button>
+            <button type="button" className={active === 'demonstracao' ? 'cur' : ''} onClick={() => goTo('demonstracao')}>Demonstração</button>
             <button type="button" className={active === 'faq' ? 'cur' : ''} onClick={() => goTo('faq')}>Perguntas</button>
-            <button type="button" onClick={() => onOpenPage('demo')}>Demo <span className="new">novo</span></button>
             <button type="button" onClick={() => onOpenPage('sobre')}>Sobre</button>
           </nav>
           <div className="actions">
@@ -240,10 +242,11 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
         </div>
         {menu && (
           <div id="tp-mobile-menu" className="tp-mobile-menu">
+            <button type="button" onClick={() => goTo('apresentacao')}>O Tessera</button>
             <button type="button" onClick={() => goTo('recursos')}>Recursos</button>
             <button type="button" onClick={() => goTo('como-funciona')}>Como funciona</button>
+            <button type="button" onClick={() => goTo('demonstracao')}>Demonstração</button>
             <button type="button" onClick={() => goTo('faq')}>Perguntas</button>
-            <button type="button" onClick={() => goPage('demo')}>Demo</button>
             <button type="button" onClick={() => goPage('sobre')}>Sobre</button>
             {!isAuthenticated && <button type="button" className="tp-btn primary" onClick={() => { setMenu(false); onGoSignUp(); }}>Criar conta</button>}
           </div>
@@ -256,10 +259,10 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
             {isAuthenticated && firstName && (
               <span className="tp-eyebrow tp-rise" style={{ '--i': 0 } as React.CSSProperties}><i /> Olá, {firstName}</span>
             )}
-            <button type="button" className="tp-news tp-rise" style={{ '--i': 0 } as React.CSSProperties} onClick={() => onOpenPage('demo')}>
+            <button type="button" className="tp-news tp-rise" style={{ '--i': 0 } as React.CSSProperties} onClick={() => goTo('demonstracao')}>
               <span className="tag">Novo</span>
               <span className="txt">Seis temas por campanha, fichas e macros de rolagem</span>
-              <span className="go">Ver a demo <span aria-hidden="true">→</span></span>
+              <span className="go">Ver a demonstração <span aria-hidden="true">→</span></span>
             </button>
             <h1 className="tp-title tp-rise" style={{ '--i': 1 } as React.CSSProperties}>
               Sua mesa de RPG, <em>em tempo real</em>.
@@ -273,14 +276,14 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
                   <button type="button" className="tp-btn primary lg" onClick={onGoDashboard}>
                     Ir para minhas campanhas <span className="arr">→</span>
                   </button>
-                  <button type="button" className="tp-btn ghost lg" onClick={() => onOpenPage('demo')}>Ver a demo</button>
+                  <button type="button" className="tp-btn ghost lg" onClick={() => goTo('demonstracao')}>Ver a demonstração</button>
                 </>
               ) : (
                 <>
                   <button type="button" className="tp-btn primary lg" onClick={onGoSignUp}>
                     Começar agora <span className="arr">→</span>
                   </button>
-                  <button type="button" className="tp-btn ghost lg" onClick={() => onOpenPage('demo')}>Experimentar a demo</button>
+                  <button type="button" className="tp-btn ghost lg" onClick={() => goTo('demonstracao')}>Experimentar a demonstração</button>
                 </>
               )}
             </div>
@@ -291,24 +294,47 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
             </ul>
           </div>
 
-          <div ref={tiltRef} className="tp-tilt tp-hero-visual tp-rise" style={{ '--i': 3 } as React.CSSProperties}>
-            <div className="tp-visual-inner" style={previewVars}>
-              <BoardPreview />
-              <span className="tp-chip c-online"><i /> 3 na mesa</span>
-              <span className="tp-chip c-fog">Mestre abriu a névoa</span>
-              <span className="tp-chip c-crit">d20 · <b>20</b> crítico!</span>
+
+        </section>
+
+        <section className="tp-about tp-sec" aria-label="O Tessera" id="apresentacao">
+          <div className="tp-section-head tp-reveal">
+            <span className="tp-eyebrow"><i /> O Tessera</span>
+            <h2>Um mundo inteiro <em>sobre a mesa</em>.</h2>
+            <p className="tp-about-lede">Uma mesa virtual de RPG para reunir o grupo, preparar cenários e conduzir aventuras diretamente no navegador.</p>
+          </div>
+          <div className="tp-about-grid">
+            <div ref={tiltRef} className="tp-tilt tp-about-visual tp-reveal">
+              <div className="tp-visual-inner" style={previewVars}>
+                <BoardPreview />
+                <span className="tp-chip c-online"><i /> 3 na mesa</span>
+                <span className="tp-chip c-fog">Mestre abriu a névoa</span>
+                <span className="tp-chip c-crit">d20 · <b>20</b> crítico!</span>
+              </div>
+              <div className="tp-themes" role="group" aria-label="Estilo visual da campanha">
+                {THEMES.map((t, i) => (
+                  <button key={t.id} type="button" aria-pressed={i === themeIdx} className={i === themeIdx ? 'sel' : ''} title={t.label}
+                    onClick={() => { setThemeIdx(i); setAuto(false); }}>
+                    <i style={{ background: `linear-gradient(135deg, ${t.swatch[2]}, ${t.swatch[3]})` }} /><span>{t.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="tp-themes" role="group" aria-label="Estilo visual da campanha">
-              {THEMES.map((t, i) => (
-                <button key={t.id} type="button" aria-pressed={i === themeIdx} className={i === themeIdx ? 'sel' : ''} title={t.label}
-                  onClick={() => { setThemeIdx(i); setAuto(false); }}>
-                  <i style={{ background: `linear-gradient(135deg, ${t.swatch[2]}, ${t.swatch[3]})` }} /><span>{t.label}</span>
-                </button>
-              ))}
+            <div className="tp-about-copy tp-reveal">
+              <h3>Feito para deixar a história no centro.</h3>
+              <p>O Mestre monta o cenário, controla o que fica oculto e conduz a sessão. Os jogadores entram com um código de convite e acompanham a mesma mesa em tempo real.</p>
+              <ul className="tp-about-points">
+                <li><b>Começar é simples</b><span>Uma conta, um código e pronto. Nada para instalar.</span></li>
+                <li><b>O Mestre conduz a mesa</b><span>Informações ocultas e áreas sob a névoa são protegidas no servidor.</span></li>
+                <li><b>Campanhas sob seu controle</b><span>Exporte e importe seus dados para levar suas aventuras com você.</span></li>
+                <li><b>Código aberto</b><span>Licença MIT: explore, hospede e contribua.</span></li>
+              </ul>
+              <button type="button" className="tp-btn ghost" onClick={() => onOpenPage('sobre')}>Conhecer o projeto <span className="arr">→</span></button>
             </div>
           </div>
         </section>
 
+        <div className="tp-band slate">
         <section className="tp-features" aria-label="Recursos" id="recursos">
           <div className="tp-section-head tp-reveal">
             <span className="tp-eyebrow"><i /> Tudo na mesa</span>
@@ -333,7 +359,9 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
             ))}
           </div>
         </section>
+        </div>
 
+        <div className="tp-band paper">
         <section className="tp-sec" aria-label="Como funciona" id="como-funciona">
           <div className="tp-section-head tp-reveal">
             <span className="tp-eyebrow"><i /> Como funciona</span>
@@ -349,6 +377,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
             ))}
           </ol>
         </section>
+        </div>
 
         <section className="tp-sec" aria-label="No que acreditamos">
           <div className="tp-manifesto tp-reveal">
@@ -374,6 +403,21 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
           <LuckyDie />
         </section>
 
+        <section className="tp-demo-section tp-sec" aria-label="Demonstração" id="demonstracao">
+          <div className="tp-section-head tp-reveal">
+            <span className="tp-eyebrow"><i /> Demonstração</span>
+            <h2>Veja a mesa <em>funcionando</em>.</h2>
+            <p className="tp-about-lede">Experimente mover os peões, medir distâncias, revelar a névoa e rolar os dados. Esta demonstração funciona localmente no navegador.</p>
+          </div>
+          <div className="tp-demo-embed tp-reveal">
+            <DemoPage compact onGoSignUp={onGoSignUp} isAuthenticated={isAuthenticated} onGoDashboard={onGoDashboard} />
+          </div>
+          <div className="tp-demo-foot tp-reveal">
+            <span>Movimentação na grade</span><span>Régua de distância</span><span>Neblina de guerra</span><span>Rolagens de dados</span>
+          </div>
+        </section>
+
+        <div className="tp-band paper">
         <section className="tp-sec tp-faq-sec" aria-label="Perguntas frequentes" id="faq">
           <div className="tp-section-head tp-reveal">
             <span className="tp-eyebrow"><i /> Perguntas frequentes</span>
@@ -386,6 +430,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
             <p className="more">Dúvidas sobre dados e conta? Leia a <a href="/privacidade" onClick={(e) => { e.preventDefault(); onOpenPage('privacidade'); }}>política de privacidade</a>.</p>
           </div>
         </section>
+        </div>
 
         {!isAuthenticated && (
           <section className="tp-closing tp-reveal">
@@ -404,7 +449,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
         )}
       </main>
 
-      <SiteFooter onOpenPage={onOpenPage} />
+      <SiteFooter onOpenDemo={() => goTo('demonstracao')} onOpenPage={onOpenPage} />
     </div>
   );
 };

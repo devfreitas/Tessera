@@ -9,7 +9,7 @@ const menu = () => $('menu');
 const modal = () => $('tokenStatModal');
 
 export function hideMenu(): void { menu().classList.remove('open'); }
-export function hideStatModal(): void { modal().classList.remove('open'); }
+function hideStatModal(): void { modal().classList.remove('open'); }
 
 type ModalKind = 'hpMax' | 'hpDelta' | 'peMax' | 'peDelta' | 'rename' | 'color';
 

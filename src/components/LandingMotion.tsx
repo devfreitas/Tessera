@@ -229,7 +229,7 @@ export const FloatingNav: React.FC<FloatingNavProps> = ({
             ))}
             <button
               type="button"
-              onClick={withClick(() => onOpenPage('demo'))}
+              onClick={withClick(onGoSignUp)}
               className="text-sm font-medium text-[#C5A36A] hover:text-[#D4B47D] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B47D]"
             >
               Demo
@@ -341,7 +341,7 @@ export const FloatingNav: React.FC<FloatingNavProps> = ({
           ))}
           <button
             type="button"
-            onClick={closeAndRun(() => onOpenPage('demo'))}
+            onClick={closeAndRun(onGoSignUp)}
             style={{ transitionDelay: menuOpen ? '180ms' : '0ms' }}
             className={`text-left text-2xl font-semibold text-[#F5F5F5] py-2 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:translate-y-0 ${
               menuOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'

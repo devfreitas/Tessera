@@ -40,18 +40,18 @@ export const canSee = (r: Room, ws: Client, t: Token): boolean =>
 const visIds = (r: Room, ws: Client) => sceneTokens(r).filter(t => canSee(r, ws, t)).map(t => t.id).join(',');
 
 /** peões que este cliente pode ver; `rec` guarda o que foi enviado, para detectar mudanças depois */
-export function tokensFor(r: Room, ws: Client, rec = true): Token[] {
+function tokensFor(r: Room, ws: Client, rec = true): Token[] {
   if (rec) ws.visKey = visIds(r, ws);
   return sceneTokens(r).filter(t => canSee(r, ws, t));
 }
 
-export function initFor(r: Room, ws: Client): Initiative {
+function initFor(r: Room, ws: Client): Initiative {
   if (isMaster(ws)) return r.init;
   const vis = new Set(tokensFor(r, ws, false).map(t => t.id));
   return { ...r.init, list: r.init.list.filter(e => vis.has(e.id)), turnId: r.init.turnId && vis.has(r.init.turnId) ? r.init.turnId : null };
 }
 
-export function sceneList(r: Room, ws: Client): SceneInfo[] {
+function sceneList(r: Room, ws: Client): SceneInfo[] {
   const master = isMaster(ws);
   return r.scenes.map(s => ({
     id: s.id, name: s.name,
@@ -60,7 +60,7 @@ export function sceneList(r: Room, ws: Client): SceneInfo[] {
   }));
 }
 
-export const sendTokensTo = (ws: Client, r: Room) => send(ws, { type: 'tokens', tokens: tokensFor(r, ws), init: initFor(r, ws) });
+const sendTokensTo = (ws: Client, r: Room) => send(ws, { type: 'tokens', tokens: tokensFor(r, ws), init: initFor(r, ws) });
 export const sendScenes = (r: Room) => r.clients.forEach(c => send(c, { type: 'scenes', scenes: sceneList(r, c), current: r.current }));
 export const sendTokens = (r: Room) => { r.clients.forEach(c => sendTokensTo(c, r)); sendScenes(r); };
 export const sendInit = (r: Room) => r.clients.forEach(c => send(c, { type: 'init', init: initFor(r, c) }));

@@ -31,8 +31,7 @@ function cellAt(e: PointerLike): Cell {
 
 // ---------- régua ----------
 let rulerStart: Cell | null = null;
-export const hasRuler = () => rulerStart !== null;
-export function hideRuler(): void {
+function hideRuler(): void {
   rulerStart = null;
   $('ruler').style.display = 'none'; $('rlabel').style.display = 'none'; $('rCells').innerHTML = '';
 }

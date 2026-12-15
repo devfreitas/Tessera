@@ -30,7 +30,7 @@ function renderList(stick = true): void {
   if (stick || atBottom) el.scrollTop = el.scrollHeight;
 }
 
-export function renderRecipients(): void {
+function renderRecipients(): void {
   const sel = $<HTMLSelectElement>('chatTo');
   const prev = sel.value;
   const opts = S.master

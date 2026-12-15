@@ -52,7 +52,7 @@ export interface SceneInfo {
   tokens?: Pick<Token, 'id' | 'gid' | 'name' | 'color'>[];
 }
 
-export interface InitEntry { id: string; v: number }
+interface InitEntry { id: string; v: number }
 export interface Initiative { list: InitEntry[]; turnId: string | null; round: number; started?: boolean }
 
 export interface DieGroup { sides: number; rolls: number[]; kept: number[]; sign: 1 | -1 }

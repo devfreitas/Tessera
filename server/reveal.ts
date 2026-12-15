@@ -3,7 +3,7 @@ import { isMaster, send } from './net';
 import type { Room } from './room';
 
 /** limite do atraso agendado, em segundos */
-export const REVEAL_MAX_DELAY = 300;
+const REVEAL_MAX_DELAY = 300;
 
 const timers = new WeakMap<Room, Map<string, ReturnType<typeof setTimeout>>>();
 const timersOf = (r: Room) => { let m = timers.get(r); if (!m) timers.set(r, m = new Map()); return m; };

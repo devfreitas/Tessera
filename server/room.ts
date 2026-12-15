@@ -5,7 +5,7 @@ import { IMG, KEY, store } from './store';
 
 export type Role = 'GM' | 'PLAYER';
 /** estado de cada conexão: quem é (sessão HTTP), papel na partida e o que já foi enviado */
-export interface ClientState {
+interface ClientState {
   userId: string; displayName: string; role: Role; pidHash: string; visKey?: string; lastPing?: number; lastChat?: number;
   /** controle de fluxo de mensagens recebidas (ver allowMessage em net.ts) */
   msgWindowStart?: number; msgCount?: number; strikes?: number;
@@ -17,7 +17,7 @@ export type UndoAction =
   | { t: 'fog'; sid: string; fog: number[] }
   | { t: 'hp'; id: string; hp?: number; maxHp?: number }
   | { t: 'pe'; id: string; pe?: number; maxPe?: number };
-export type UndoEntry = UndoAction & { actor: string };
+type UndoEntry = UndoAction & { actor: string };
 
 export interface Room {
   name: string;

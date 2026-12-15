@@ -52,7 +52,7 @@ export const handoutsFor = (r: Room, ws: Client): Handout[] =>
     : r.handouts.filter(h => h.to === 'all' || (Array.isArray(h.to) && h.to.includes(ws.pidHash))).map(h => ({ ...h, to: 'all' as const }));
 
 export const sendHandoutsTo = (r: Room, ws: Client): void => send(ws, { type: 'handouts', handouts: handoutsFor(r, ws) });
-export const sendHandouts = (r: Room): void => r.clients.forEach(c => sendHandoutsTo(r, c));
+const sendHandouts = (r: Room): void => r.clients.forEach(c => sendHandoutsTo(r, c));
 
 export function handleHandout(r: Room, ws: Client, m: Extract<ClientMsg, { type: 'handoutSave' | 'handoutDelete' }>): void {
   if (!isMaster(ws)) return;

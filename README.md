@@ -22,7 +22,7 @@ Mesa de RPG online: contas, campanhas privadas por código e um tabuleiro colabo
 - **Documentos (handouts):** o Mestre cria textos ou imagens e escolhe quem vê (todos, jogadores específicos ou rascunho). Quem recebe é avisado, e o documento aparece na lista “Documentos”.
 - **Status e resumo da sessão:** o painel de entrada mostra se a sessão está ao vivo, quem está conectado um resumo da última sessão, que o Mestre escreve ali mesmo, e quando e por quanto tempo a mesa jogou pela última vez (sessões com menos de 1 minuto não contam).
 - **Macros de rolagem:** atalhos pessoais (ex.: “Ataque de espada” = `1d20+5`) no painel de Dados. Clique rola; `−`/`+` ajustam o bônus fixo; o lápis edita nome e fórmula. Ficam salvas por jogador, na campanha, e o nome da macro aparece no histórico de rolagens.
-- **Demo pública e páginas do projeto:** `/demo` (mesa de demonstração que roda só no navegador), `/sobre`, `/contribuir`, `/privacidade` e `/termos`.
+- **Demonstração e páginas do projeto:** seção Demonstração da página inicial (mesa que roda só no navegador), `/sobre`, `/contribuir`, `/privacidade` e `/termos`.
 - **Landing renovada:** aviso no topo, preview do hero que alterna entre os seis temas, seis cartões de recursos, “como funciona”, manifesto, ideias “no radar” (sem promessa) e perguntas frequentes. Há também `public/llms.txt` e `robots.txt`.
 - **Painel de entrada:** ao clicar numa campanha abre um resumo (tema, seu papel, código e quem está na mesa) com o botão “Entrar agora”.
 - **Foto do personagem ajustável:** ao escolher uma imagem, a pessoa arrasta e dá zoom para enquadrar o rosto antes de usar.

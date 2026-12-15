@@ -15,7 +15,7 @@
 - Jogadores precisam criar uma conta (nome, e-mail e senha) para entrar.
 
 ## Páginas
-- /demo: mesa de demonstração que roda só no navegador, sem conta.
+- Demonstração: seção da página inicial, mesa de demonstração que roda só no navegador, sem conta.
 - /sobre: o que é o projeto e no que ele acredita.
 - /contribuir: como rodar o projeto e abrir um Pull Request.
 - /privacidade e /termos: política de privacidade e termos de uso.

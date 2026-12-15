@@ -3,20 +3,26 @@ import { PageId, SITE, pagePath } from '../siteConfig';
 import { FogBackground } from './FogBackground';
 import { SiteFooter } from './SiteFooter';
 import { TesseraLogo } from './TesseraLogo';
-import { DemoPage } from './DemoPage';
 
 interface ShellProps {
+  current?: PageId;
   title: string; lead?: string; wide?: boolean; children: React.ReactNode;
   isAuthenticated: boolean; onHome: () => void; onGoSignIn: () => void; onGoSignUp: () => void; onGoDashboard: () => void;
-  onOpenPage: (id: PageId) => void;
+  onOpenPage: (id: PageId) => void; onOpenDemo: () => void;
 }
 
 /** moldura das páginas públicas: mesma identidade da landing (fundo, barra, rodapé) */
-export const PageShell: React.FC<ShellProps> = (p) => (
-  <div className="tessera-portal tp-root">
+const PageShell: React.FC<ShellProps> = (p) => (
+  <div className="tessera-portal tp-root tp-site">
     <FogBackground />
     <header className="tp-nav">
       <a href="/" onClick={(e) => { e.preventDefault(); p.onHome(); }} aria-label="Tessera — início"><TesseraLogo size="sm" /></a>
+      <nav className="tp-nav-links" aria-label="Principal">
+        <button type="button" onClick={p.onHome}>Início</button>
+        <button type="button" onClick={p.onOpenDemo}>Demonstração</button>
+        <button type="button" className={p.current === 'sobre' ? 'cur' : ''} onClick={() => p.onOpenPage('sobre')}>Sobre</button>
+        <button type="button" className={p.current === 'contribuir' ? 'cur' : ''} onClick={() => p.onOpenPage('contribuir')}>Como contribuir</button>
+      </nav>
       <div className="actions">
         {p.isAuthenticated ? (
           <button type="button" className="tp-btn primary sm" onClick={p.onGoDashboard}>Minhas campanhas <span className="arr">→</span></button>
@@ -34,7 +40,7 @@ export const PageShell: React.FC<ShellProps> = (p) => (
       {p.lead && <p className="tp-page-lead">{p.lead}</p>}
       {p.children}
     </main>
-    <SiteFooter onOpenPage={p.onOpenPage} />
+    <SiteFooter onOpenPage={p.onOpenPage} onOpenDemo={p.onOpenDemo} />
   </div>
 );
 
@@ -150,7 +156,7 @@ const Terms: React.FC = () => (
   </section>
 );
 
-const COPY: Record<Exclude<PageId, 'demo'>, { title: string; lead: string; body: React.ReactNode }> = {
+const COPY: Record<PageId, { title: string; lead: string; body: React.ReactNode }> = {
   sobre: { title: 'Sobre o Tessera', lead: 'Uma mesa de RPG simples de começar, justa com o Mestre e aberta para todo mundo.', body: <About /> },
   contribuir: { title: 'Como contribuir', lead: 'O Tessera é feito por quem joga. Veja como ajudar, de um relato de bug a um Pull Request.', body: <Contribute /> },
   privacidade: { title: 'Política de privacidade', lead: 'O que guardamos, para quê, e como você controla.', body: <Privacy /> },
@@ -159,17 +165,10 @@ const COPY: Record<Exclude<PageId, 'demo'>, { title: string; lead: string; body:
 
 export interface PublicPageProps {
   page: PageId; isAuthenticated: boolean;
-  onHome: () => void; onGoSignIn: () => void; onGoSignUp: () => void; onGoDashboard: () => void; onOpenPage: (id: PageId) => void;
+  onHome: () => void; onGoSignIn: () => void; onGoSignUp: () => void; onGoDashboard: () => void; onOpenPage: (id: PageId) => void; onOpenDemo: () => void;
 }
 
 export const PublicPage: React.FC<PublicPageProps> = ({ page, ...rest }) => {
-  if (page === 'demo') {
-    return (
-      <PageShell {...rest} wide title="Experimente a mesa" lead="Sem conta e sem instalar nada. Arraste os peões, meça distâncias, esconda áreas na neblina, role dados e troque o tema.">
-        <DemoPage onGoSignUp={rest.onGoSignUp} isAuthenticated={rest.isAuthenticated} onGoDashboard={rest.onGoDashboard} />
-      </PageShell>
-    );
-  }
   const c = COPY[page];
-  return <PageShell {...rest} title={c.title} lead={c.lead}>{c.body}</PageShell>;
+  return <PageShell {...rest} current={page} title={c.title} lead={c.lead}>{c.body}</PageShell>;
 };

@@ -114,7 +114,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const signin = mode === 'signin';
 
   return (
-    <div className="tessera-portal tp-root">
+    <div className="tessera-portal tp-root tp-site">
       <FogBackground />
 
       <header className="tp-nav">

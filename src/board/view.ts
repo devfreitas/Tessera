@@ -28,7 +28,7 @@ function fit(): void {
   const h = m.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   frame().style.width = Math.max(240, Math.min(w, (h - 22) * COLS / ROWS + 28)) + 'px';
 }
-export function zoomAt(f: number, cx: number, cy: number): void {
+function zoomAt(f: number, cx: number, cy: number): void {
   const r = frame().getBoundingClientRect(), nz = Math.max(1, Math.min(5, Z.z * f));
   if (nz === Z.z) return;
   const lx = (cx - r.left) / Z.z, ly = (cy - r.top) / Z.z, bl = r.left - Z.x, bt = r.top - Z.y;

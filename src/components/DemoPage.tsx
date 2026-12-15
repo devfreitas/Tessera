@@ -24,10 +24,10 @@ type Mission = typeof MISSIONS[number][0];
 const rnd = (n: number): number => { const b = new Uint32Array(1); crypto.getRandomValues(b); return (b[0] % n) + 1; };
 const diag = (a: [number, number], b: [number, number]) => { const dx = Math.abs(a[0] - b[0]), dy = Math.abs(a[1] - b[1]); return Math.max(dx, dy) + Math.floor(Math.min(dx, dy) / 2); };
 
-interface Props { onGoSignUp: () => void; isAuthenticated: boolean; onGoDashboard: () => void }
+interface Props { onGoSignUp: () => void; isAuthenticated: boolean; onGoDashboard: () => void; compact?: boolean }
 
 /** mesa de demonstração: roda inteira no navegador (nada é enviado a um servidor) */
-export const DemoPage: React.FC<Props> = ({ onGoSignUp, isAuthenticated, onGoDashboard }) => {
+export const DemoPage: React.FC<Props> = ({ onGoSignUp, isAuthenticated, onGoDashboard, compact }) => {
   const [themeId, setThemeId] = useState('cyberpunk');
   const [tool, setTool] = useState<Tool>('move');
   const [pawns, setPawns] = useState<Pawn[]>(START);
@@ -151,12 +151,14 @@ export const DemoPage: React.FC<Props> = ({ onGoSignUp, isAuthenticated, onGoDas
         </div>
       </div>
 
-      <div className="tp-demo-cta">
-        <p>{done.size === MISSIONS.length ? 'Missões cumpridas! ' : ''}Isto é só uma amostra. Na mesa de verdade, todo mundo vê o mesmo tabuleiro ao mesmo tempo, com chat, fichas, documentos e rolagens secretas do Mestre.</p>
-        {isAuthenticated
-          ? <button type="button" className="tp-btn primary lg" onClick={onGoDashboard}>Ir para minhas campanhas <span className="arr">→</span></button>
-          : <button type="button" className="tp-btn primary lg" onClick={onGoSignUp}>Criar minha mesa <span className="arr">→</span></button>}
-      </div>
+      {!compact && (
+        <div className="tp-demo-cta">
+          <p>{done.size === MISSIONS.length ? 'Missões cumpridas! ' : ''}Isto é só uma amostra. Na mesa de verdade, todo mundo vê o mesmo tabuleiro ao mesmo tempo, com chat, fichas, documentos e rolagens secretas do Mestre.</p>
+          {isAuthenticated
+            ? <button type="button" className="tp-btn primary lg" onClick={onGoDashboard}>Ir para minhas campanhas <span className="arr">→</span></button>
+            : <button type="button" className="tp-btn primary lg" onClick={onGoSignUp}>Criar minha mesa <span className="arr">→</span></button>}
+        </div>
+      )}
     </div>
   );
 };

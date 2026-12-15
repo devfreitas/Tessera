@@ -108,6 +108,11 @@ function App() {
     if (location.pathname !== pagePath(id)) history.pushState({}, '', pagePath(id));
   };
 
+  const openDemo = () => {
+    navigateToLanding();
+    setTimeout(() => document.getElementById('demonstracao')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+  };
+
   const navigateToDashboard = () => {
     setScreen('dashboard');
     if (location.pathname !== '/cronicas') {
@@ -474,6 +479,7 @@ function App() {
         onGoSignUp={() => navigateToAuth('signup')}
         onGoDashboard={navigateToDashboard}
         onOpenPage={navigateToPage}
+        onOpenDemo={openDemo}
       />
     );
   }

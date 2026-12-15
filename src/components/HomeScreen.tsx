@@ -3,6 +3,8 @@ import { TesseraLogo } from './TesseraLogo';
 import { FogBackground } from './FogBackground';
 import { ThemePicker } from './ThemePicker';
 import { THEMES, DEFAULT_THEME } from '../shared/themes';
+import { CampaignScene } from './CampaignScene';
+import { CardOrnament, type OrnamentStyle } from './CardOrnament';
 import { fmtDuration } from '../shared/duration';
 import './portal.css';
 
@@ -98,6 +100,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   const [roleFilter, setRoleFilter] = useState<'ALL' | 'GM' | 'PLAYER'>('ALL');
+  const [ornament, setOrnament] = useState<OrnamentStyle>(() => {
+    try { const v = localStorage.getItem('tessera.ornament'); return v === 'classic' || v === 'gothic' || v === 'none' ? v : 'classic'; } catch { return 'classic'; }
+  });
+  const pickOrnament = (v: OrnamentStyle) => { setOrnament(v); try { localStorage.setItem('tessera.ornament', v); } catch { /* ignore */ } };
   const [searchQuery, setSearchQuery] = useState('');
 
   const [managingCampaignId, setManagingCampaignId] = useState<string | null>(null);
@@ -333,7 +339,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const openJoin = () => { onClearFeedback(); setActiveActionModal('join'); };
 
   return (
-    <div className="tessera-portal tp-root">
+    <div className="tessera-portal tp-root tp-dashboard">
       <FogBackground />
 
       <header className="tp-nav">
@@ -476,10 +482,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <button type="button" className="tp-btn ghost" onClick={() => { setRoleFilter('ALL'); setSearchQuery(''); }}>Limpar filtros</button>
             </div>
           ) : (
+            <>
+            <div className="tp-orn-pick" role="group" aria-label="Moldura dos cartões (teste)">
+              <span>Moldura dos cartões</span>
+              {(['classic', 'gothic', 'none'] as OrnamentStyle[]).map((v) => (
+                <button key={v} type="button" aria-pressed={ornament === v} onClick={() => pickOrnament(v)}>{v === 'classic' ? 'Clássica' : v === 'gothic' ? 'Gótica' : 'Sem'}</button>
+              ))}
+            </div>
             <div id="campaigns-heading" className="tp-grid-cards">
               {filteredCampaigns.map((campaign, index) => {
                 const isGM = campaign.role === 'GM';
                 const participants = campaign.memberCount || 1;
+                const cardTheme = THEMES.find((x) => x.id === (campaign.theme || DEFAULT_THEME)) ?? THEMES[0];
                 return (
                   <article
                     key={campaign.id}
@@ -494,10 +508,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       }
                     }}
                     style={{ animationDelay: `${Math.min(index * 60, 300)}ms` }}
-                    className="tp-camp"
+                    className={`tp-camp orn-${ornament}`}
                   >
-                    <div className="top">
-                      <span className={`tp-badge ${isGM ? 'gm' : ''}`}>{isGM ? 'Mestre' : 'Jogador'}</span>
+                    <CardOrnament variant={ornament} />
+                    <div className="frame">
+                      <span className="tape l" aria-hidden="true" /><span className="tape r" aria-hidden="true" />
+                      <CampaignScene theme={campaign.theme || DEFAULT_THEME} />
                       <button
                         type="button"
                         onClick={(e) => openManageModal(e, campaign)}
@@ -510,8 +526,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         </svg>
                       </button>
                     </div>
-                    <h2>{campaign.name}</h2>
-                    <p className="meta">{participants} {participants === 1 ? 'participante' : 'participantes'}</p>
+                    <div className="cap">
+                      <span className="seal" aria-hidden="true"><small>Mesa</small>{String(index + 1).padStart(2, '0')}</span>
+                      <div className="txt">
+                        <h2>{campaign.name}</h2>
+                        <p className={`role ${isGM ? 'gm' : ''}`}>{isGM ? 'Você é o Mestre' : 'Você é jogador'}</p>
+                        <p className="meta">{cardTheme.label} · {participants} {participants === 1 ? 'participante' : 'participantes'}{campaign.lastSessionAt ? ` · jogada em ${new Date(campaign.lastSessionAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}` : ''}</p>
+                      </div>
+                    </div>
+                    <p className="blurb">{cardTheme.tagline}</p>
                     <div className="foot">
                       <button
                         type="button"
@@ -528,6 +551,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 );
               })}
             </div>
+            </>
           )}
         </div>
       </main>

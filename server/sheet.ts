@@ -29,7 +29,7 @@ export function sanitizeSheet(raw: unknown): Sheet {
   };
 }
 
-export const sheetKey = (t: Token): string => t.gid || t.id;
+const sheetKey = (t: Token): string => t.gid || t.id;
 
 export function handleSheet(r: Room, ws: Client, m: Extract<ClientMsg, { type: 'sheetGet' | 'sheetSave' }>): void {
   const t = sceneTokens(r).find(x => x.id === m.id);

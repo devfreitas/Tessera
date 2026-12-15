@@ -6,7 +6,7 @@ import { prisma } from './db';
 import { purgeCampaignState, readCampaignState, writeCampaignState } from './room';
 import { IMPORT_LIMIT, buildExport, sanitizeImport } from './transfer';
 
-export const IMPORT_PATH = '/api/campaigns/import';
+const IMPORT_PATH = '/api/campaigns/import';
 const newCode = () => crypto.randomBytes(4).toString('hex').toUpperCase();
 
 const importLimit = rateLimit({

@@ -73,4 +73,4 @@ gravada e descartada quando o último jogador sai.
 
 ## Páginas públicas
 
-`/demo`, `/sobre`, `/contribuir`, `/privacidade` e `/termos` são telas do SPA (`PublicPages.tsx`, `DemoPage.tsx`), acessíveis com ou sem login e com histórico do navegador. A demo é puramente local: não abre WebSocket nem chama a API.
+`/sobre`, `/contribuir`, `/privacidade` e `/termos` são telas do SPA (`PublicPages.tsx`); a demonstração é uma seção da landing (`DemoPage.tsx`), acessíveis com ou sem login e com histórico do navegador. A demo é puramente local: não abre WebSocket nem chama a API.

@@ -3,7 +3,7 @@ import type { Express, NextFunction, Request, Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { prisma } from './db';
 
-export const COOKIE = 'rpg_session';
+const COOKIE = 'rpg_session';
 const SESSION_DAYS = 30;
 const SESSION_SECRET = process.env.SESSION_SECRET;
 
@@ -12,7 +12,7 @@ if (process.env.NODE_ENV === 'production' && (!SESSION_SECRET || SESSION_SECRET.
 }
 
 export interface AuthUser { id: string; name: string; email: string; emailVerified: Date | null; passwordHash: string }
-export interface PublicUser { id: string; name: string; email: string; emailVerified: boolean }
+interface PublicUser { id: string; name: string; email: string; emailVerified: boolean }
 
 declare module 'express-serve-static-core' {
   interface Request { user?: AuthUser; sessionId?: string }
@@ -22,7 +22,7 @@ declare module 'express-serve-static-core' {
 const tooMany = { message: 'Muitas tentativas. Aguarde alguns minutos e tente novamente.' };
 
 /** login e cadastro: 12 falhas por IP a cada 15 min (acertos não contam) */
-export const authRateLimit = rateLimit({
+const authRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: 'draft-7', legacyHeaders: false,
   skipSuccessfulRequests: true, message: tooMany,
 });
@@ -96,7 +96,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
   } catch (error) { next(error); }
 }
 
-export const safeUser = (user: AuthUser): PublicUser => ({ id: user.id, name: user.name, email: user.email, emailVerified: !!user.emailVerified });
+const safeUser = (user: AuthUser): PublicUser => ({ id: user.id, name: user.name, email: user.email, emailVerified: !!user.emailVerified });
 
 // ---------- rotas ----------
 export function registerAuthRoutes(app: Express): void {

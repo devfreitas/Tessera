@@ -5,8 +5,8 @@ export const SITE = {
   updated: 'dezembro de 2026',
 };
 
-export type PageId = 'demo' | 'sobre' | 'contribuir' | 'privacidade' | 'termos';
+export type PageId = 'sobre' | 'contribuir' | 'privacidade' | 'termos';
 export const PAGE_PATHS: Record<string, PageId> = {
-  '/demo': 'demo', '/sobre': 'sobre', '/contribuir': 'contribuir', '/privacidade': 'privacidade', '/termos': 'termos',
+  '/sobre': 'sobre', '/contribuir': 'contribuir', '/privacidade': 'privacidade', '/termos': 'termos',
 };
 export const pagePath = (id: PageId): string => '/' + id;
