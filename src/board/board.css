@@ -1058,3 +1058,35 @@ main:has(#initBar:not([style*="display: none"])) { padding-top:64px; }
 .mc-step button { width:38px; justify-content:center; font-size:16px; }
 
 .rl .rlbl { font-style:normal; color:var(--acc-2); font-weight:600; }
+
+
+/* ---------- ícones e animações das condições ---------- */
+.cond-ic { display: inline-block; width: 1em; height: 1em; vertical-align: -.14em; filter: drop-shadow(0 0 3px currentColor); transform-origin: 50% 55%; }
+.token .conds .cbadge { display: inline-flex; font-size: 1.15cqw; }
+#mConds button { display: flex; align-items: center; justify-content: center; }
+#mConds button .cond-ic { width: 18px; height: 18px; }
+.cond-poison { animation: cond-poison 1.6s ease-in-out infinite; }
+.cond-dying  { animation: cond-dying 1.2s ease-in-out infinite; }
+.cond-stun   { animation: cond-spin 1.4s linear infinite; }
+.cond-fire   { animation: cond-fire .9s ease-in-out infinite alternate; }
+.cond-frost  { animation: cond-frost 4s linear infinite; }
+.cond-sleep  { animation: cond-sleep 3s ease-in-out infinite; }
+.cond-blind  { animation: cond-blind 3.4s ease-in-out infinite; }
+.cond-shield { animation: cond-shield 2s ease-in-out infinite; }
+.cond-bleed  { animation: cond-bleed 1.7s ease-in infinite; }
+.cond-fear   { animation: cond-fear .35s linear infinite; }
+.cond-bound  { animation: cond-bound 2.4s ease-in-out infinite; }
+.cond-bless  { animation: cond-bless 1.8s ease-in-out infinite; }
+@keyframes cond-poison { 0%,100% { transform: scale(1); opacity: .85; } 50% { transform: scale(1.18); opacity: 1; } }
+@keyframes cond-dying  { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.9); } }
+@keyframes cond-spin   { to { transform: rotate(360deg); } }
+@keyframes cond-fire   { 0% { transform: scale(1) rotate(-4deg); filter: drop-shadow(0 0 2px currentColor); } 100% { transform: scale(1.14, 1.2) rotate(4deg); filter: drop-shadow(0 0 6px currentColor); } }
+@keyframes cond-frost  { to { transform: rotate(360deg); } }
+@keyframes cond-sleep  { 0%,100% { transform: translateY(0); opacity: .7; } 50% { transform: translateY(-.18em); opacity: 1; } }
+@keyframes cond-blind  { 0%,86%,100% { transform: scaleY(1); } 92% { transform: scaleY(.15); } }
+@keyframes cond-shield { 0%,100% { filter: drop-shadow(0 0 1px currentColor); } 50% { filter: drop-shadow(0 0 7px currentColor); } }
+@keyframes cond-bleed  { 0% { transform: translateY(-.15em); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(.2em); opacity: .2; } }
+@keyframes cond-fear   { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-.06em); } 75% { transform: translateX(.06em); } }
+@keyframes cond-bound  { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+@keyframes cond-bless  { 0%,100% { transform: scale(.85) rotate(0); opacity: .75; } 50% { transform: scale(1.2) rotate(18deg); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cond-ic { animation: none !important; } }

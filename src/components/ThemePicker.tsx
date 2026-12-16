@@ -5,7 +5,7 @@ interface Props { value: string; onChange: (id: string) => void; disabled?: bool
 
 /** Escolha do tema visual da campanha, com prévia de cores. */
 export const ThemePicker: React.FC<Props> = ({ value, onChange, disabled }) => (
-  <div className="tp-themes" role="radiogroup" aria-label="Tema da campanha">
+  <div className="tp-themepick" role="radiogroup" aria-label="Tema da campanha">
     {THEMES.map((t) => {
       const on = t.id === value;
       return (

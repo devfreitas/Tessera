@@ -1,6 +1,5 @@
 import React from 'react';
 
-export type OrnamentStyle = 'none' | 'classic' | 'gothic';
 
 /** Corner flourish (traço fino dourado, inspirado em capas de livro encadernadas). */
 const Corner: React.FC<{ cls: string }> = ({ cls }) => (
@@ -29,8 +28,59 @@ const Crest: React.FC = () => (
   </svg>
 );
 
-export const CardOrnament: React.FC<{ variant: OrnamentStyle }> = ({ variant }) => {
-  if (variant === 'classic') return (<><span className="orn-rule" aria-hidden="true" /><Corner cls="tl" /><Corner cls="tr" /><Corner cls="bl" /><Corner cls="br" /></>);
-  if (variant === 'gothic') return <Crest />;
-  return null;
+const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+
+/** Medieval: escudo heráldico no topo, rebites de ferro nos cantos. */
+const Heraldry: React.FC = () => (
+  <>
+    <svg className="orn-top" viewBox="0 0 120 44" {...S} aria-hidden="true">
+      <path d="M2 22h38M80 22h38" /><path d="M40 22l4-4M80 22l-4-4" />
+      <path d="M48 4h24v18c0 8-6 14-12 17-6-3-12-9-12-17z" fill="currentColor" fillOpacity=".14" />
+      <path d="M60 8v28M51 17h18" />
+    </svg>
+    {['tl', 'tr', 'bl', 'br'].map((c) => <i key={c} className={`orn-rivet ${c}`} />)}
+  </>
+);
+
+/** Cyberpunk: cantos chanfrados com colchetes neon. */
+const NeonBrackets: React.FC = () => (
+  <>
+    {['tl', 'tr', 'bl', 'br'].map((c) => (
+      <svg key={c} className={`orn-corner neon ${c}`} viewBox="0 0 40 40" {...S} strokeWidth={2} aria-hidden="true"><path d="M2 26V10l8-8h16" /><path d="M2 34v4h4" strokeOpacity=".6" /></svg>
+    ))}
+    <span className="orn-tag" aria-hidden="true">// ONLINE</span>
+  </>
+);
+
+/** Ficção científica: colchetes de HUD com marcas de escala. */
+const Hud: React.FC = () => (
+  <>
+    {['tl', 'tr', 'bl', 'br'].map((c) => (
+      <svg key={c} className={`orn-corner hud ${c}`} viewBox="0 0 44 44" {...S} aria-hidden="true"><path d="M2 28V2h26" /><path d="M8 8h10M8 8v10" strokeOpacity=".55" /><path d="M34 2v4M40 2v2" /></svg>
+    ))}
+    <span className="orn-dots" aria-hidden="true"><i /><i /><i /></span>
+  </>
+);
+
+/** Faroeste: estrela de xerife no topo, borda de couro costurado. */
+const SheriffStar: React.FC = () => (
+  <>
+    <svg className="orn-top" viewBox="0 0 120 44" {...S} aria-hidden="true">
+      <path d="M2 22h40M78 22h40" strokeDasharray="3 4" />
+      <path d="M60 4l4.2 10.6 11.4.6-8.8 7.2 3 11-9.8-6.2-9.8 6.2 3-11-8.8-7.2 11.4-.6z" fill="currentColor" fillOpacity=".18" />
+      <circle cx="60" cy="4" r="1.6" fill="currentColor" /><circle cx="73" cy="14" r="1.6" fill="currentColor" /><circle cx="47" cy="14" r="1.6" fill="currentColor" />
+    </svg>
+    {['tl', 'tr', 'bl', 'br'].map((c) => <i key={c} className={`orn-rivet ${c}`} />)}
+  </>
+);
+
+export const CardOrnament: React.FC<{ theme?: string }> = ({ theme }) => {
+  switch (theme) {
+    case 'medieval': return <><span className="orn-rule" aria-hidden="true" /><Heraldry /></>;
+    case 'cyberpunk': return <NeonBrackets />;
+    case 'horror': return <><span className="orn-rule" aria-hidden="true" /><Crest /></>;
+    case 'scifi': return <Hud />;
+    case 'western': return <><span className="orn-rule stitch" aria-hidden="true" /><SheriffStar /></>;
+    default: return <><span className="orn-rule" aria-hidden="true" /><Corner cls="tl" /><Corner cls="tr" /><Corner cls="bl" /><Corner cls="br" /></>;
+  }
 };

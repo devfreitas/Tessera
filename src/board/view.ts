@@ -2,6 +2,7 @@ import type { Token } from '../shared/types';
 import { $, esc, icons } from './dom';
 import { COLS, LETTERS, ROWS, RT, S, canControl } from './state';
 import { COND_LABEL } from '../shared/constants';
+import { condIcon } from './condIcons';
 import { renderInit } from './initiative';
 import { loadNotes } from './notes';
 import { setMode } from './tools';
@@ -110,7 +111,7 @@ function showTokenCard(t: Token, anchorEl: HTMLElement): void {
   const pePct = hasPe ? Math.max(0, Math.min(100, (t.pe as number) / (t.maxPe || 1) * 100)) : 0;
   const coord = `${LETTERS[t.col]}${t.row + 1}`;
   const condsHtml = t.conds && t.conds.length
-    ? `<div class="ttc-conds">${t.conds.map(c => `<span class="ttc-cond">${esc(c)} ${esc(COND_LABEL[c as keyof typeof COND_LABEL] || '')}</span>`).join('')}</div>`
+    ? `<div class="ttc-conds">${t.conds.map(c => `<span class="ttc-cond">${condIcon(c)} ${esc(COND_LABEL[c as keyof typeof COND_LABEL] || '')}</span>`).join('')}</div>`
     : '';
 
   const avatarHtml = t.img
@@ -179,7 +180,7 @@ export function renderTokens(): void {
     el.style.fontSize = (1.3 * sz) + 'cqw';
     el.style.cursor = canControl(t) ? '' : 'not-allowed';
     el.innerHTML = (t.img ? '' : esc(t.name.slice(0, 2).toUpperCase())) +
-      (t.conds && t.conds.length ? `<span class="conds">${t.conds.map(c => `<i class="cbadge" title="${esc(COND_LABEL[c as keyof typeof COND_LABEL] || '')}">${esc(c)}</i>`).join('')}</span>` : '') +
+      (t.conds && t.conds.length ? `<span class="conds">${t.conds.map(c => `<i class="cbadge" title="${esc(COND_LABEL[c as keyof typeof COND_LABEL] || '')}">${condIcon(c)}</i>`).join('')}</span>` : '') +
       (hasHp || hasPe ? `<span class="bars">` +
         (hasHp ? `<span class="bar1"><b style="width:${Math.max(0, Math.min(100, (t.hp as number) / (t.maxHp || 1) * 100))}%;background:${hpColor(t)}"></b></span>` : '') +
         (hasPe ? `<span class="bar1"><b style="width:${Math.max(0, Math.min(100, (t.pe as number) / (t.maxPe || 1) * 100))}%;background:#3b82f6"></b></span>` : '') + `</span>` : '') +

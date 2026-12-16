@@ -6,6 +6,7 @@ import boardMarkup from './board/board.html?raw';
 import './index.css';
 import './board/board.css';
 import './board/themes.css';
+import './board/chrome.css';
 import { AuthPayload, AuthScreen } from './components/AuthScreen';
 import {
   CampaignItem,
@@ -78,6 +79,14 @@ function App() {
     if (location.pathname !== path) {
       history.pushState({}, '', path);
     }
+  };
+
+  const openLanding = () => {
+    setAuthError('');
+    setScreen('landing');
+    const target = user ? '/inicio' : '/';
+    if (location.pathname !== target || location.search) history.pushState({}, '', target);
+    window.scrollTo({ top: 0 });
   };
 
   const navigateToLanding = () => {
@@ -480,6 +489,7 @@ function App() {
         onGoDashboard={navigateToDashboard}
         onOpenPage={navigateToPage}
         onOpenDemo={openDemo}
+        onLanding={openLanding}
       />
     );
   }
@@ -489,7 +499,7 @@ function App() {
       <AuthScreen
         initialMode={authInitialMode}
         inviteCode={pendingInviteCode}
-        onBackToLanding={navigateToLanding}
+        onBackToLanding={openLanding}
         onSubmit={handleAuthSubmit}
         busy={authBusy}
         externalError={authError}
@@ -501,10 +511,7 @@ function App() {
   return (
     <HomeScreen
       user={user}
-      onOpenLanding={() => {
-        setScreen('landing');
-        history.pushState({}, '', '/inicio');
-      }}
+      onOpenLanding={openLanding}
       campaigns={campaigns}
       isLoadingCampaigns={isLoadingCampaigns}
       loadError={campaignsLoadError}

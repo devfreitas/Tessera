@@ -2,6 +2,7 @@ import type { Token } from '../shared/types';
 import { $, icons } from './dom';
 import { RT, S, canControl, getIdentityMode, getPlayerAccountName, send, setIdentityMode, tokOf } from './state';
 import { COND_LABEL, COND_OK } from '../shared/constants';
+import { condIcon } from './condIcons';
 import { editInit } from './initiative';
 import { openSheet } from './sheet';
 
@@ -101,7 +102,7 @@ export function showMenu(id: string, x: number, y: number): void {
   const m = menu();
   m.querySelectorAll<HTMLElement>('[data-sz]').forEach(b => b.classList.toggle('on', +(b.dataset.sz as string) === (t.size || 1)));
   $('mNoImg').style.display = t.img ? '' : 'none';
-  $('mConds').innerHTML = COND_OK.map(c => `<button type="button" data-cond="${c}" class="${(t.conds || []).includes(c) ? 'on' : ''}" title="${COND_LABEL[c]}" aria-pressed="${(t.conds || []).includes(c)}">${c}</button>`).join('');
+  $('mConds').innerHTML = COND_OK.map(c => `<button type="button" data-cond="${c}" class="${(t.conds || []).includes(c) ? 'on' : ''}" title="${COND_LABEL[c]}" aria-pressed="${(t.conds || []).includes(c)}">${condIcon(c)}</button>`).join('');
   $('mFree').style.display = t.owner ? '' : 'none';
 
   const idBtn = document.getElementById('mIdentity');

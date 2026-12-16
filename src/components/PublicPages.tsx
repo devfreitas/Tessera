@@ -8,7 +8,7 @@ interface ShellProps {
   current?: PageId;
   title: string; lead?: string; wide?: boolean; children: React.ReactNode;
   isAuthenticated: boolean; onHome: () => void; onGoSignIn: () => void; onGoSignUp: () => void; onGoDashboard: () => void;
-  onOpenPage: (id: PageId) => void; onOpenDemo: () => void;
+  onOpenPage: (id: PageId) => void; onOpenDemo: () => void; onLanding: () => void;
 }
 
 /** moldura das páginas públicas: mesma identidade da landing (fundo, barra, rodapé) */
@@ -16,12 +16,14 @@ const PageShell: React.FC<ShellProps> = (p) => (
   <div className="tessera-portal tp-root tp-site">
     <FogBackground />
     <header className="tp-nav">
-      <a href="/" onClick={(e) => { e.preventDefault(); p.onHome(); }} aria-label="Tessera — início"><TesseraLogo size="sm" /></a>
+      <a href="/" onClick={(e) => { e.preventDefault(); p.onLanding(); }} aria-label="Tessera — início"><TesseraLogo size="sm" /></a>
       <nav className="tp-nav-links" aria-label="Principal">
         <button type="button" onClick={p.onHome}>Início</button>
         <button type="button" onClick={p.onOpenDemo}>Demonstração</button>
         <button type="button" className={p.current === 'sobre' ? 'cur' : ''} onClick={() => p.onOpenPage('sobre')}>Sobre</button>
         <button type="button" className={p.current === 'contribuir' ? 'cur' : ''} onClick={() => p.onOpenPage('contribuir')}>Como contribuir</button>
+        <button type="button" className={p.current === 'privacidade' ? 'cur' : ''} onClick={() => p.onOpenPage('privacidade')}>Política de privacidade</button>
+        <button type="button" className={p.current === 'termos' ? 'cur' : ''} onClick={() => p.onOpenPage('termos')}>Termos de uso</button>
       </nav>
       <div className="actions">
         {p.isAuthenticated ? (
@@ -165,7 +167,7 @@ const COPY: Record<PageId, { title: string; lead: string; body: React.ReactNode 
 
 export interface PublicPageProps {
   page: PageId; isAuthenticated: boolean;
-  onHome: () => void; onGoSignIn: () => void; onGoSignUp: () => void; onGoDashboard: () => void; onOpenPage: (id: PageId) => void; onOpenDemo: () => void;
+  onHome: () => void; onGoSignIn: () => void; onGoSignUp: () => void; onGoDashboard: () => void; onOpenPage: (id: PageId) => void; onOpenDemo: () => void; onLanding: () => void;
 }
 
 export const PublicPage: React.FC<PublicPageProps> = ({ page, ...rest }) => {

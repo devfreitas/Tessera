@@ -4,7 +4,7 @@ import { FogBackground } from './FogBackground';
 import { ThemePicker } from './ThemePicker';
 import { THEMES, DEFAULT_THEME } from '../shared/themes';
 import { CampaignScene } from './CampaignScene';
-import { CardOrnament, type OrnamentStyle } from './CardOrnament';
+import { CardOrnament } from './CardOrnament';
 import { fmtDuration } from '../shared/duration';
 import './portal.css';
 
@@ -100,10 +100,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   const [roleFilter, setRoleFilter] = useState<'ALL' | 'GM' | 'PLAYER'>('ALL');
-  const [ornament, setOrnament] = useState<OrnamentStyle>(() => {
-    try { const v = localStorage.getItem('tessera.ornament'); return v === 'classic' || v === 'gothic' || v === 'none' ? v : 'classic'; } catch { return 'classic'; }
-  });
-  const pickOrnament = (v: OrnamentStyle) => { setOrnament(v); try { localStorage.setItem('tessera.ornament', v); } catch { /* ignore */ } };
   const [searchQuery, setSearchQuery] = useState('');
 
   const [managingCampaignId, setManagingCampaignId] = useState<string | null>(null);
@@ -346,13 +342,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <div className="actions">
           <a
             href="/"
-            onClick={(e) => {
-              e.preventDefault();
-              setActiveActionModal('none');
-              setRoleFilter('ALL');
-              setSearchQuery('');
-              onClearFeedback();
-            }}
+            onClick={(e) => { e.preventDefault(); onOpenLanding?.(); }}
             aria-label="Tessera — início"
           >
             <TesseraLogo size="sm" />
@@ -482,13 +472,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <button type="button" className="tp-btn ghost" onClick={() => { setRoleFilter('ALL'); setSearchQuery(''); }}>Limpar filtros</button>
             </div>
           ) : (
-            <>
-            <div className="tp-orn-pick" role="group" aria-label="Moldura dos cartões (teste)">
-              <span>Moldura dos cartões</span>
-              {(['classic', 'gothic', 'none'] as OrnamentStyle[]).map((v) => (
-                <button key={v} type="button" aria-pressed={ornament === v} onClick={() => pickOrnament(v)}>{v === 'classic' ? 'Clássica' : v === 'gothic' ? 'Gótica' : 'Sem'}</button>
-              ))}
-            </div>
             <div id="campaigns-heading" className="tp-grid-cards">
               {filteredCampaigns.map((campaign, index) => {
                 const isGM = campaign.role === 'GM';
@@ -508,11 +491,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       }
                     }}
                     style={{ animationDelay: `${Math.min(index * 60, 300)}ms` }}
-                    className={`tp-camp orn-${ornament}`}
+                    className="tp-camp orn-theme"
+                    data-theme={campaign.theme || DEFAULT_THEME}
                   >
-                    <CardOrnament variant={ornament} />
+                    <CardOrnament theme={campaign.theme || DEFAULT_THEME} />
                     <div className="frame">
-                      <span className="tape l" aria-hidden="true" /><span className="tape r" aria-hidden="true" />
                       <CampaignScene theme={campaign.theme || DEFAULT_THEME} />
                       <button
                         type="button"
@@ -551,7 +534,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 );
               })}
             </div>
-            </>
           )}
         </div>
       </main>
