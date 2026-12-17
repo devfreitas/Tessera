@@ -30,6 +30,8 @@ export const RT = {
   fogSet: new Set<number>(),
   pendingImg: null as string | null,
   menuId: null as string | null,
+  /** peões selecionados (só no navegador) para mover em grupo */
+  sel: new Set<string>(),
   sessionActive: false,
   sessionLog: [] as LogEntry[],
 };

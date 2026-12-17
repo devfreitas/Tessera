@@ -5,7 +5,7 @@ import { THEMES } from '../shared/themes';
 import { BoardPreview } from './BoardPreview';
 import { FogBackground } from './FogBackground';
 import { LuckyDie } from './LuckyDie';
-import { DemoPage } from './DemoPage';
+import { DemoShow } from './DemoShow';
 import { TesseraLogo } from './TesseraLogo';
 import './portal.css';
 
@@ -305,10 +305,9 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
           </div>
           <div className="tp-about-grid">
             <div ref={tiltRef} className="tp-tilt tp-about-visual tp-reveal">
-              <div className="tp-visual-inner" style={previewVars}>
+              <div className="tp-visual-inner still" style={previewVars}>
                 <BoardPreview />
                 <span className="tp-chip c-online"><i /> 3 na mesa</span>
-                <span className="tp-chip c-fog">Mestre abriu a névoa</span>
                 <span className="tp-chip c-crit">d20 · <b>20</b> crítico!</span>
               </div>
               <div className="tp-themes" role="group" aria-label="Estilo visual da campanha">
@@ -407,13 +406,13 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
           <div className="tp-section-head tp-reveal">
             <span className="tp-eyebrow"><i /> Demonstração</span>
             <h2>Veja a mesa <em>funcionando</em>.</h2>
-            <p className="tp-about-lede">Experimente mover os peões, medir distâncias, revelar a névoa e rolar os dados. Esta demonstração funciona localmente no navegador.</p>
+            <p className="tp-about-lede">Uma sessão acontecendo sozinha: peões que se movem, distâncias medidas, névoa que se abre, áreas de efeito, dados e conversa. É só assistir.</p>
           </div>
           <div className="tp-demo-embed tp-reveal">
-            <DemoPage compact onGoSignUp={onGoSignUp} isAuthenticated={isAuthenticated} onGoDashboard={onGoDashboard} />
+            <DemoShow />
           </div>
           <div className="tp-demo-foot tp-reveal">
-            <span>Movimentação na grade</span><span>Régua de distância</span><span>Neblina de guerra</span><span>Rolagens de dados</span>
+            <span>Movimentação na grade</span><span>Régua de distância</span><span>Neblina de guerra</span><span>Áreas de efeito</span><span>Rolagens de dados</span><span>Temas por campanha</span>
           </div>
         </section>
 

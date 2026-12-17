@@ -33,12 +33,7 @@
 .dlg { border-color: color-mix(in srgb, var(--acc) 40%, var(--line-2)); border-radius: calc(var(--r, 8px) + 4px); }
 
 /* barra superior */
-#legacy-app > .bar:first-child { position: relative; padding: 10px 18px 12px; background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 92%, #000), var(--panel)); border-bottom-color: color-mix(in srgb, var(--acc) 32%, var(--line)); gap: 10px; }
-#legacy-app > .bar:first-child::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: -7px; height: 12px; pointer-events: none; z-index: 5; opacity: .85;
-  background: var(--orn-c);
-  -webkit-mask: var(--orn-div) center / 170px 100% no-repeat; mask: var(--orn-div) center / 170px 100% no-repeat;
-}
+#legacy-app > .bar:first-child { position: relative; padding: 10px 18px 10px 128px; min-height: 54px; background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 92%, #000), var(--panel)); border-bottom-color: color-mix(in srgb, var(--acc) 32%, var(--line)); gap: 10px; }
 #legacy-app .bar .grp { border-left-color: color-mix(in srgb, var(--acc) 30%, var(--line)); padding-left: 14px; }
 #legacy-app .bar select { font-family: var(--serif); font-size: 15px; letter-spacing: .02em; }
 #roomBadge { font-family: ui-monospace, monospace; letter-spacing: .14em; font-size: 12px; border-style: dashed; border-color: color-mix(in srgb, var(--acc) 45%, transparent); color: var(--acc-2); }
@@ -54,14 +49,21 @@
 #dock button:disabled { opacity: .38; }
 #dock .dsep { background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--acc) 50%, var(--line-2)), transparent); }
 
-/* área do mapa: moldura com cantos, grade intocada */
-#frame { position: relative; }
-#frame::before {
-  content: ''; position: absolute; inset: -14px; pointer-events: none; z-index: 0; opacity: .9;
+/* área de trabalho: moldura de cantos no limite da tela (fora do mapa, sem tocar nas coordenadas) */
+@media (min-width: 761px) { #legacy-app > main#main { padding: 24px 30px 126px; } #legacy-app > main#main:has(#initBar:not([style*="display: none"])) { padding-top: 70px; } }
+@media (min-width: 761px) and (max-height: 780px) { #legacy-app > main#main { padding-bottom: 104px; } }
+/* painéis de ferramenta ficam na faixa entre o mapa e a barra inferior, sem cobrir casas */
+.ts-subdock { bottom: 76px; }
+#selInfo { bottom: 76px; }
+body.subdock-open #selInfo { bottom: 134px; }
+#main::before {
+  content: ''; position: absolute; inset: 8px; pointer-events: none; z-index: 0; opacity: .85;
   background: var(--orn-c);
-  -webkit-mask: var(--orn-tl) left top / 40px 40px no-repeat, var(--orn-tr) right top / 40px 40px no-repeat, var(--orn-bl) left bottom / 40px 40px no-repeat, var(--orn-br) right bottom / 40px 40px no-repeat;
-          mask: var(--orn-tl) left top / 40px 40px no-repeat, var(--orn-tr) right top / 40px 40px no-repeat, var(--orn-bl) left bottom / 40px 40px no-repeat, var(--orn-br) right bottom / 40px 40px no-repeat;
+  -webkit-mask: var(--orn-tl) left top / 34px 34px no-repeat, var(--orn-tr) right top / 34px 34px no-repeat, var(--orn-bl) left bottom / 34px 34px no-repeat, var(--orn-br) right bottom / 34px 34px no-repeat;
+          mask: var(--orn-tl) left top / 34px 34px no-repeat, var(--orn-tr) right top / 34px 34px no-repeat, var(--orn-bl) left bottom / 34px 34px no-repeat, var(--orn-br) right bottom / 34px 34px no-repeat;
 }
+#main::after { content: ''; position: absolute; inset: 14px; pointer-events: none; z-index: 0; border: 1px solid color-mix(in srgb, var(--acc) 14%, transparent); border-radius: 2px; }
+#frame { position: relative; z-index: 1; }
 #board { box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 0 0 4px color-mix(in srgb, var(--panel) 80%, #000), 0 0 0 5px color-mix(in srgb, var(--acc) 38%, transparent), 0 18px 50px rgba(0, 0, 0, .55); }
 #legacy-app .hdr { font-family: var(--serif); font-size: 11px; letter-spacing: .1em; color: color-mix(in srgb, var(--muted) 85%, var(--acc)); }
 
@@ -74,10 +76,68 @@
 
 /* telas menores: ornamentos mais discretos, sem sobreposição */
 @media (max-width: 760px) {
-  #frame::before { inset: -6px; -webkit-mask-size: 26px 26px; mask-size: 26px 26px; }
-  #legacy-app > .bar:first-child::after { display: none; }
+  #main::before, #main::after { display: none; }
   #dock { padding: 6px 8px; }
 }
 
 /* painéis herdavam um fundo fixo (#222329 !important) que ignorava o tema da campanha */
 #dice, #notes, #menu, .pop { background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 94%, #fff 6%), var(--panel)) !important; border-color: color-mix(in srgb, var(--acc) 38%, var(--line-2)) !important; }
+
+/* ---------- UX: barras, personagens e iniciativa ---------- */
+#legacy-app .bar { background: var(--panel); border-bottom-color: color-mix(in srgb, var(--acc) 22%, var(--line)); }
+#legacy-app > .bar:first-child { background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 92%, #000), var(--panel)); }
+/* controles da barra com a mesma altura */
+#legacy-app > .bar:first-child button, #legacy-app > .bar:first-child select { min-height: 34px; }
+#toggleAdd { border-color: color-mix(in srgb, var(--acc) 55%, transparent); color: var(--acc-2); background: rgba(var(--acc-rgb), .08); font-weight: 600; }
+#toggleAdd:hover { background: rgba(var(--acc-rgb), .18); }
+#legacy-app > .bar:first-child .rt { gap: 10px; padding-left: 12px; }
+#sessionBtn { min-width: 150px; justify-content: center; }
+/* faixa de personagens */
+#roster.bar { padding: 7px 18px; min-height: 38px; gap: 8px; background: color-mix(in srgb, var(--panel) 80%, #000); border-bottom: 1px solid color-mix(in srgb, var(--acc) 18%, var(--line)); }
+#roster:empty::before { font: italic 13px var(--serif); letter-spacing: .02em; color: var(--muted); }
+.chip { background: color-mix(in srgb, var(--panel-2) 85%, transparent); border-color: color-mix(in srgb, var(--acc) 22%, var(--line-2)); padding: 3px 5px 3px 10px; transition: border-color .15s, background .15s; }
+.chip:hover { border-color: color-mix(in srgb, var(--acc) 60%, transparent); }
+/* iniciativa */
+#initBar { background: color-mix(in srgb, var(--panel) 94%, #000) !important; border: 1px solid color-mix(in srgb, var(--acc) 38%, var(--line-2)) !important; border-radius: calc(var(--r, 8px) + 4px); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+/* telas médias: dock e barra sem encostar nos cantos decorativos */
+@media (max-width: 1100px) { #dock { max-width: calc(100vw - 20px); overflow-x: auto; } }
+
+/* celular: "← Crônicas" vira só a seta e a barra superior quebra em linhas legíveis */
+@media (max-width: 640px) {
+  .leave-game { width: 36px !important; padding: 0 !important; font-size: 0 !important; }
+  .leave-game::before { content: '←'; font-size: 18px; line-height: 1; }
+  #legacy-app > .bar:first-child { padding: 8px 10px 8px 58px; gap: 8px; min-height: 52px; }
+  #legacy-app > .bar:first-child::before { left: 46px; }
+  #legacy-app > .bar:first-child .rt { flex-wrap: wrap; width: 100%; margin-left: 0; padding-left: 0; justify-content: space-between; }
+  #legacy-app .bar .grp { padding-left: 8px; }
+  #sessionBtn { min-width: 0; flex: 1 1 auto; }
+  #dock { scrollbar-width: none; }
+  #dock::-webkit-scrollbar { display: none; }
+}
+
+/* ---------- barra superior alinhada: esquerda · centro · direita ---------- */
+@media (min-width: 761px) {
+  #legacy-app > .bar:first-child { min-height: 60px; align-items: center; display: grid; padding: 10px 18px; column-gap: 16px; row-gap: 8px; }
+  #legacy-app > .bar:first-child #toggleAdd, #legacy-app > .bar:first-child select, #legacy-app > .bar:first-child .rt button { min-height: 40px; }
+  #legacy-app > .bar:first-child > .sep { display: none; }
+  #legacy-app > .bar:first-child #sessionBtn { white-space: nowrap; }
+  #legacy-app > .bar:first-child .rt { margin-left: 0; padding-left: 0; flex-wrap: nowrap; }
+  #legacy-app .tools .tg { min-height: 40px; align-items: center; }
+  #legacy-app .tools .tg button { min-height: 32px; }
+  .leave-game { top: 10px !important; height: 40px !important; }
+
+  /* telas médias: linha 1 = Personagem (esq.) + sala (dir.) · linha 2 = controles do cenário, centralizados */
+  #legacy-app > .bar:first-child { grid-template-columns: 1fr auto; }
+  #legacy-app > .bar:first-child > #toggleAdd { grid-column: 1; grid-row: 1; justify-self: start; margin-left: 110px; }   /* 110 px = espaço do botão "← Crônicas" */
+  #legacy-app > .bar:first-child > .rt { grid-column: 2; grid-row: 1; justify-self: end; }
+  #legacy-app > .bar:first-child > .grp.scn { grid-column: 1 / -1; grid-row: 2; justify-self: center; justify-content: center; border-left: 0; padding-left: 0; }
+  #legacy-app > .bar:first-child::before { bottom: auto; height: 40px; }
+}
+/* telas largas: tudo em uma linha, controles do cenário no centro real da página */
+@media (min-width: 1520px) {
+  #legacy-app > .bar:first-child { grid-template-columns: 1fr auto 1fr; column-gap: 20px; }
+  #legacy-app > .bar:first-child > .grp.scn { grid-column: 2; grid-row: 1; flex-wrap: nowrap; }
+  #legacy-app > .bar:first-child > .rt { grid-column: 3; }
+}
+/* faixa de personagens centralizada, como o resto da composição */
+#roster.bar { justify-content: center; }

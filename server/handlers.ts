@@ -286,15 +286,24 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       else { a.len = num(m.len, 1, 30); if (!a.len) return; if (m.shape !== 'circle') a.a = num(m.a, -7, 7); }
       if (list.length >= 40) list.shift();
       if (m.ttl) {
-        a.exp = Date.now() + 8000;
+        const n = Number(m.ttlSec), secs = Number.isFinite(n) && n > 0 ? Math.max(3, Math.min(120, Math.round(n))) : 8;
+        a.exp = Date.now() + secs * 1000; a.ttl = secs;
         setTimeout(() => {
           const i = list.findIndex(x => x.id === a.id);
           if (i >= 0) { list.splice(i, 1); if (sc.id === r.current) broadcast(r, { type: 'areas', areas: list }); }
-        }, 8000);
+        }, secs * 1000);
       }
       list.push(a);
       broadcast(r, { type: 'areas', areas: list });
       if (!m.ttl) save(r);
+      return;
+    }
+    case 'removeArea': {
+      const sc = sceneOf(r), i = sc.areas ? sc.areas.findIndex(a => a.id === m.id) : -1;
+      if (!sc.areas || i < 0) return;
+      if (!master && sc.areas[i].owner !== ws.pidHash) return;                  // jogador só apaga as suas
+      sc.areas.splice(i, 1);
+      broadcast(r, { type: 'areas', areas: sc.areas }); save(r);
       return;
     }
     case 'clearAreas': {

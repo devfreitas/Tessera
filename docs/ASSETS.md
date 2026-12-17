@@ -15,3 +15,13 @@ foram **gerados com IA no Google Flow (modelo Veo)** e depois recortados (2 s, 1
 
 Para trocar os vídeos, mantenha os nomes `d{lados}.mp4` em `public/dados/`. Se um vídeo falhar ao carregar, a
 rolagem continua funcionando normalmente, só sem a animação.
+
+## Paisagens da landing e do banner da Home
+
+As três paisagens do herói da landing, da faixa final da landing e do banner da Home vêm do
+[Unsplash](https://unsplash.com/license) (licença Unsplash) e são carregadas direto de `images.unsplash.com`
+(veja `portal.css`). Por isso a política de segurança do servidor (`imgSrc` em `server/index.ts`) libera esse
+endereço. Para hospedar as imagens você mesmo, baixe-as para `public/`, troque as URLs em `portal.css` e
+remova `https://images.unsplash.com` do `imgSrc`.
+
+As aquarelas dos cards de campanha ficam em `public/temas/` (uma por tema).

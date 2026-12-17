@@ -32,18 +32,25 @@
     <input id="name" type="text" placeholder="Nome do personagem" maxlength="24">
   </div>
   <div class="color-picker-row">
-    <span class="cp-lbl">Cor do token</span>
-    <div class="cp-swatches" id="colorSwatches">
-      <button type="button" class="cp-dot on" data-col="#E74C3C" style="background:#E74C3C" title="Carmesim"></button>
-      <button type="button" class="cp-dot" data-col="#C5A36A" style="background:#C5A36A" title="Ouro"></button>
-      <button type="button" class="cp-dot" data-col="#3B82F6" style="background:#3B82F6" title="Safira"></button>
-      <button type="button" class="cp-dot" data-col="#10B981" style="background:#10B981" title="Esmeralda"></button>
-      <button type="button" class="cp-dot" data-col="#A855F7" style="background:#A855F7" title="Ametista"></button>
+    <div class="cp-head">
+      <span class="cp-preview" id="colorPrev" aria-hidden="true">?</span>
+      <span class="cp-info"><span class="cp-lbl">Cor do token</span><b class="cp-hex" id="colorHex">#E74C3C</b></span>
+      <label class="cp-custom" id="colorWrap" title="Escolher qualquer outra cor"><span class="cp-custom-t">Outra cor</span><input id="color" type="color" value="#e74c3c" aria-label="Escolher qualquer outra cor"></label>
     </div>
-    <label class="cp-custom" id="colorWrap" style="background:#E74C3C" title="Escolher outra cor">
-      <span data-lucide="pipette"></span>
-      <input id="color" type="color" value="#e74c3c">
-    </label>
+    <div class="cp-swatches" id="colorSwatches" role="group" aria-label="Cores do token">
+      <button type="button" class="cp-dot on" data-col="#E74C3C" style="background:#E74C3C" title="Carmesim" aria-label="Carmesim" aria-pressed="true"></button>
+      <button type="button" class="cp-dot" data-col="#F08A3C" style="background:#F08A3C" title="Âmbar" aria-label="Âmbar" aria-pressed="false"></button>
+      <button type="button" class="cp-dot" data-col="#C5A36A" style="background:#C5A36A" title="Ouro" aria-label="Ouro" aria-pressed="false"></button>
+      <button type="button" class="cp-dot" data-col="#10B981" style="background:#10B981" title="Esmeralda" aria-label="Esmeralda" aria-pressed="false"></button>
+      <button type="button" class="cp-dot" data-col="#14B8A6" style="background:#14B8A6" title="Turquesa" aria-label="Turquesa" aria-pressed="false"></button>
+      <button type="button" class="cp-dot" data-col="#3B82F6" style="background:#3B82F6" title="Safira" aria-label="Safira" aria-pressed="false"></button>
+      <button type="button" class="cp-dot" data-col="#6366F1" style="background:#6366F1" title="Índigo" aria-label="Índigo" aria-pressed="false"></button>
+      <button type="button" class="cp-dot" data-col="#A855F7" style="background:#A855F7" title="Ametista" aria-label="Ametista" aria-pressed="false"></button>
+      <button type="button" class="cp-dot" data-col="#EC4899" style="background:#EC4899" title="Rosa" aria-label="Rosa" aria-pressed="false"></button>
+      <button type="button" class="cp-dot" data-col="#F1EBDD" style="background:#F1EBDD" title="Marfim" aria-label="Marfim" aria-pressed="false"></button>
+      <button type="button" class="cp-dot" data-col="#78716C" style="background:#78716C" title="Pedra" aria-label="Pedra" aria-pressed="false"></button>
+      <button type="button" class="cp-dot" data-col="#2B2B33" style="background:#2B2B33" title="Ônix" aria-label="Ônix" aria-pressed="false"></button>
+    </div>
   </div>
   <div class="row"><input id="hpIn" type="number" min="1" max="9999" placeholder="HP máx" title="HP (vida) máximo" style="flex:1"><input id="peIn" type="number" min="1" max="9999" placeholder="PE máx" title="PE (energia / mana) máximo" style="flex:1"><button id="tokPhoto" title="Foto do personagem (opcional)"><span data-lucide="camera"></span></button></div>
   <div id="idModeRow" class="id-choice" title="Escolha como seu nome aparece no ping, dados e ações da mesa">
@@ -58,7 +65,7 @@
 <div id="dock">
   <button id="mMove" class="on" title="Mover"><span data-lucide="move"></span> Mover</button>
   <button id="mRuler" title="Régua"><span data-lucide="ruler"></span> Régua</button>
-  <button id="mAreas" title="Áreas de efeito (círculo, cone, linha, quadrado)"><span data-lucide="radar"></span> Áreas</button>
+  <button id="mAreas" title="Áreas de efeito (círculo, cone, linha, quadrado). Comece sobre um peão para sair do centro dele; botão direito apaga uma área."><span data-lucide="radar"></span> Áreas</button>
   <span class="mo"><button id="mFog" title="Neblina de guerra"><span data-lucide="cloud-fog"></span> Neblina</button></span>
   <button id="notesBtn" title="Caderno de notas, pistas e quadro da mesa"><span data-lucide="notebook-pen"></span> Notas</button>
   <span class="dsep"></span>
@@ -76,22 +83,22 @@
 </div>
 <div id="areaTools" class="ts-subdock" style="display:none" role="region" aria-label="Opções de áreas de efeito">
   <span class="tsd-badge">Áreas</span>
-  <div class="tsd-shapes">
-    <button type="button" data-ash="circle" class="on" title="Círculo (raio)"><span class="tsd-ico">○</span> Círculo</button>
-    <button type="button" data-ash="cone" title="Cone direcional"><span class="tsd-ico">◣</span> Cone</button>
-    <button type="button" data-ash="line" title="Linha reta"><span class="tsd-ico">▬</span> Linha</button>
-    <button type="button" data-ash="square" title="Quadrado / Cubo"><span class="tsd-ico">▢</span> Quadrado</button>
+  <div class="tsd-shapes" role="group" aria-label="Formato">
+    <button type="button" data-ash="circle" class="on" title="Círculo (raio) · tecla 1"><span class="tsd-ico">○</span> Círculo</button>
+    <button type="button" data-ash="cone" title="Cone direcional · tecla 2"><span class="tsd-ico">◣</span> Cone</button>
+    <button type="button" data-ash="line" title="Linha reta · tecla 3"><span class="tsd-ico">▬</span> Linha</button>
+    <button type="button" data-ash="square" title="Quadrado / Cubo · tecla 4"><span class="tsd-ico">▢</span> Quadrado</button>
   </div>
   <span class="tsd-sep"></span>
-  <label class="tsd-color" title="Cor da área">
-    <span>Cor</span>
-    <input type="color" id="areaColor" value="#C5A36A">
-  </label>
-  <label class="tsd-check" title="Desaparece automaticamente após alguns segundos">
-    <input type="checkbox" id="areaTtl" checked>
-    <span>Temporária</span>
-  </label>
+  <div class="tsd-cols" role="group" aria-label="Cor da área">
+    <button type="button" class="acol" data-acol="#C5A36A" style="background:#C5A36A" title="Neutro" aria-label="Neutro"></button><button type="button" class="acol" data-acol="#E8502F" style="background:#E8502F" title="Fogo" aria-label="Fogo"></button><button type="button" class="acol" data-acol="#5BC0EB" style="background:#5BC0EB" title="Gelo" aria-label="Gelo"></button><button type="button" class="acol" data-acol="#F4D03F" style="background:#F4D03F" title="Raio" aria-label="Raio"></button><button type="button" class="acol" data-acol="#84CC16" style="background:#84CC16" title="Veneno" aria-label="Veneno"></button><button type="button" class="acol" data-acol="#A855F7" style="background:#A855F7" title="Arcano" aria-label="Arcano"></button><button type="button" class="acol" data-acol="#64748B" style="background:#64748B" title="Sombra" aria-label="Sombra"></button>
+    <label class="acol-custom" id="areaColorWrap" title="Outra cor"><input type="color" id="areaColor" value="#C5A36A" aria-label="Outra cor"></label>
+  </div>
   <span class="tsd-sep"></span>
+  <label class="tsd-check" title="Quanto tempo a área fica no mapa">
+    <span>Duração</span>
+    <select id="areaTtl"><option value="8" selected>8 s</option><option value="20">20 s</option><option value="60">1 min</option><option value="0">Fixa</option></select>
+  </label>
   <button type="button" id="areaClear" class="tsd-danger" title="Apagar todas as áreas">Limpar</button>
   <button type="button" class="tsd-done" data-exit-mode="1" title="Voltar para Mover (Esc)">Concluir</button>
 </div>

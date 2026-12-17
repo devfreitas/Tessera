@@ -36,8 +36,24 @@ function clack(): void {
 }
 let rollQueue: Promise<void> = Promise.resolve();
 export function enqueueRoll(r: LocalRoll): void {
-  if (!$<HTMLInputElement>('danim').checked || !r.dice) { logRoll(r, true); return; }
-  rollQueue = rollQueue.then(() => playRoll(r)).catch(() => { if (!r._logged) { r._logged = true; logRoll(r, true); } });
+  const animate = $<HTMLInputElement>('danim').checked && !!r.dice;
+  rollQueue = rollQueue.then(() => animate ? playRoll(r) : showTotalOnly(r)).catch(() => { if (!r._logged) { r._logged = true; logRoll(r, true); } });
+}
+
+/** sem animação: o resultado aparece grande no centro da tela, na fila das demais rolagens */
+async function showTotalOnly(r: LocalRoll): Promise<void> {
+  const stage = $('dstage'), list = r.dice ? flatDice(r) : [];
+  const kept20 = list.filter(d => d.sides === 20 && d.kept);
+  const cls = kept20.length === 1 ? (kept20[0].v === 20 ? 'crit' : kept20[0].v === 1 ? 'fumble' : '') : '';
+  const tot = document.createElement('div'); tot.className = 'dtot center ' + cls;
+  tot.innerHTML = `<b>${r.total}</b><small>${r.secret ? '🔒 ' : ''}${esc(r.who)} · ${r.label ? esc(r.label) + ' · ' : ''}${esc(r.expr)}</small>${r.detail ? `<small class="dd">${esc(r.detail)}</small>` : ''}`;
+  stage.appendChild(tot); requestAnimationFrame(() => tot.classList.add('in'));
+  r._logged = true; logRoll(r, false);
+  clack();
+  await wait(2200);
+  tot.classList.add('out');
+  await wait(650);
+  tot.remove();
 }
 
 // ===== dados em vídeo (chroma key por WebGL) =====

@@ -517,7 +517,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         <p className="meta">{cardTheme.label} · {participants} {participants === 1 ? 'participante' : 'participantes'}{campaign.lastSessionAt ? ` · jogada em ${new Date(campaign.lastSessionAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}` : ''}</p>
                       </div>
                     </div>
-                    <p className="blurb">{cardTheme.tagline}</p>
+                    <p className={`blurb${campaign.recap ? '' : ' norecap'}`} title={campaign.recap || undefined}>{campaign.recap || 'Sem resumo'}</p>
                     <div className="foot">
                       <button
                         type="button"

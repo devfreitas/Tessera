@@ -29,6 +29,8 @@ export interface Area {
   len?: number;            // círculo (raio), cone e linha (comprimento)
   a?: number;              // cone e linha: ângulo em radianos
   w?: number; h?: number;  // quadrado (com sinal)
+  /** duração em segundos das áreas temporárias (some sozinha) */
+  ttl?: number;
   /** só no servidor: áreas temporárias não são gravadas */
   exp?: number;
 }
@@ -103,8 +105,9 @@ export type ClientMsg =
   | { type: 'addScene'; name?: string } | { type: 'renameScene'; id: string; name: string }
   | { type: 'deleteScene'; id: string } | { type: 'switchScene'; id: string }
   | { type: 'importTokens'; fromSceneId: string; mode: 'duplicate' | 'replace' | 'move'; ids?: string[] }
-  | { type: 'addArea'; shape: AreaShape; x: number; y: number; color: string; ttl?: boolean; who: string; len?: number; a?: number; w?: number; h?: number }
+  | { type: 'addArea'; shape: AreaShape; x: number; y: number; color: string; ttl?: boolean; ttlSec?: number; who: string; len?: number; a?: number; w?: number; h?: number }
   | { type: 'clearAreas' }
+  | { type: 'removeArea'; id: string }
   | { type: 'setNotes'; id: string; notes: string }
   | { type: 'setHandout'; id: string; handout: string }
   | { type: 'fog'; cells: number[]; hidden: boolean } | { type: 'fogAll'; hidden: boolean }

@@ -11,7 +11,7 @@ Mesa de RPG online: contas, campanhas privadas por código e um tabuleiro colabo
 
 - Cadastro e login (senhas com scrypt, sessão por cookie `HttpOnly`).
 - Campanhas privadas: o criador é **Mestre (GM)**; jogadores entram por código. O papel vale por campanha.
-- Tabuleiro em tempo real: peões com HP/PE/condições, neblina, régua, áreas de efeito, *ping*, desfazer.
+- Tabuleiro em tempo real: peões com HP/PE/condições, seleção múltipla (arraste o fundo; Shift/Ctrl+clique soma) para mover grupos, neblina animada, régua, áreas de efeito (círculo, cone, linha, quadrado, com contagem de alvos), *ping*, desfazer.
 - Vários cenários por campanha, com notas, quadro de avisos (*handout*) e importação de peões entre cenários.
 - Iniciativa, histórico de rolagens (incluindo rolagens secretas do Mestre) e relatório da sessão em CSV.
 - Dados: `2d6+3`, `2d20kh1`, `4d6kl3` com animação.

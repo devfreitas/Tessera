@@ -5,19 +5,59 @@ import { COND_LABEL } from '../shared/constants';
 import { condIcon } from './condIcons';
 import { renderInit } from './initiative';
 import { loadNotes } from './notes';
-import { setMode } from './tools';
+import { refreshAreaLabels, setMode } from './tools';
 
 export const board = () => $('board');
 const frame = () => $('frame');
 
 // ---------- cabeçalhos da grade e névoa ----------
 const fogCells: HTMLElement[] = [];
+const noMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function buildGrid(): void {
   for (let i = 0; i < COLS; i++) $('colsHdr').insertAdjacentHTML('beforeend', `<div class="hdr">${LETTERS[i]}</div>`);
   for (let i = 1; i <= ROWS; i++) $('rowsHdr').insertAdjacentHTML('beforeend', `<div class="hdr">${i}</div>`);
   for (let i = 0; i < COLS * ROWS; i++) { const d = document.createElement('div'); d.className = 'fc'; $('fog').appendChild(d); fogCells.push(d); }
+  // névoa viva: duas camadas de nuvem à deriva, recortadas pelas células encobertas (só decoração, a cobertura é a das células)
+  const cloud = document.createElement('div'); cloud.id = 'fogCloud'; cloud.innerHTML = '<i class="fcl a"></i><i class="fcl b"></i>';
+  $('fog').appendChild(cloud);
+  updateFogMask();
 }
-export const paintFogCell = (i: number, on: boolean) => fogCells[i].classList.toggle('on', on);
+
+// máscara em alta resolução, célula a célula: a nuvem para exatamente nas bordas da névoa (sem vazar para casas reveladas)
+const CELL_PX = 16;
+const maskCv = document.createElement('canvas'); maskCv.width = COLS * CELL_PX; maskCv.height = ROWS * CELL_PX;
+let maskRaf = 0;
+function updateFogMask(): void {
+  if (maskRaf) return;
+  maskRaf = requestAnimationFrame(() => {
+    maskRaf = 0;
+    const cloud = document.getElementById('fogCloud'), ctx = maskCv.getContext('2d');
+    if (!cloud || !ctx) return;
+    ctx.clearRect(0, 0, maskCv.width, maskCv.height); ctx.fillStyle = '#000';
+    fogCells.forEach((d, i) => { if (d.classList.contains('on')) ctx.fillRect((i % COLS) * CELL_PX, Math.floor(i / COLS) * CELL_PX, CELL_PX, CELL_PX); });
+    const url = `url(${maskCv.toDataURL('image/png')})`;
+    cloud.style.setProperty('-webkit-mask-image', url); cloud.style.setProperty('mask-image', url);
+  });
+}
+/** a névoa de uma casa se desfaz em fumaça que se espalha */
+function puff(i: number): void {
+  if (noMotion()) return;
+  const col = i % COLS, row = Math.floor(i / COLS), p = document.createElement('i');
+  p.className = 'fpuff';
+  p.style.left = (col / COLS * 100) + '%'; p.style.top = (row / ROWS * 100) + '%';
+  p.style.width = (100 / COLS) + '%'; p.style.height = (100 / ROWS) + '%';
+  p.style.setProperty('--dx', (Math.random() * 120 - 60) + '%'); p.style.setProperty('--dy', (Math.random() * 90 - 55) + '%');
+  p.style.setProperty('--s', String(2 + Math.random() * 1.6));
+  p.style.animationDelay = (Math.random() * 220) + 'ms';
+  p.addEventListener('animationend', () => p.remove());
+  $('fog').appendChild(p);
+}
+export const paintFogCell = (i: number, on: boolean) => {
+  const was = fogCells[i].classList.contains('on');
+  fogCells[i].classList.toggle('on', on);
+  if (was && !on) puff(i);
+  updateFogMask();
+};
 
 // ---------- tamanho e zoom ----------
 export const Z = { z: 1, x: 0, y: 0 };
@@ -68,9 +108,21 @@ export function setImage(src: string | null): void {
   board().style.backgroundImage = src ? `url(${src})` : 'none';
   $('empty').style.display = src ? 'none' : 'flex';
 }
-export function setFog(arr: number[]): void {
+/** `animate`: só nas mudanças feitas durante o jogo (não ao carregar a mesa ou trocar de cenário) */
+export function setFog(arr: number[], animate = false): void {
   RT.fogSet = new Set(arr);
-  fogCells.forEach((d, i) => d.classList.toggle('on', RT.fogSet.has(i)));
+  const revealed: number[] = [];
+  fogCells.forEach((d, i) => {
+    const now = RT.fogSet.has(i);
+    if (animate && d.classList.contains('on') && !now) revealed.push(i);
+    d.classList.toggle('on', now);
+  });
+  if (animate && revealed.length) {
+    // revelando o mapa inteiro a fumaça sai em um sorteio de casas, para não pesar
+    const pick = revealed.length > 70 ? revealed.filter(() => Math.random() < 70 / revealed.length) : revealed;
+    pick.forEach(puff);
+  }
+  updateFogMask();
 }
 
 // ---------- renderização ----------
@@ -82,6 +134,23 @@ export function renderScenes(): void {
 }
 
 const tokEls = new Map<string, HTMLElement>();
+export const tokEl = (id: string): HTMLElement | undefined => tokEls.get(id);
+
+/** marca os peões selecionados e mostra/oculta o aviso do grupo */
+export function renderSel(): void {
+  for (const id of [...RT.sel]) if (!tokEls.has(id)) RT.sel.delete(id);
+  tokEls.forEach((el, id) => el.classList.toggle('sel', RT.sel.has(id)));
+  let bar = document.getElementById('selInfo');
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'selInfo'; bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span class="si-n"></span><span class="si-h">arraste um deles para mover o grupo</span><button type="button" class="si-x" title="Limpar seleção (Esc)">Limpar</button>';
+    (bar.querySelector('.si-x') as HTMLElement).onclick = () => { RT.sel.clear(); renderSel(); };
+    document.body.appendChild(bar);
+  }
+  const n = RT.sel.size;
+  bar.style.display = n ? 'flex' : 'none';
+  (bar.querySelector('.si-n') as HTMLElement).textContent = n === 1 ? '1 selecionado' : `${n} selecionados`;
+}
 /** peão sendo arrastado (não reposicionar enquanto o jogador segura) */
 export const dragRef: { id: string | null } = { id: null };
 
@@ -197,6 +266,8 @@ export function renderTokens(): void {
       el.style.top = `calc(${t.row} * 100% / ${ROWS} + 100% / ${ROWS} * .1 + ${(n - 1) * 0.15}cqw)`;
     }
   });
+  renderSel();
+  refreshAreaLabels();
 }
 
 export function renderRoster(): void {

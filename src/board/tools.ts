@@ -1,8 +1,8 @@
 import { cropImage } from './crop';
-import type { Area, AreaShape } from '../shared/types';
+import type { Area, AreaShape, Token } from '../shared/types';
 import { $, $svg, esc, icons, toast } from './dom';
 import { COLS, RT, ROWS, S, canControl, getIdentityMode, getPlayerAccountName, pname, send, setIdentityMode, tokOf, type IdentityMode, type Mode } from './state';
-import { Z, applyZ, board, dragRef, paintFogCell, renderRoster, renderTokens } from './view';
+import { Z, applyZ, board, dragRef, paintFogCell, renderRoster, renderSel, renderTokens, tokEl } from './view';
 import { hideMenu, renameToken, showMenu } from './menu';
 
 type Cell = { col: number; row: number };
@@ -78,67 +78,146 @@ export function showPing(m: { fx: number; fy: number; who: string }): void {
 // ---------- áreas de efeito ----------
 const SVGNS = 'http://www.w3.org/2000/svg';
 let areaShape: AreaShape = 'circle', areaList: Area[] = [];
-let areaDrag: { p: { x: number; y: number } } | null = null;
+/** origem do gesto (canto da grade ou centro de um peão); `tok` = peão cuja casa é a origem (não conta como alvo) */
+let areaDrag: { p: { x: number; y: number }; tok?: string } | null = null;
 type Geom = { len: number; a?: number } | { w: number; h: number };
 
 const cornerAt = (e: PointerLike) => {      // ponto da grade (cantos das casas) mais próximo do cursor
   const b = board().getBoundingClientRect();
   return { x: Math.max(0, Math.min(COLS, Math.round((e.clientX - b.left) / b.width * COLS))), y: Math.max(0, Math.min(ROWS, Math.round((e.clientY - b.top) / b.height * ROWS))) };
 };
+const boardPoint = (e: PointerLike) => {    // posição do cursor em unidades de casa (com fração)
+  const b = board().getBoundingClientRect();
+  return { x: (e.clientX - b.left) / b.width * COLS, y: (e.clientY - b.top) / b.height * ROWS };
+};
 function areaGeom(shape: AreaShape, p: { x: number; y: number }, e: PointerLike): Geom | null {
-  const b = board().getBoundingClientRect(), cx = (e.clientX - b.left) / b.width * COLS, cy = (e.clientY - b.top) / b.height * ROWS;
-  const dx = cx - p.x, dy = cy - p.y, d = Math.hypot(dx, dy);
+  const c = boardPoint(e), dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy);
   if (shape === 'square') { const w = Math.round(dx), h = Math.round(dy); return w && h ? { w, h } : null; }
   if (d < .5) return null;
   const len = Math.max(1, Math.round(d));
   return shape === 'circle' ? { len } : { len, a: Math.round(Math.atan2(dy, dx) / (Math.PI / 12)) * (Math.PI / 12) };   // direção em passos de 15°
 }
-type DrawArea = Pick<Area, 'shape' | 'x' | 'y' | 'color'> & Partial<Pick<Area, 'len' | 'a' | 'w' | 'h' | 'who'>>;
-function areaEl(a: DrawArea, preview = false): SVGGElement {
-  const g = document.createElementNS(SVGNS, 'g');
-  const mk = (t: string, at: Record<string, string | number>) => { const n = document.createElementNS(SVGNS, t); for (const k in at) n.setAttribute(k, String(at[k])); return n; };
-  const dist = (n: number) => `${n} ${n === 1 ? 'casa' : 'casas'} · ${(n * 1.5).toFixed(1).replace('.', ',')} m`;
-  let shapeEl: SVGElement, lx: number, ly: number, txt: string;
+type DrawArea = Pick<Area, 'shape' | 'x' | 'y' | 'color'> & Partial<Pick<Area, 'len' | 'a' | 'w' | 'h' | 'who' | 'ttl'>>;
+
+/** o ponto (px,py), em casas, está dentro da área? */
+function inArea(a: DrawArea, px: number, py: number): boolean {
+  const dx = px - a.x, dy = py - a.y;
+  if (a.shape === 'circle') return Math.hypot(dx, dy) <= (a.len ?? 1) + 0.01;
+  if (a.shape === 'square') {
+    const w = a.w ?? 1, h = a.h ?? 1;
+    return px >= Math.min(a.x, a.x + w) && px <= Math.max(a.x, a.x + w) && py >= Math.min(a.y, a.y + h) && py <= Math.max(a.y, a.y + h);
+  }
+  const ang = a.a ?? 0, c = Math.cos(ang), s = Math.sin(ang), u = dx * c + dy * s, v = -dx * s + dy * c;
+  if (u < 0 || u > (a.len ?? 1) + 0.01) return false;
+  return a.shape === 'cone' ? Math.abs(v) <= u / 2 + 0.01 : Math.abs(v) <= .51;
+}
+/** peões cujo centro está na área (quem está na origem não conta: é quem lançou) */
+function targetsIn(a: DrawArea, skip?: string): Token[] {
+  return S.tokens.filter(t => {
+    if (t.id === skip) return false;
+    const sz = t.size || 1, cx = t.col + sz / 2, cy = t.row + sz / 2;
+    if (Math.hypot(cx - a.x, cy - a.y) < .05) return false;
+    return inArea(a, cx, cy);
+  });
+}
+const casas = (n: number) => `${n} ${n === 1 ? 'casa' : 'casas'} · ${(n * 1.5).toFixed(1).replace('.', ',')} m`;
+function areaLabel(a: DrawArea, preview: boolean, skip?: string): string {
   const len = a.len ?? 1;
-  if (a.shape === 'circle') { shapeEl = mk('circle', { cx: a.x, cy: a.y, r: len }); lx = a.x; ly = a.y - len - .15; txt = 'raio ' + dist(len); }
+  const base = a.shape === 'circle' ? 'raio ' + casas(len) : a.shape === 'cone' ? 'cone ' + casas(len) : a.shape === 'line' ? 'linha ' + casas(len) : `${Math.abs(a.w ?? 1)}×${Math.abs(a.h ?? 1)} casas`;
+  const n = targetsIn(a, skip).length;
+  return base + (n ? ` · ${n} ${n === 1 ? 'alvo' : 'alvos'}` : '') + (a.who && !preview ? ' · ' + a.who : '');
+}
+function labelPos(a: DrawArea): { x: number; y: number } {
+  const len = a.len ?? 1;
+  let lx: number, ly: number;
+  if (a.shape === 'circle') { lx = a.x; ly = a.y - len - .15; }
+  else if (a.shape === 'square') { lx = a.x + (a.w ?? 1) / 2; ly = Math.min(a.y, a.y + (a.h ?? 1)) - .15; }
+  else { const ang = a.a ?? 0; lx = a.x + len * Math.cos(ang) * .55; ly = a.y + len * Math.sin(ang) * .55 - .6; }
+  return { x: Math.max(1.5, Math.min(COLS - 1.5, lx)), y: Math.max(.5, ly) };
+}
+function areaEl(a: DrawArea, preview = false, skip?: string): SVGGElement {
+  const g = document.createElementNS(SVGNS, 'g');
+  const mk = (tag: string, at: Record<string, string | number>) => { const n = document.createElementNS(SVGNS, tag); for (const k in at) n.setAttribute(k, String(at[k])); return n; };
+  let shapeEl: SVGElement;
+  const len = a.len ?? 1;
+  if (a.shape === 'circle') shapeEl = mk('circle', { cx: a.x, cy: a.y, r: len });
   else if (a.shape === 'square') {
     const w = a.w ?? 1, h = a.h ?? 1;
     shapeEl = mk('rect', { x: Math.min(a.x, a.x + w), y: Math.min(a.y, a.y + h), width: Math.abs(w), height: Math.abs(h) });
-    lx = a.x + w / 2; ly = Math.min(a.y, a.y + h) - .15; txt = `${Math.abs(w)}×${Math.abs(h)} casas`;
   } else {
     const ang = a.a ?? 0, c = Math.cos(ang), s = Math.sin(ang);
     let pts: [number, number][];
-    if (a.shape === 'cone') { const h = len / 2, k = Math.hypot(len, h), t = Math.atan2(h, len); pts = [[0, 0], [k * Math.cos(t), -k * Math.sin(t)], [k * Math.cos(t), k * Math.sin(t)]]; txt = 'cone ' + dist(len); }
-    else { pts = [[0, -.5], [len, -.5], [len, .5], [0, .5]]; txt = 'linha ' + dist(len); }
+    if (a.shape === 'cone') { const h = len / 2, k = Math.hypot(len, h), t = Math.atan2(h, len); pts = [[0, 0], [k * Math.cos(t), -k * Math.sin(t)], [k * Math.cos(t), k * Math.sin(t)]]; }
+    else pts = [[0, -.5], [len, -.5], [len, .5], [0, .5]];
     shapeEl = mk('polygon', { points: pts.map(([u, v]) => `${a.x + u * c - v * s},${a.y + u * s + v * c}`).join(' ') });
-    lx = a.x + len * c * .55; ly = a.y + len * s * .55 - .6;
   }
+  shapeEl.setAttribute('class', 'ashape');
   shapeEl.setAttribute('fill', a.color); shapeEl.setAttribute('fill-opacity', String(preview ? .2 : .3));
   shapeEl.setAttribute('stroke', a.color); shapeEl.setAttribute('stroke-width', '2.5'); shapeEl.setAttribute('vector-effect', 'non-scaling-stroke');
   if (preview) shapeEl.setAttribute('stroke-dasharray', '6 4');
   g.appendChild(shapeEl);
   g.appendChild(mk('circle', { cx: a.x, cy: a.y, r: .1, fill: '#fff', stroke: '#000', 'stroke-width': .03 }));
-  const t = mk('text', { x: Math.max(1.5, Math.min(COLS - 1.5, lx)), y: Math.max(.5, ly), fill: '#fff', 'font-size': .3 });
-  t.textContent = txt + (a.who && !preview ? ' · ' + a.who : ''); g.appendChild(t);
+  const pos = labelPos(a);
+  g.appendChild(mk('rect', { class: 'apill', x: pos.x, y: pos.y - .27, width: 1, height: .38, rx: .19 }));
+  const tx = mk('text', { class: 'alabel', x: pos.x, y: pos.y, fill: '#fff', 'font-size': .3 });
+  g.appendChild(tx);
+  setLabel(g, areaLabel(a, preview, skip));
   return g;
 }
+function setLabel(g: SVGGElement, text: string): void {
+  const tx = g.querySelector('.alabel'), pill = g.querySelector('.apill');
+  if (!tx || !pill) return;
+  tx.textContent = text;
+  const w = text.length * .165 + .5, x = Number(tx.getAttribute('x'));
+  pill.setAttribute('width', String(w)); pill.setAttribute('x', String(x - w / 2));
+}
+
+const areaEls = new Map<string, SVGGElement>();
+let previewG: SVGGElement | null = null;
 export function setAreas(list: Area[] | undefined): void { areaList = list || []; renderAreas(); }
-function renderAreas(extra?: DrawArea | null): void {
-  const svg = $('areas'); svg.innerHTML = '';
-  areaList.forEach(a => svg.appendChild(areaEl(a)));
-  if (extra) svg.appendChild(areaEl(extra, true));
+/** redesenha as áreas já postas (só os textos mudam quando um peão se move) */
+export function refreshAreaLabels(): void { areaList.forEach(a => { const g = areaEls.get(a.id); if (g) setLabel(g, areaLabel(a, false)); }); }
+function renderAreas(): void {
+  const svg = $('areas'), ids = new Set(areaList.map(a => a.id));
+  for (const [id, g] of areaEls) if (!ids.has(id)) { g.remove(); areaEls.delete(id); }
+  areaList.forEach(a => {
+    const old = areaEls.get(a.id);
+    if (old) { setLabel(old, areaLabel(a, false)); return; }
+    const g = areaEl(a);
+    // aparece com um pequeno "pop"; as temporárias esmaecem no último 1,5 s
+    g.style.animation = a.ttl ? `areaIn .3s cubic-bezier(.2,1.3,.4,1) both, areaOut 1.5s linear ${Math.max(0, a.ttl - 1.5)}s forwards` : 'areaIn .3s cubic-bezier(.2,1.3,.4,1) both';
+    svg.insertBefore(g, previewG);
+    areaEls.set(a.id, g);
+  });
+}
+function setPreview(extra: (DrawArea & { skip?: string }) | null): void {
+  previewG?.remove(); previewG = null;
+  document.querySelectorAll('.token.in-area').forEach(el => el.classList.remove('in-area'));
+  if (!extra) return;
+  previewG = areaEl(extra, true, extra.skip); $('areas').appendChild(previewG);
+  targetsIn(extra, extra.skip).forEach(t => { const el = tokEl(t.id); if (el) { el.style.setProperty('--ac', extra.color); el.classList.add('in-area'); } });
 }
 const areaColor = () => $<HTMLInputElement>('areaColor').value;
+const ttlSecs = () => Number($<HTMLSelectElement>('areaTtl').value) || 0;
 function drawAreaPreview(e: PointerLike): void {
   if (!areaDrag) return;
   const g = areaGeom(areaShape, areaDrag.p, e);
-  renderAreas(g ? { shape: areaShape, x: areaDrag.p.x, y: areaDrag.p.y, color: areaColor(), ...g } : null);
+  setPreview(g ? { shape: areaShape, x: areaDrag.p.x, y: areaDrag.p.y, color: areaColor(), skip: areaDrag.tok, ...g } : null);
 }
 function commitArea(e: PointerLike): void {
   if (!areaDrag) return;
-  const p = areaDrag.p, g = areaGeom(areaShape, p, e);
-  areaDrag = null; renderAreas();
-  if (g) send({ type: 'addArea', shape: areaShape, x: p.x, y: p.y, color: areaColor(), ttl: $<HTMLInputElement>('areaTtl').checked, who: pname(), ...g });
+  const p = areaDrag.p, g = areaGeom(areaShape, p, e), secs = ttlSecs();
+  areaDrag = null; setPreview(null);
+  if (g) send({ type: 'addArea', shape: areaShape, x: p.x, y: p.y, color: areaColor(), ttl: secs > 0, ...(secs > 0 ? { ttlSec: secs } : {}), who: pname(), ...g });
+}
+/** área mais recente que contém o ponto (para apagar com o botão direito) */
+function areaAt(e: PointerLike): Area | undefined {
+  const c = boardPoint(e);
+  return [...areaList].reverse().find(a => inArea(a, c.x, c.y));
+}
+function selectShape(s: AreaShape): void {
+  areaShape = s;
+  document.querySelectorAll<HTMLElement>('[data-ash]').forEach(x => x.classList.toggle('on', x.dataset.ash === s));
 }
 
 // ---------- imagens ----------
@@ -171,23 +250,38 @@ export function initTools(): void {
     if (e.key === 'Escape') {
       hideRuler();
       hideMenu();
+      if (RT.sel.size) { RT.sel.clear(); renderSel(); }
       if (RT.mode === 'areas' || RT.mode === 'fog') setMode('move');
     }
     const tag = document.activeElement?.tagName || '';
+    if (RT.mode === 'areas' && !/INPUT|TEXTAREA|SELECT/.test(tag) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const s = ({ '1': 'circle', '2': 'cone', '3': 'line', '4': 'square' } as Record<string, AreaShape>)[e.key];
+      if (s) selectShape(s);
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA|SELECT/.test(tag)) { e.preventDefault(); send({ type: 'undo' }); }
   });
 
-  document.querySelectorAll<HTMLElement>('[data-ash]').forEach(b => b.onclick = () => {
-    areaShape = b.dataset.ash as AreaShape;
-    document.querySelectorAll('[data-ash]').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll<HTMLElement>('[data-ash]').forEach(b => b.onclick = () => selectShape(b.dataset.ash as AreaShape));
+  document.querySelectorAll<HTMLElement>('[data-acol]').forEach(b => b.onclick = () => {
+    $<HTMLInputElement>('areaColor').value = b.dataset.acol as string;
+    syncAreaColors();
   });
+  const syncAreaColors = () => {
+    const cur = areaColor().toLowerCase();
+    document.querySelectorAll<HTMLElement>('[data-acol]').forEach(x => x.classList.toggle('on', (x.dataset.acol || '').toLowerCase() === cur));
+    $('areaColorWrap').style.setProperty('--cc', cur);
+  };
+  $('areaColor').oninput = syncAreaColors; syncAreaColors();
   $('areaClear').onclick = () => send({ type: 'clearAreas' });
   document.querySelectorAll<HTMLElement>('[data-exit-mode]').forEach(b => {
     b.onclick = () => setMode('move');
   });
 
   // ponteiro no tabuleiro: mover peões, mover/zoom do mapa, régua, áreas e névoa
-  let drag: { el: HTMLElement; id: string; size: number; dx: number; dy: number } | null = null;
+  type Follower = { id: string; el: HTMLElement };
+  let drag: { el: HTMLElement; id: string; size: number; dx: number; dy: number; sx: number; sy: number; group: Follower[] } | null = null;
+  // seleção por retângulo: começa ao arrastar o fundo (Ctrl/⌘ soma à seleção atual e funciona também com zoom)
+  let marq: { x0: number; y0: number; add: boolean; base: Set<string>; box: HTMLElement | null } | null = null;
   let fogPaint: { hidden: boolean; cells: Set<number> } | null = null;
   let pan: { sx: number; sy: number; x0: number; y0: number } | null = null;
   let pingT: ReturnType<typeof setTimeout> | undefined;
@@ -221,6 +315,21 @@ export function initTools(): void {
     fogPaint.cells.add(i); paintFogCell(i, fogPaint.hidden);
   };
 
+  const updateMarquee = (e: PointerLike) => {
+    if (!marq || !marq.box) return;
+    const b = brd.getBoundingClientRect(), k = b.width / brd.offsetWidth;
+    const l = Math.min(marq.x0, e.clientX), tp = Math.min(marq.y0, e.clientY), w = Math.abs(e.clientX - marq.x0), h = Math.abs(e.clientY - marq.y0);
+    Object.assign(marq.box.style, { left: (l - b.left) / k + 'px', top: (tp - b.top) / k + 'px', width: w / k + 'px', height: h / k + 'px' });
+    const next = new Set(marq.add ? marq.base : []);
+    for (const tk of S.tokens) {
+      const el = tokEl(tk.id);
+      if (!el || !canControl(tk)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.right >= l && r.left <= l + w && r.bottom >= tp && r.top <= tp + h) next.add(tk.id);
+    }
+    RT.sel = next; renderSel();
+  };
+
   brd.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
     hideMenu();
@@ -229,19 +338,29 @@ export function initTools(): void {
       if (el) {
         const t = tokOf(el.dataset.id);
         if (!t || !canControl(t)) { toast('🔒 Esse personagem é de ' + esc((t && t.ownerName) || 'outro jogador')); return; }
+        if (e.shiftKey || e.ctrlKey || e.metaKey) {          // alterna o peão na seleção, sem arrastar
+          if (RT.sel.has(t.id)) RT.sel.delete(t.id); else RT.sel.add(t.id);
+          renderSel(); return;
+        }
+        if (!RT.sel.has(t.id) && RT.sel.size) { RT.sel.clear(); renderSel(); }
+        const group: Follower[] = [];
+        if (RT.sel.has(t.id)) RT.sel.forEach(id => { const o = tokOf(id), oe = tokEl(id); if (o && oe && id !== t.id && canControl(o)) group.push({ id, el: oe }); });
         const r = el.getBoundingClientRect();
-        drag = { el, id: t.id, size: t.size || 1, dx: e.clientX - r.left, dy: e.clientY - r.top };
+        drag = { el, id: t.id, size: t.size || 1, dx: e.clientX - r.left, dy: e.clientY - r.top, sx: e.clientX, sy: e.clientY, group };
         dragRef.id = t.id;
-        el.classList.add('drag'); el.setPointerCapture(e.pointerId);
+        el.classList.add('drag'); group.forEach(f => f.el.classList.add('drag-follow')); el.setPointerCapture(e.pointerId);
       } else {
         if (e.shiftKey) return doPing(e);
-        const sx = e.clientX, sy = e.clientY;
+        const sx = e.clientX, sy = e.clientY, add = e.ctrlKey || e.metaKey;
         startPingCharge(e);
         pan = { sx, sy, x0: Z.x, y0: Z.y };
+        if (add || Z.z <= 1.001) marq = { x0: sx, y0: sy, add, base: new Set(RT.sel), box: null };
         brd.setPointerCapture(e.pointerId);
       }
     } else if (RT.mode === 'areas') {
-      areaDrag = { p: cornerAt(e) }; brd.setPointerCapture(e.pointerId); drawAreaPreview(e);
+      const tokEl_ = (e.target as HTMLElement).closest<HTMLElement>('.token'), tk = tokEl_ && tokOf(tokEl_.dataset.id);
+      areaDrag = tk ? { p: { x: tk.col + (tk.size || 1) / 2, y: tk.row + (tk.size || 1) / 2 }, tok: tk.id } : { p: cornerAt(e) };   // sobre um peão, a área sai do centro dele
+      brd.setPointerCapture(e.pointerId); drawAreaPreview(e);
     } else if (RT.mode === 'ruler') {
       rulerStart = cellAt(e); drawRuler(rulerStart, rulerStart); brd.setPointerCapture(e.pointerId);
     } else if (RT.mode === 'fog' && S.master) {
@@ -254,6 +373,12 @@ export function initTools(): void {
     if (drag) {
       const b = brd.getBoundingClientRect(), k = b.width / brd.offsetWidth;
       drag.el.style.left = ((e.clientX - drag.dx - b.left) / k) + 'px'; drag.el.style.top = ((e.clientY - drag.dy - b.top) / k) + 'px';
+      const mx = (e.clientX - drag.sx) / k, my = (e.clientY - drag.sy) / k;
+      drag.group.forEach(f => { f.el.style.transform = `translate(${mx}px,${my}px) scale(1.08)`; });
+    } else if (marq && (marq.box || Math.hypot(e.clientX - marq.x0, e.clientY - marq.y0) > 7)) {
+      clearPingCharge(); pan = null;
+      if (!marq.box) { marq.box = document.createElement('div'); marq.box.className = 'marquee'; brd.appendChild(marq.box); }
+      updateMarquee(e);
     } else if (pan) {
       const dx = e.clientX - pan.sx, dy = e.clientY - pan.sy;
       if (Math.hypot(dx, dy) > 7) clearPingCharge();
@@ -264,21 +389,43 @@ export function initTools(): void {
   });
   brd.addEventListener('pointerup', e => {
     clearPingCharge(); pan = null;
+    if (marq) {
+      if (marq.box) { marq.box.remove(); } else if (!marq.add && RT.sel.size) { RT.sel.clear(); renderSel(); }   // clique no fundo limpa a seleção
+      marq = null;
+    }
     if (drag) {
       const b = brd.getBoundingClientRect(), cw = b.width / COLS, ch = b.height / ROWS;
       const col = Math.max(0, Math.min(COLS - drag.size, Math.round((e.clientX - drag.dx - b.left) / cw - 0.1)));
       const row = Math.max(0, Math.min(ROWS - drag.size, Math.round((e.clientY - drag.dy - b.top) / ch - 0.1)));
       const t = tokOf(drag.id);
-      if (t) { t.col = col; t.row = row; }
-      send({ type: 'moveToken', id: drag.id, col, row });
-      drag.el.classList.remove('drag'); drag = null; dragRef.id = null; renderTokens(); renderRoster();
+      const moved = [{ t, col: 0, row: 0 }, ...drag.group.map(f => ({ t: tokOf(f.id), col: 0, row: 0 }))].filter(m => m.t) as { t: Token; col: number; row: number }[];
+      if (t && drag.group.length) {
+        // o grupo anda junto: o deslocamento é limitado para ninguém sair do mapa
+        let dc = col - t.col, dr = row - t.row;
+        for (const m of moved) { dc = Math.max(-m.t.col, Math.min(COLS - (m.t.size || 1) - m.t.col, dc)); dr = Math.max(-m.t.row, Math.min(ROWS - (m.t.size || 1) - m.t.row, dr)); }
+        moved.forEach(m => { m.col = m.t.col + dc; m.row = m.t.row + dr; });
+      } else if (t) { moved[0].col = col; moved[0].row = row; }
+      moved.forEach(m => { m.t.col = m.col; m.t.row = m.row; send({ type: 'moveToken', id: m.t.id, col: m.col, row: m.row }); });
+      drag.el.classList.remove('drag');
+      drag.group.forEach(f => { f.el.classList.remove('drag-follow'); f.el.style.transform = ''; });
+      drag = null; dragRef.id = null; renderTokens(); renderRoster();
     }
     if (areaDrag) commitArea(e);
     if (fogPaint) { send({ type: 'fog', cells: [...fogPaint.cells], hidden: fogPaint.hidden }); fogPaint = null; }
   });
-  brd.addEventListener('pointercancel', () => { clearPingCharge(); pan = null; });
+  brd.addEventListener('pointercancel', () => {
+    clearPingCharge(); pan = null;
+    if (marq) { marq.box?.remove(); marq = null; }
+    if (drag) { drag.el.classList.remove('drag'); drag.group.forEach(f => { f.el.classList.remove('drag-follow'); f.el.style.transform = ''; }); drag = null; dragRef.id = null; renderTokens(); }
+  });
   brd.addEventListener('contextmenu', e => {
     if (RT.mode === 'ruler' && rulerStart) { e.preventDefault(); hideRuler(); return; }
+    if (RT.mode === 'areas') {            // botão direito numa área a apaga (só o autor ou o Mestre)
+      e.preventDefault();
+      const hit = areaAt(e);
+      if (hit) send({ type: 'removeArea', id: hit.id }); else toast('Clique direito sobre uma área para apagá-la.');
+      return;
+    }
     const el = (e.target as HTMLElement).closest<HTMLElement>('.token');
     if (!el) return;
     e.preventDefault(); showMenu(el.dataset.id as string, e.clientX, e.clientY);
@@ -328,25 +475,33 @@ export function initTools(): void {
   };
   document.querySelectorAll<HTMLElement>('[data-idmode]').forEach(btn => {
     btn.onclick = () => {
-      const next = (btn.dataset.idmode === 'player' ? 'player' : 'character') as IdentityMode;
-      setIdentityMode(next);
+      setIdentityMode((btn.dataset.idmode === 'player' ? 'player' : 'character') as IdentityMode);
       syncIdentityUi();
-
-  const colorInput = $<HTMLInputElement>('color');
-  const colorWrap = document.getElementById('colorWrap');
-  const syncColorUi = (hex: string) => {
-    colorInput.value = hex.toLowerCase();
-    if (colorWrap) colorWrap.style.background = hex;
-    document.querySelectorAll<HTMLElement>('#colorSwatches .cp-dot').forEach(dot => {
-      dot.classList.toggle('on', (dot.dataset.col || '').toLowerCase() === hex.toLowerCase());
-    });
-  };
-  document.querySelectorAll<HTMLElement>('#colorSwatches .cp-dot').forEach(dot => {
-    dot.onclick = () => { if (dot.dataset.col) syncColorUi(dot.dataset.col); };
-  });
-  colorInput.oninput = () => syncColorUi(colorInput.value);
     };
   });
+
+  // cor do personagem: paleta + conta-gotas; a prévia mostra a cor e as iniciais do nome
+  const colorInput = $<HTMLInputElement>('color');
+  const colorWrap = $('colorWrap'), colorHex = $('colorHex'), colorPrev = $('colorPrev');
+  const swatches = [...document.querySelectorAll<HTMLElement>('#colorSwatches .cp-dot')];
+  const initials = () => ($<HTMLInputElement>('name').value.trim().slice(0, 2).toUpperCase() || '?');
+  const syncColorUi = (hex: string) => {
+    const h = hex.toLowerCase();
+    colorInput.value = h;
+    colorHex.textContent = h.toUpperCase();
+    colorPrev.style.background = h;
+    colorPrev.style.color = isLight(h) ? '#1b1b1f' : '#fff';
+    let preset = false;
+    swatches.forEach(dot => { const on = (dot.dataset.col || '').toLowerCase() === h; preset ||= on; dot.classList.toggle('on', on); dot.setAttribute('aria-pressed', String(on)); });
+    colorWrap.classList.toggle('on', !preset);
+    colorWrap.style.setProperty('--cc', h);
+  };
+  const isLight = (hex: string) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150; };
+  swatches.forEach(dot => { dot.onclick = () => { if (dot.dataset.col) syncColorUi(dot.dataset.col); }; });
+  colorInput.oninput = () => syncColorUi(colorInput.value);
+  $('name').addEventListener('input', () => { colorPrev.textContent = initials(); });
+  syncColorUi(colorInput.value);
+  colorPrev.textContent = initials();
   syncIdentityUi();
 
   $('toggleAdd').onclick = e => {
@@ -364,7 +519,7 @@ export function initTools(): void {
     const name = $<HTMLInputElement>('name').value.trim() || 'Herói ' + (S.tokens.length + 1);
     send({ type: 'addToken', name, color: $<HTMLInputElement>('color').value, img: RT.pendingImg, col: 0, row: 0,
       hp: parseInt($<HTMLInputElement>('hpIn').value) || undefined, pe: parseInt($<HTMLInputElement>('peIn').value) || undefined });
-    $<HTMLInputElement>('name').value = ''; $<HTMLInputElement>('hpIn').value = ''; $<HTMLInputElement>('peIn').value = '';
+    $<HTMLInputElement>('name').value = ''; $<HTMLInputElement>('hpIn').value = ''; $<HTMLInputElement>('peIn').value = ''; $('colorPrev').textContent = '?';
     RT.pendingImg = null; $('tokPhoto').classList.remove('has-img'); $('tokPhoto').innerHTML = '<span data-lucide="camera"></span>'; icons();
     $('addPop').classList.remove('open');
   };

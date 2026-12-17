@@ -1,11 +1,11 @@
 import React from 'react';
 
 /**
- * Miniatura animada de uma sessão (só SVG + CSS, sem JavaScript em execução): peões andam, o Mestre abre a
- * névoa de guerra, um inimigo aparece e um d20 rola até um 20 crítico. Ciclo de 10 s, em laço.
+ * Miniatura estática de uma mesa (só SVG): peões em posição, névoa aberta revelando um inimigo e um d20 em 20.
+ * Quem muda é o tema (cores pelas variáveis --pv-*); a animação de uma sessão de verdade fica na seção "Demonstração".
  */
 export const BoardPreview: React.FC = () => (
-  <div className="tp-stage" role="img" aria-label="Prévia animada do tabuleiro: peões se movem, a névoa de guerra se abre e um d20 rola até um 20.">
+  <div className="tp-stage" role="img" aria-label="Prévia do tabuleiro com peões, névoa de guerra aberta e um d20 em 20, mostrada em cada um dos temas da campanha.">
     <svg viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <pattern id="tp-cells" width="40" height="40" patternUnits="userSpaceOnUse">

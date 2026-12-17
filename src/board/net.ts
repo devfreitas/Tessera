@@ -29,7 +29,7 @@ function onMessage(m: ServerMsg): void {
       setImage(m.image); setFog(m.fog); setAreas(m.areas); renderAll();
       break;
     case 'scenes': S.scenes = m.scenes; S.current = m.current; renderScenes(); renderRoster(); break;
-    case 'fog': setFog(m.fog); break;
+    case 'fog': setFog(m.fog, true); break;
     case 'handout': {
       const sc = S.scenes.find(x => x.id === m.id);
       if (sc) sc.handout = m.handout || undefined;
