@@ -1,6 +1,7 @@
 import type { RollEntry } from '../shared/types';
 import { $, esc, ls, toast } from './dom';
 import { initMacros } from './macros';
+import { closePanel, togglePanel } from './panels';
 import { DICE, S, pname, send } from './state';
 
 const fmtCountdown = (at: number): string => {
@@ -43,9 +44,8 @@ const POLY: Record<number, string> = {
 };
 
 export function initDiceUi(): void {
-  const diceOpen = (v: boolean) => { $('dice').style.display = v ? 'flex' : 'none'; };
-  $('diceBtn').onclick = () => diceOpen($('dice').style.display !== 'flex');
-  $('diceX').onclick = () => diceOpen(false);
+  $('diceBtn').onclick = () => { togglePanel('dice'); };
+  $('diceX').onclick = () => closePanel('dice');
 
   // animação e som: preferências guardadas no navegador
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) $<HTMLInputElement>('danim').checked = false;

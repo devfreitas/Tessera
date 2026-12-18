@@ -48,7 +48,7 @@ const NeonBrackets: React.FC = () => (
     {['tl', 'tr', 'bl', 'br'].map((c) => (
       <svg key={c} className={`orn-corner neon ${c}`} viewBox="0 0 40 40" {...S} strokeWidth={2} aria-hidden="true"><path d="M2 26V10l8-8h16" /><path d="M2 34v4h4" strokeOpacity=".6" /></svg>
     ))}
-    <span className="orn-tag" aria-hidden="true">// DISCONNECTED \\</span>
+    <span className="orn-tag" aria-hidden="true">// ONLINE</span>
   </>
 );
 

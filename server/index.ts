@@ -14,6 +14,7 @@ import { sendMacrosTo } from './macros';
 import { recordSessionEnd } from './sessionLog';
 import { sendChatHistory, sendHandoutsTo, sendPlayers } from './social';
 import { allowMessage, hashPid, send, stateMsg } from './net';
+import { normalizeSettings } from '../src/shared/settings';
 import { type Client, type Role, flush, getRoom, rooms } from './room';
 import { store } from './store';
 
@@ -82,8 +83,10 @@ wss.on('connection', async (socket, req) => {
     await room.ready;
     room.clients.add(ws);
     room.theme = campaign.theme;
+    room.settings = normalizeSettings((campaign as { settings?: unknown }).settings);
     send(ws, stateMsg(room, ws));
     send(ws, { type: 'theme', theme: campaign.theme });
+    send(ws, { type: 'settings', settings: room.settings });
     sendChatHistory(room, ws); sendHandoutsTo(room, ws); sendMacrosTo(room, ws); sendPlayers(room);
 
     ws.on('message', async raw => {

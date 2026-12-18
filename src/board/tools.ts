@@ -4,20 +4,33 @@ import { $, $svg, esc, icons, toast } from './dom';
 import { COLS, RT, ROWS, S, canControl, getIdentityMode, getPlayerAccountName, pname, send, setIdentityMode, tokOf, type IdentityMode, type Mode } from './state';
 import { Z, applyZ, board, dragRef, paintFogCell, renderRoster, renderSel, renderTokens, tokEl } from './view';
 import { hideMenu, renameToken, showMenu } from './menu';
+import { closeTopPanel } from './panels';
 
 type Cell = { col: number; row: number };
 type PointerLike = { clientX: number; clientY: number };
 
 // ---------- modos ----------
+/** posiciona a setinha da barra de opções sobre o botão da ferramenta que a abriu */
+function pointSubdock(sub: HTMLElement, btn: HTMLElement): void {
+  requestAnimationFrame(() => {
+    const s = sub.getBoundingClientRect(), b = btn.getBoundingClientRect();
+    if (!s.width) return;
+    sub.style.setProperty('--notch', Math.max(18, Math.min(s.width - 18, b.left + b.width / 2 - s.left)) + 'px');
+  });
+}
+
 export function setMode(m: Mode): void {
   RT.mode = m;
   ([['move', 'mMove'], ['ruler', 'mRuler'], ['areas', 'mAreas'], ['fog', 'mFog']] as const).forEach(([k, id]) => $(id).classList.toggle('on', k === m));
   board().classList.toggle('ruler', m === 'ruler'); board().classList.toggle('fog', m === 'fog'); board().classList.toggle('areas', m === 'areas');
+  const showRuler = m === 'ruler';
   const showAreas = m === 'areas';
   const showFog = m === 'fog';
+  $('rulerTools').style.display = showRuler ? 'flex' : 'none';
   $('areaTools').style.display = showAreas ? 'flex' : 'none';
   $('fogTools').style.display = showFog ? 'flex' : 'none';
-  document.body.classList.toggle('subdock-open', showAreas || showFog);
+  document.body.classList.toggle('subdock-open', showRuler || showAreas || showFog);
+  if (showRuler || showAreas || showFog) pointSubdock($(showRuler ? 'rulerTools' : showAreas ? 'areaTools' : 'fogTools'), $(showRuler ? 'mRuler' : showAreas ? 'mAreas' : 'mFog'));
   hideRuler();
 }
 
@@ -29,10 +42,60 @@ function cellAt(e: PointerLike): Cell {
   };
 }
 
+// ---------- bandeja de personagens guardados ----------
+/** primeira casa livre a partir do centro do mapa */
+function freeCellNearCenter(): Cell {
+  const used = new Set(S.tokens.filter(t => !t.staged).map(t => t.row * COLS + t.col));
+  const cells: Cell[] = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) cells.push({ col: c, row: r });
+  const cx = (COLS - 1) / 2, cy = (ROWS - 1) / 2;
+  cells.sort((a, b) => Math.hypot(a.col - cx, a.row - cy) - Math.hypot(b.col - cx, b.row - cy));
+  return cells.find(c => !used.has(c.row * COLS + c.col)) || cells[0];
+}
+
+function placeFromTray(id: string, cell: Cell): void {
+  send({ type: 'placeToken', id, col: cell.col, row: cell.row });
+  if (RT.fogSet.has(cell.row * COLS + cell.col)) toast('Enviado para uma área nebulosa: os jogadores só o veem quando a névoa for removida.');
+}
+
+function initTray(): void {
+  const tray = $('tray');
+  tray.addEventListener('click', e => {
+    const item = (e.target as HTMLElement).closest<HTMLElement>('.tr-item'); if (!item) return;
+    const id = item.dataset.id as string;
+    if ((e.target as HTMLElement).closest('[data-send]')) placeFromTray(id, freeCellNearCenter());
+    else if ((e.target as HTMLElement).closest('[data-del]')) send({ type: 'removeToken', id });
+  });
+  tray.addEventListener('pointerdown', e => {
+    const item = (e.target as HTMLElement).closest<HTMLElement>('.tr-item');
+    if (!item || (e.target as HTMLElement).closest('button') || e.button !== 0) return;
+    e.preventDefault();
+    const id = item.dataset.id as string;
+    const ghost = item.querySelector<HTMLElement>('.tr-av')!.cloneNode(true) as HTMLElement;
+    ghost.className = 'tr-ghost tr-av'; document.body.appendChild(ghost);
+    item.classList.add('dragging');
+    const move = (ev: PointerEvent) => {
+      ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
+      const b = board().getBoundingClientRect();
+      board().classList.toggle('tray-drop', ev.clientX >= b.left && ev.clientX <= b.right && ev.clientY >= b.top && ev.clientY <= b.bottom);
+    };
+    const end = (ev: PointerEvent) => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+      ghost.remove(); item.classList.remove('dragging'); board().classList.remove('tray-drop');
+      const b = board().getBoundingClientRect();
+      if (ev.type === 'pointerup' && ev.clientX >= b.left && ev.clientX <= b.right && ev.clientY >= b.top && ev.clientY <= b.bottom) placeFromTray(id, cellAt(ev));
+    };
+    move(e);
+    addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  });
+}
+
 // ---------- régua ----------
 let rulerStart: Cell | null = null;
+let rulerSent = 0, rulerLive = false;
 function hideRuler(): void {
   rulerStart = null;
+  if (rulerLive) { rulerLive = false; send({ type: 'ruler', a: null }); }
   $('ruler').style.display = 'none'; $('rlabel').style.display = 'none'; $('rCells').innerHTML = '';
 }
 function rulerPath(a: Cell, c: Cell): Cell[] {
@@ -43,6 +106,10 @@ function rulerPath(a: Cell, c: Cell): Cell[] {
   });
 }
 function drawRuler(a: Cell, c: Cell): void {
+  if (scope.ruler === 'all') {                      // "Para todos": retransmite (no máx. ~15×/s)
+    const now = performance.now();
+    if (now - rulerSent > 66 || !rulerLive) { rulerSent = now; rulerLive = true; send({ type: 'ruler', a, c }); }
+  }
   const x1 = a.col + .5, y1 = a.row + .5, x2 = c.col + .5, y2 = c.row + .5;
   ['rline', 'rlineBg'].forEach(id => { const el = $svg(id); el.setAttribute('x1', String(x1)); el.setAttribute('y1', String(y1)); el.setAttribute('x2', String(x2)); el.setAttribute('y2', String(y2)); });
   $svg('rStart').setAttribute('cx', String(x1)); $svg('rStart').setAttribute('cy', String(y1));
@@ -78,6 +145,11 @@ export function showPing(m: { fx: number; fy: number; who: string }): void {
 // ---------- áreas de efeito ----------
 const SVGNS = 'http://www.w3.org/2000/svg';
 let areaShape: AreaShape = 'circle', areaList: Area[] = [];
+/** "Para mim" (só eu vejo) ou "Para todos" — vale para a régua e para as áreas */
+const scope: { ruler: 'me' | 'all'; areas: 'me' | 'all' } = { ruler: 'me', areas: 'me' };
+/** áreas "Para mim": ficam só neste navegador e nunca vão ao servidor */
+let localAreas: Area[] = [];
+const allAreas = (): Area[] => [...areaList, ...localAreas];
 /** origem do gesto (canto da grade ou centro de um peão); `tok` = peão cuja casa é a origem (não conta como alvo) */
 let areaDrag: { p: { x: number; y: number }; tok?: string } | null = null;
 type Geom = { len: number; a?: number } | { w: number; h: number };
@@ -175,12 +247,14 @@ function setLabel(g: SVGGElement, text: string): void {
 const areaEls = new Map<string, SVGGElement>();
 let previewG: SVGGElement | null = null;
 export function setAreas(list: Area[] | undefined): void { areaList = list || []; renderAreas(); }
+/** troca de cena: o que era só meu some */
+export function clearLocalAreas(): void { localAreas = []; renderAreas(); }
 /** redesenha as áreas já postas (só os textos mudam quando um peão se move) */
-export function refreshAreaLabels(): void { areaList.forEach(a => { const g = areaEls.get(a.id); if (g) setLabel(g, areaLabel(a, false)); }); }
+export function refreshAreaLabels(): void { allAreas().forEach(a => { const g = areaEls.get(a.id); if (g) setLabel(g, areaLabel(a, false)); }); }
 function renderAreas(): void {
-  const svg = $('areas'), ids = new Set(areaList.map(a => a.id));
+  const svg = $('areas'), ids = new Set(allAreas().map(a => a.id));
   for (const [id, g] of areaEls) if (!ids.has(id)) { g.remove(); areaEls.delete(id); }
-  areaList.forEach(a => {
+  allAreas().forEach(a => {
     const old = areaEls.get(a.id);
     if (old) { setLabel(old, areaLabel(a, false)); return; }
     const g = areaEl(a);
@@ -208,12 +282,17 @@ function commitArea(e: PointerLike): void {
   if (!areaDrag) return;
   const p = areaDrag.p, g = areaGeom(areaShape, p, e), secs = ttlSecs();
   areaDrag = null; setPreview(null);
-  if (g) send({ type: 'addArea', shape: areaShape, x: p.x, y: p.y, color: areaColor(), ttl: secs > 0, ...(secs > 0 ? { ttlSec: secs } : {}), who: pname(), ...g });
+  if (!g) return;
+  if (scope.areas === 'all') { send({ type: 'addArea', shape: areaShape, x: p.x, y: p.y, color: areaColor(), ttl: secs > 0, ...(secs > 0 ? { ttlSec: secs } : {}), who: pname(), ...g }); return; }
+  const a = { id: 'L' + Math.random().toString(36).slice(2, 8), shape: areaShape, x: p.x, y: p.y, color: areaColor(), owner: 'me', who: pname(), ...g, ...(secs > 0 ? { ttl: secs } : {}) } as Area;
+  localAreas.push(a); if (localAreas.length > 40) localAreas.shift();
+  renderAreas();
+  if (secs > 0) setTimeout(() => { localAreas = localAreas.filter(x => x.id !== a.id); renderAreas(); }, secs * 1000);
 }
 /** área mais recente que contém o ponto (para apagar com o botão direito) */
 function areaAt(e: PointerLike): Area | undefined {
   const c = boardPoint(e);
-  return [...areaList].reverse().find(a => inArea(a, c.x, c.y));
+  return allAreas().reverse().find(a => inArea(a, c.x, c.y));
 }
 function selectShape(s: AreaShape): void {
   areaShape = s;
@@ -237,6 +316,7 @@ const pickedFile = (e: Event): File | undefined => { const el = e.target as HTML
 
 // ---------- inicialização ----------
 export function initTools(): void {
+  initTray();
   const brd = board();
   $('mMove').onclick = () => setMode('move');
   $('mRuler').onclick = () => setMode(RT.mode === 'ruler' ? 'move' : 'ruler');
@@ -248,10 +328,14 @@ export function initTools(): void {
   $('undo').onclick = () => send({ type: 'undo' });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
+      // Esc cancela primeiro o que está em andamento; só quando não há nada, fecha a gaveta aberta mais recente
+      const busy = rulerStart !== null || $('menu').classList.contains('open') || RT.sel.size > 0 || RT.mode === 'areas' || RT.mode === 'fog'
+        || !!document.querySelector('.dlg-back, #endModal.open, #importModal.open, #tokenStatModal.open');
       hideRuler();
       hideMenu();
       if (RT.sel.size) { RT.sel.clear(); renderSel(); }
       if (RT.mode === 'areas' || RT.mode === 'fog') setMode('move');
+      if (!busy) closeTopPanel();
     }
     const tag = document.activeElement?.tagName || '';
     if (RT.mode === 'areas' && !/INPUT|TEXTAREA|SELECT/.test(tag) && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -272,7 +356,12 @@ export function initTools(): void {
     $('areaColorWrap').style.setProperty('--cc', cur);
   };
   $('areaColor').oninput = syncAreaColors; syncAreaColors();
-  $('areaClear').onclick = () => send({ type: 'clearAreas' });
+  $('areaClear').onclick = () => { localAreas = []; renderAreas(); send({ type: 'clearAreas' }); };
+  document.querySelectorAll<HTMLElement>('.tsd-scope').forEach(g => g.querySelectorAll<HTMLElement>('button').forEach(b => b.onclick = () => {
+    const k = g.closest('#rulerTools') ? 'ruler' : 'areas'; scope[k] = b.dataset.scope as 'me' | 'all';
+    document.querySelectorAll<HTMLElement>(k === 'ruler' ? '#rulerTools .tsd-scope button' : '#areaTools .tsd-scope button').forEach(x => x.classList.toggle('on', x === b));
+    if (k === 'ruler') hideRuler();
+  }));
   document.querySelectorAll<HTMLElement>('[data-exit-mode]').forEach(b => {
     b.onclick = () => setMode('move');
   });
@@ -423,7 +512,7 @@ export function initTools(): void {
     if (RT.mode === 'areas') {            // botão direito numa área a apaga (só o autor ou o Mestre)
       e.preventDefault();
       const hit = areaAt(e);
-      if (hit) send({ type: 'removeArea', id: hit.id }); else toast('Clique direito sobre uma área para apagá-la.');
+      if (hit) { if (hit.owner === 'me') { localAreas = localAreas.filter(x => x.id !== hit.id); renderAreas(); } else send({ type: 'removeArea', id: hit.id }); } else toast('Clique direito sobre uma área para apagá-la.');
       return;
     }
     const el = (e.target as HTMLElement).closest<HTMLElement>('.token');
@@ -522,6 +611,23 @@ export function initTools(): void {
     $<HTMLInputElement>('name').value = ''; $<HTMLInputElement>('hpIn').value = ''; $<HTMLInputElement>('peIn').value = ''; $('colorPrev').textContent = '?';
     RT.pendingImg = null; $('tokPhoto').classList.remove('has-img'); $('tokPhoto').innerHTML = '<span data-lucide="camera"></span>'; icons();
     $('addPop').classList.remove('open');
+    toast('Personagem guardado na bandeja à esquerda. Arraste-o até o mapa quando quiser.');
   };
   $('name').addEventListener('keydown', e => { if (e.key === 'Enter') $('add').click(); });
+}
+
+
+/** régua de outra pessoa ("Para todos"): linha e casas tracejadas com o nome de quem mede */
+const remoteRulers = new Map<string, { g: SVGGElement; timer: number }>();
+export function showRemoteRuler(by: string, who: string, a: Cell | null, c?: Cell): void {
+  const old = remoteRulers.get(by);
+  if (old) { old.g.remove(); clearTimeout(old.timer); remoteRulers.delete(by); }
+  if (!a || !c) return;
+  const g = document.createElementNS(SVGNS, 'g'); g.setAttribute('class', 'rruler');
+  const dx = Math.abs(c.col - a.col), dy = Math.abs(c.row - a.row), d = Math.max(dx, dy) + Math.floor(Math.min(dx, dy) / 2);
+  g.innerHTML = rulerPath(a, c).slice(1).map(p => `<rect x="${p.col + 0.04}" y="${p.row + 0.04}" width="0.92" height="0.92" class="rcell"/>`).join('')
+    + `<line x1="${a.col + .5}" y1="${a.row + .5}" x2="${c.col + .5}" y2="${c.row + .5}" class="rl"/><circle cx="${a.col + .5}" cy="${a.row + .5}" r=".13" class="rd"/><circle cx="${c.col + .5}" cy="${c.row + .5}" r=".13" class="rd"/>`
+    + `<text x="${(a.col + c.col) / 2 + .5}" y="${(a.row + c.row) / 2 + .28}" class="rt" text-anchor="middle">${esc(who)}: ${d} ${d === 1 ? 'casa' : 'casas'}</text>`;
+  $('areas').appendChild(g);
+  remoteRulers.set(by, { g, timer: window.setTimeout(() => showRemoteRuler(by, who, null), 4000) });  // some sozinha se o sinal parar
 }

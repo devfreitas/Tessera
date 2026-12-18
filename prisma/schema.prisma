@@ -44,6 +44,8 @@ model Campaign {
   /** resumo da última sessão, escrito pelo Mestre e exibido no painel de entrada */
   recap       String?          @db.VarChar(1000)
   recapAt     DateTime?
+  /** ferramentas disponíveis na mesa desta campanha (ver src/shared/settings.ts); nulo = tudo ligado */
+  settings    Json?
   /** fim e duração (s) da última sessão jogada */
   lastSessionAt   DateTime?
   lastSessionSecs Int?

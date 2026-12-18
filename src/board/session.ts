@@ -1,4 +1,4 @@
-import { closeSidePanels } from './panels';
+import { closePanel, togglePanel } from './panels';
 import { $, esc, icons, toast } from './dom';
 import { RT, S, sala, send } from './state';
 
@@ -55,6 +55,6 @@ export function initSession(): void {
     const ok = $<HTMLButtonElement>('confirmEnd'); ok.disabled = false; ok.style.opacity = '1';
   };
   $('confirmEnd').onclick = () => { send({ type: 'sessionEnd' }); $('endModal').classList.remove('open'); };
-  $('logBtn').onclick = () => { const open = !$('logPanel').classList.contains('open'); closeSidePanels(); if (open) $('logPanel').classList.add('open'); };
-  $('logX').onclick = () => $('logPanel').classList.remove('open');
+  $('logBtn').onclick = () => { togglePanel('logPanel'); };
+  $('logX').onclick = () => closePanel('logPanel');
 }

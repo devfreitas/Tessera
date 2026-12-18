@@ -2,6 +2,7 @@ import React, { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { TesseraLogo } from './TesseraLogo';
 import { FogBackground } from './FogBackground';
 import { ThemePicker } from './ThemePicker';
+import { type CampaignSettings, TOOL_INFO, type ToolKey, normalizeSettings } from '../shared/settings';
 import { THEMES, DEFAULT_THEME } from '../shared/themes';
 import { CampaignScene } from './CampaignScene';
 import { CardOrnament } from './CardOrnament';
@@ -27,6 +28,7 @@ export interface CampaignItem {
   recapAt?: string | null;
   lastSessionAt?: string | null;
   lastSessionSecs?: number | null;
+  settings?: CampaignSettings;
 }
 
 export interface CampaignMemberItem {
@@ -44,6 +46,7 @@ interface HomeScreenProps {
   onRetryLoad: () => Promise<void>;
   onCreateCampaign: (name: string, theme: string) => Promise<void>;
   onChangeTheme: (campaignId: string, theme: string) => Promise<void>;
+  onSaveSettings: (campaignId: string, settings: CampaignSettings) => Promise<void>;
   onJoinCampaign: (code: string) => Promise<void>;
   onImportCampaign: (file: File) => Promise<void>;
   onExportCampaign: (campaign: CampaignItem) => Promise<void>;
@@ -78,6 +81,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onEnterCampaign,
   onRenameCampaign,
   onChangeTheme,
+  onSaveSettings,
   onRegenerateCode,
   onFetchMembers,
   onFetchStatus,
@@ -106,6 +110,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [editName, setEditName] = useState('');
   const [members, setMembers] = useState<CampaignMemberItem[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
+  const [editTools, setEditTools] = useState<Partial<Record<ToolKey, boolean>>>({});
   const [manageBusy, setManageBusy] = useState(false);
   const [manageError, setManageError] = useState('');
   const [manageNotice, setManageNotice] = useState('');
@@ -196,6 +201,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     setManagingCampaignId(campaign.id);
     setEditName(campaign.name);
     setEditTheme(campaign.theme || DEFAULT_THEME);
+    setEditTools({ ...(campaign.settings?.tools ?? {}) });
     setManageError('');
     setManageNotice('');
     setConfirmDanger(false);
@@ -224,6 +230,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       setManageNotice('Nome da campanha atualizado.');
     } catch (err) {
       setManageError(err instanceof Error ? err.message : 'Erro ao renomear.');
+    } finally {
+      setManageBusy(false);
+    }
+  };
+
+  const handleToolsSubmit = async () => {
+    if (!managingCampaign) return;
+    setManageBusy(true); setManageError(''); setManageNotice('');
+    try {
+      await onSaveSettings(managingCampaign.id, normalizeSettings({ tools: editTools }));
+      setManageNotice('Ferramentas da mesa atualizadas. Quem estiver na mesa vê a mudança na hora.');
+    } catch (err) {
+      setManageError(err instanceof Error ? err.message : 'Erro ao salvar as ferramentas.');
     } finally {
       setManageBusy(false);
     }
@@ -348,7 +367,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <TesseraLogo size="sm" />
           </a>
           {onOpenLanding && (
-            <button type="button" onClick={onOpenLanding} className="tp-btn ghost sm hide-sm">Sobre</button>
+            <button type="button" onClick={onOpenLanding} className="tp-navlink hide-sm">Sobre</button>
           )}
         </div>
 
@@ -750,6 +769,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       disabled={manageBusy || editTheme === (managingCampaign.theme || DEFAULT_THEME)}
                     >
                       Aplicar tema
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {managingCampaign.role === 'GM' && (
+                <div className="tp-field">
+                  <span>Ferramentas da mesa</span>
+                  <p className="tp-hint">Escolha o que fica disponível na board desta campanha.</p>
+                  <div className="tp-tools-grid">
+                    {TOOL_INFO.map((t) => {
+                      const on = editTools[t.key] !== false;
+                      return (
+                        <label key={t.key} className={`tp-tool${on ? ' on' : ''}`}>
+                          <input type="checkbox" checked={on} disabled={manageBusy}
+                            onChange={(e) => setEditTools((p) => ({ ...p, [t.key]: e.target.checked }))} />
+                          <span className="sw" aria-hidden="true" />
+                          <span className="tx"><b>{t.label}</b><small>{t.desc}</small></span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <div className="tp-inline" style={{ marginTop: '.7rem' }}>
+                    <button type="button" className="tp-btn primary sm" onClick={handleToolsSubmit}
+                      disabled={manageBusy || JSON.stringify(normalizeSettings({ tools: editTools })) === JSON.stringify(normalizeSettings(managingCampaign.settings))}>
+                      Salvar ferramentas
                     </button>
                   </div>
                 </div>

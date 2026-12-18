@@ -302,6 +302,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
             <span className="tp-eyebrow"><i /> O Tessera</span>
             <h2>Um mundo inteiro <em>sobre a mesa</em>.</h2>
             <p className="tp-about-lede">Uma mesa virtual de RPG para reunir o grupo, preparar cenários e conduzir aventuras diretamente no navegador.</p>
+            <svg className="tp-flourish" viewBox="0 0 240 18" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" aria-hidden="true"><path d="M4 9h88M148 9h88"/><path d="M100 9l8-6 12 6-12 6z" fill="currentColor" fillOpacity=".3"/><path d="M92 9c4 0 5-4 8-4M148 9c-4 0-5-4-8-4M92 9c4 0 5 4 8 4M148 9c-4 0-5 4-8 4"/><circle cx="120" cy="9" r="1.4" fill="currentColor"/></svg>
           </div>
           <div className="tp-about-grid">
             <div ref={tiltRef} className="tp-tilt tp-about-visual tp-reveal">
@@ -329,6 +330,26 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
                 <li><b>Código aberto</b><span>Licença MIT: explore, hospede e contribua.</span></li>
               </ul>
               <button type="button" className="tp-btn ghost" onClick={() => onOpenPage('sobre')}>Conhecer o projeto <span className="arr">→</span></button>
+            </div>
+          </div>
+          <div className="tp-name tp-reveal">
+            <svg className="co tl" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" aria-hidden="true"><path d="M2 2h20M2 2v20"/><path d="M8 8h9v9H8z"/><path d="M26 8c6 0 6 6 2 6M8 26c0 6 6 6 6 2"/><circle cx="24" cy="24" r="1.2" fill="currentColor"/></svg><svg className="co tr" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" aria-hidden="true"><path d="M2 2h20M2 2v20"/><path d="M8 8h9v9H8z"/><path d="M26 8c6 0 6 6 2 6M8 26c0 6 6 6 6 2"/><circle cx="24" cy="24" r="1.2" fill="currentColor"/></svg><svg className="co bl" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" aria-hidden="true"><path d="M2 2h20M2 2v20"/><path d="M8 8h9v9H8z"/><path d="M26 8c6 0 6 6 2 6M8 26c0 6 6 6 6 2"/><circle cx="24" cy="24" r="1.2" fill="currentColor"/></svg><svg className="co br" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" aria-hidden="true"><path d="M2 2h20M2 2v20"/><path d="M8 8h9v9H8z"/><path d="M26 8c6 0 6 6 2 6M8 26c0 6 6 6 6 2"/><circle cx="24" cy="24" r="1.2" fill="currentColor"/></svg>
+            <span className="tp-eyebrow"><i /> O nome</span>
+            <h3>Por que <em>Tessera</em>?</h3>
+            <p className="lede">Em latim, <i>tessera</i> é a pequena peça de pedra, vidro ou cerâmica que forma um mosaico. Também era o nome do dado de seis faces e da ficha que servia de senha e prova de pertencimento. Uma mesa de RPG é um pouco de cada: peças pequenas que juntas formam uma imagem maior.</p>
+            <div className="tp-name-grid">
+              <div>
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h10v10H4zM18 4h10v10H18zM4 18h10v10H4z"/><path d="M18 18h10v10H18z" fill="currentColor" fillOpacity=".25"/></svg>
+                <b>A peça do mosaico</b><span>Cada cena, personagem e rolagem é uma peça. A história que o grupo conta é o desenho que elas formam.</span>
+              </div>
+              <div>
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true"><path d="M16 3l11 6v14l-11 6-11-6V9z"/><path d="M16 3v26M5 9l22 14M27 9L5 23" opacity=".5"/></svg>
+                <b>O dado</b><span>Os romanos jogavam com tesserae. O acaso continua sendo o tempero de toda boa aventura.</span>
+              </div>
+              <div>
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="16" r="6"/><path d="M17 16h12M25 16v5M21 16v3"/></svg>
+                <b>A ficha de entrada</b><span>A tessera também era a senha que abria portas. Aqui, o código de convite faz esse papel.</span>
+              </div>
             </div>
           </div>
         </section>

@@ -5,6 +5,7 @@ import { initHandouts } from './handouts';
 import { initInitiative } from './initiative';
 import { initMenu } from './menu';
 import { connect } from './net';
+import { initPanels } from './panels';
 import { initNotes } from './notes';
 import { initScenes } from './scenes';
 import { initSession } from './session';
@@ -18,6 +19,7 @@ export function startBoard(): void {
   initTools();
   initScenes();
   initMenu();
+  initPanels();
   initNotes();
   initDiceUi();
   initInitiative();

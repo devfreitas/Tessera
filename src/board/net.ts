@@ -1,3 +1,4 @@
+import { applySettings } from './settings';
 import { setMacros } from './macros';
 import { onSheet } from './sheet';
 import type { ServerMsg } from '../shared/types';
@@ -10,7 +11,7 @@ import { addChat, setChatHistory, setPlayers } from './chat';
 import { setHandouts } from './handouts';
 import { renderInit } from './initiative';
 import { LETTERS, RT, S, pid, sala } from './state';
-import { setAreas, showPing } from './tools';
+import { clearLocalAreas, setAreas, showPing, showRemoteRuler } from './tools';
 import { refreshNotesFromSync } from './notes';
 import { renderAll, renderRoster, renderScenes, renderTokens, setFog, setImage, setMaster, setSession } from './view';
 
@@ -26,7 +27,7 @@ function onMessage(m: ServerMsg): void {
     case 'image': if (m.id === S.current) setImage(m.image); break;
     case 'scene':
       S.scenes = m.scenes; S.current = m.current; S.tokens = m.tokens || []; S.init = m.init || S.init;
-      setImage(m.image); setFog(m.fog); setAreas(m.areas); renderAll();
+      setImage(m.image); setFog(m.fog); clearLocalAreas(); setAreas(m.areas); renderAll();
       break;
     case 'scenes': S.scenes = m.scenes; S.current = m.current; renderScenes(); renderRoster(); break;
     case 'fog': setFog(m.fog, true); break;
@@ -37,6 +38,7 @@ function onMessage(m: ServerMsg): void {
       break;
     }
     case 'areas': setAreas(m.areas); break;
+    case 'ruler': showRemoteRuler(m.by, m.who, m.a, m.c); break;
     case 'session': setSession(m.active); if (!m.active) clearSessionLog(); break;
     case 'tokens': S.tokens = m.tokens; if (m.init) S.init = m.init; renderTokens(); renderRoster(); renderInit(); break;
     case 'init': S.init = m.init; renderTokens(); renderInit(); break;
@@ -66,6 +68,7 @@ function onMessage(m: ServerMsg): void {
     case 'macros': setMacros(m.macros); break;
     case 'sheet': onSheet(m.id, m.sheet, m.name); break;
     case 'theme': document.documentElement.dataset.theme = m.theme; break;
+    case 'settings': applySettings(m.settings); break;
     case 'ping': showPing(m); break;
     case 'toast': toast(esc(m.msg)); break;
     case 'error': void notice({ title: 'Algo deu errado', message: m.msg }); break;

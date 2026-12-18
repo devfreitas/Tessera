@@ -1,5 +1,6 @@
 import { COLS, COND_OK, ROWS } from '../src/shared/constants';
-import type { Area, ClientMsg, RollEntry, Scene, Token } from '../src/shared/types';
+import { toolOn } from '../src/shared/settings';
+import type { Area, ClientMsg, RollEntry, Scene, ServerMsg, Token } from '../src/shared/types';
 import { MAX_SCENE_IMG, MAX_SCENES, MAX_TOKEN_IMG, MAX_TOKENS } from './config';
 import { rollDice } from './dice';
 import { clamp, clean, okColor, okImg } from './validate';
@@ -25,6 +26,21 @@ function removeInit(r: Room, id: string): void {
   L.splice(i, 1);
   if (r.init.turnId === id) r.init.turnId = L.length ? L[i % L.length].id : null;
   if (!L.length) { r.init.round = 1; r.init.started = false; }
+}
+
+/** Passa uma rodada: abate 1 de cada condição com duração e remove as que chegaram a zero. Devolve true se algo mudou. */
+export function tickConds(r: Room): boolean {
+  let changed = false;
+  for (const sc of r.scenes) for (const t of sc.tokens) {
+    if (!t.condT) continue;
+    for (const c of Object.keys(t.condT)) {
+      t.condT[c] -= 1; changed = true;
+      if (t.condT[c] <= 0) { delete t.condT[c]; t.conds = (t.conds || []).filter(x => x !== c); }
+    }
+    if (!Object.keys(t.condT).length) delete t.condT;
+    if (t.conds && !t.conds.length) delete t.conds;
+  }
+  return changed;
 }
 
 export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
@@ -60,6 +76,7 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
         id, gid: id, name: clean(m.name) || '?', color: okColor(m.color) ? m.color : '#e74c3c',
         col: clamp(m.col, 0, COLS - 1), row: clamp(m.row, 0, ROWS - 1), size: 1,
         owner: ws.pidHash, ownerName: clean(ws.displayName) || 'Jogador',
+        staged: true, by: ws.pidHash,       // vai para a bandeja de quem criou; só aparece no mapa quando for enviado
       };
       if (okImg(m.img, MAX_TOKEN_IMG)) t.img = m.img;
       if (Number(m.hp) > 0) t.hp = t.maxHp = clamp(m.hp, 1, 9999);
@@ -67,9 +84,17 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       toks.push(t); sendTokens(r); save(r);
       return;
     }
+    case 'placeToken': {
+      const t = find(m.id);
+      if (!t || !t.staged || t.by !== ws.pidHash) return;
+      delete t.staged; delete t.by;
+      t.col = clamp(m.col, 0, COLS - tokSize(t)); t.row = clamp(m.row, 0, ROWS - tokSize(t));
+      sendTokens(r); save(r);   // quem pode ver (área clara) recebe o peão; sob neblina só quem tem permissão
+      return;
+    }
     case 'moveToken': {
       const t = find(m.id);
-      if (!t || !canControl(ws, t)) return;
+      if (!t || t.staged || !canControl(ws, t)) return;
       const pc = t.col, pr = t.row;
       t.col = clamp(m.col, 0, COLS - tokSize(t)); t.row = clamp(m.row, 0, ROWS - tokSize(t));
       if (pc !== t.col || pr !== t.row) pushUndo(r, ws, { t: 'move', id: t.id, col: pc, row: pr });
@@ -100,7 +125,17 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
           if (t.maxPe == null) t.maxPe = Math.max(1, t.pe);
         }
       }
-      if (Array.isArray(m.conds)) t.conds = [...new Set(m.conds)].filter(c => (COND_OK as readonly string[]).includes(c)).slice(0, 6);
+      if (Array.isArray(m.conds)) {
+        t.conds = [...new Set(m.conds)].filter(c => (COND_OK as readonly string[]).includes(c)).slice(0, 6);
+        // durações só valem para condições ativas; as já existentes continuam contando
+        const next: Record<string, number> = {};
+        for (const c of t.conds) {
+          const n = Math.round(Number(m.condT?.[c] ?? t.condT?.[c]));
+          if (master && m.condT && c in m.condT) { if (n >= 1) next[c] = Math.min(99, n); }
+          else if (t.condT?.[c] && t.condT[c] >= 1) next[c] = t.condT[c];
+        }
+        if (Object.keys(next).length) t.condT = next; else delete t.condT;
+      }
       if ('size' in m) { t.size = clamp(m.size, 1, 3) || 1; t.col = clamp(t.col, 0, COLS - t.size); t.row = clamp(t.row, 0, ROWS - t.size); }
       sendTokens(r); save(r);
       return;
@@ -254,7 +289,7 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       // a mesma persona (gid) nunca aparece duas vezes no mesmo cenário
       for (const t of src.tokens) t.gid ||= t.id;
       for (const t of dst.tokens) t.gid ||= t.id;
-      const cloneTok = (t: Token): Token => ({ ...t, id: uid(), conds: Array.isArray(t.conds) ? [...t.conds] : undefined });
+      const cloneTok = (t: Token): Token => ({ ...t, id: uid(), conds: Array.isArray(t.conds) ? [...t.conds] : undefined, condT: t.condT ? { ...t.condT } : undefined });
       let added = 0, updated = 0, skipped = 0;
       const movedIds = new Set<string>();
       for (const t of picked) {
@@ -277,6 +312,7 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
 
     // ---------- áreas de efeito ----------
     case 'addArea': {
+      if (!toolOn(r.settings, 'areas')) return;
       if (!r.sessionActive && !master) return;
       const sc = sceneOf(r), list = sc.areas ||= [];
       if (!(['circle', 'cone', 'line', 'square'] as const).includes(m.shape)) return;
@@ -306,6 +342,15 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       broadcast(r, { type: 'areas', areas: sc.areas }); save(r);
       return;
     }
+    case 'ruler': {                                    // régua "Para todos": só retransmite (nada é guardado)
+      if (!toolOn(r.settings, 'ruler')) return;
+      if (!r.sessionActive && !master) return;
+      const pt = (p: unknown) => { const q = p as { col?: number; row?: number } | null; return q && Number.isFinite(q.col) && Number.isFinite(q.row) ? { col: clamp(q.col, 0, COLS - 1), row: clamp(q.row, 0, ROWS - 1) } : null; };
+      const a = pt(m.a), c = pt(m.c);
+      const out: ServerMsg = { type: 'ruler', by: ws.pidHash, who: clean(ws.displayName) || 'Jogador', a: a && c ? a : null, ...(a && c ? { c } : {}) };
+      r.clients.forEach(cl => { if (cl !== ws) send(cl, out); });
+      return;
+    }
     case 'clearAreas': {
       const sc = sceneOf(r); if (!sc.areas) return;
       sc.areas = sc.areas.filter(a => !master && a.owner !== ws.pidHash);       // mestre limpa tudo; jogador só as suas
@@ -315,6 +360,7 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
 
     // ---------- neblina ----------
     case 'fog': {
+      if (!toolOn(r.settings, 'fog')) return;
       if (!master || !Array.isArray(m.cells)) return;
       const sc = sceneOf(r);
       pushUndo(r, ws, { t: 'fog', sid: r.current, fog: [...sc.fog] });
@@ -324,6 +370,7 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       return;
     }
     case 'fogAll': {
+      if (!toolOn(r.settings, 'fog')) return;
       if (!master) return;
       const sc = sceneOf(r);
       pushUndo(r, ws, { t: 'fog', sid: r.current, fog: [...sc.fog] });
@@ -356,8 +403,11 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       if (!master) return;
       const L = r.init.list; if (!L.length) return;
       const i = L.findIndex(e => e.id === r.init.turnId), n = (i + 1) % L.length;
-      if (i >= 0 && n === 0) r.init.round++;
-      r.init.started = true; r.init.turnId = L[n].id; sendInit(r); save(r);
+      const newRound = i >= 0 && n === 0;
+      if (newRound) r.init.round++;
+      r.init.started = true; r.init.turnId = L[n].id; sendInit(r);
+      if (newRound && tickConds(r)) sendTokens(r);
+      save(r);
       return;
     }
     case 'initClear':

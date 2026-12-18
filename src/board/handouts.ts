@@ -3,14 +3,13 @@ import type { Handout } from '../shared/types';
 import { $, esc, icons, toast } from './dom';
 import { askConfirm } from './dialog';
 import { getPlayers } from './chat';
-import { closeSidePanels } from './panels';
+import { closePanel, togglePanel } from './panels';
 import { S, send } from './state';
 
 let list: Handout[] = [];
 let known: Set<string> | null = null;      // ids já vistos (para avisar de documentos novos)
 let unseen = new Set<string>();
 
-const isOpen = () => $('hoPanel').classList.contains('open');
 
 function audience(h: Handout): string {
   if (h.to === 'all') return 'Todos';
@@ -147,11 +146,9 @@ function edit(h?: Handout): void {
 
 export function initHandouts(): void {
   $('hoBtn').onclick = () => {
-    const open = !isOpen();
-    closeSidePanels();
-    if (open) { $('hoPanel').classList.add('open'); render(); }
+    if (togglePanel('hoPanel')) render();
   };
-  $('hoX').onclick = () => $('hoPanel').classList.remove('open');
+  $('hoX').onclick = () => closePanel('hoPanel');
   $('hoNew').onclick = () => edit();
   $('hoList').addEventListener('click', async e => {
     const row = (e.target as HTMLElement).closest<HTMLElement>('.hoi');

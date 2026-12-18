@@ -29,7 +29,7 @@ export interface ImportedCampaign {
 export function buildExport(r: Pick<Room, 'scenes' | 'current' | 'handouts' | 'sheets'>, name: string, theme: string, images: Record<string, string>): CampaignFile {
   return {
     format: FILE_FORMAT, version: FILE_VERSION, exportedAt: new Date().toISOString(), name, theme, current: r.current,
-    scenes: r.scenes.map(s => ({ ...s, areas: undefined })),   // áreas são temporárias
+    scenes: r.scenes.map(s => ({ ...s, areas: undefined, tokens: s.tokens.filter(t => !t.staged) })),   // áreas são temporárias; personagens guardados na bandeja não vão
     images, handouts: r.handouts, sheets: r.sheets,
   };
 }

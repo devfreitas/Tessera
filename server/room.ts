@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type WebSocket from 'ws';
 import type { ChatMsg, Handout, Initiative, Macro, RollEntry, Scene, Sheet, Token } from '../src/shared/types';
+import type { CampaignSettings } from '../src/shared/settings';
 import { IMG, KEY, store } from './store';
 
 export type Role = 'GM' | 'PLAYER';
@@ -41,6 +42,8 @@ export interface Room {
   sessionStartedAt?: number;
   /** tema visual da campanha (espelho do banco, para novas conexões) */
   theme?: string;
+  /** ferramentas ligadas/desligadas (espelho do banco) */
+  settings?: CampaignSettings;
   /** sala encerrada (campanha excluída): nada mais deve ser gravado */
   closed?: boolean;
   ready: Promise<void>;
@@ -137,6 +140,14 @@ export async function purgeCampaignState(campaignId: string): Promise<void> {
 }
 
 /** troca o tema da sala e avisa todos os conectados */
+export function setRoomSettings(campaignId: string, settings: CampaignSettings): void {
+  const r = rooms.get(campaignId);
+  if (!r) return;
+  r.settings = settings;
+  const msg = JSON.stringify({ type: 'settings', settings });
+  for (const c of r.clients) if (c.readyState === 1) c.send(msg);
+}
+
 export function setRoomTheme(campaignId: string, theme: string): void {
   const r = rooms.get(campaignId);
   if (!r) return;

@@ -32,7 +32,7 @@
 [data-theme="horror"] {
   --bg:#120F0E; --panel:#1D1816; --panel-2:#251E1B; --field:#120F0E; --line:#3A2E2A; --line-2:#4D3E38;
   --txt:#E9DFD0; --muted:#8E8073; --soft:#CDBFAE; --acc:#A8322D; --acc-2:#C9A66B; --acc-ink:#FBEFE6; --danger:#D4483F;
-  --serif:'IM Fell English',Georgia,serif; --glow:rgba(168,50,45,.12); --r:4px;
+  --serif:'EB Garamond',Georgia,serif; --glow:rgba(168,50,45,.12); --r:4px;
   --acc-rgb:168,50,45; --board-bg:#0e0b0a; --board-line:rgba(233,223,208,.16); --board-edge:rgba(168,50,45,.5); --fog:#030202; --scrim:18,15,14;
 }
 [data-theme="horror"] #legacy-app::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:90; background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); }

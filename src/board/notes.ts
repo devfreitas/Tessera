@@ -1,4 +1,5 @@
 import { $, esc, icons } from './dom';
+import { closePanel, isPanelOpen, togglePanel } from './panels';
 import { S, curScene, sala, send } from './state';
 
 type NoteTab = 'general' | 'npcs' | 'clues' | 'handout';
@@ -349,7 +350,7 @@ export function loadNotes(): void {
 }
 
 export function refreshNotesFromSync(): void {
-  if ($('notes').style.display === 'flex' && activeTab === 'handout') {
+  if (isPanelOpen('notes') && activeTab === 'handout') {
     syncUIState(true);
   }
 }
@@ -416,15 +417,11 @@ export function initNotes(): void {
   $('notesExportBtn').onclick = () => exportNotebookMarkdown();
 
   $('notesBtn').onclick = () => {
-    const open = $('notes').style.display !== 'flex';
-    $('notes').style.display = open ? 'flex' : 'none';
-    if (open) {
+    if (togglePanel('notes')) {
       syncUIState(true);
       icons();
     }
   };
 
-  $('notesX').onclick = () => {
-    $('notes').style.display = 'none';
-  };
+  $('notesX').onclick = () => closePanel('notes');
 }

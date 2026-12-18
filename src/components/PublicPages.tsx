@@ -19,7 +19,6 @@ const PageShell: React.FC<ShellProps> = (p) => (
       <a href="/" onClick={(e) => { e.preventDefault(); p.onLanding(); }} aria-label="Tessera — início"><TesseraLogo size="sm" /></a>
       <nav className="tp-nav-links" aria-label="Principal">
         <button type="button" onClick={p.onHome}>Início</button>
-        <button type="button" onClick={p.onOpenDemo}>Demonstração</button>
         <button type="button" className={p.current === 'sobre' ? 'cur' : ''} onClick={() => p.onOpenPage('sobre')}>Sobre</button>
         <button type="button" className={p.current === 'contribuir' ? 'cur' : ''} onClick={() => p.onOpenPage('contribuir')}>Como contribuir</button>
         <button type="button" className={p.current === 'privacidade' ? 'cur' : ''} onClick={() => p.onOpenPage('privacidade')}>Política de privacidade</button>

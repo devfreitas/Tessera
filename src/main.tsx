@@ -1,4 +1,6 @@
 import { PublicPage } from './components/PublicPages';
+import { viewTransition } from './transition';
+import type { CampaignSettings } from './shared/settings';
 import { PAGE_PATHS, type PageId, pagePath } from './siteConfig';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -37,8 +39,14 @@ type ScreenState = 'loading' | 'landing' | 'auth' | 'dashboard' | 'game' | 'page
 
 function App() {
   const [user, setUser] = useState<HomeUser | null>(null);
+  const [leaving, setLeaving] = useState(false);   // animação de "fechar a board" antes de voltar às Crônicas
   const [campaigns, setCampaigns] = useState<CampaignItem[]>([]);
-  const [screen, setScreen] = useState<ScreenState>('loading');
+  const [screen, setScreenRaw] = useState<ScreenState>('loading');
+  // telas públicas trocam com transição; a entrada na mesa (board) é direta
+  const setScreen = useCallback((v: ScreenState | ((p: ScreenState) => ScreenState)) => {
+    if (v === 'game' || v === 'loading') setScreenRaw(v);
+    else viewTransition(() => setScreenRaw(v));
+  }, []);
   const [page, setPage] = useState<PageId>('sobre');
   const [authInitialMode, setAuthInitialMode] = useState<'signin' | 'signup'>('signin');
   const [pendingInviteCode, setPendingInviteCode] = useState<string | null>(() => {
@@ -111,9 +119,7 @@ function App() {
   }, []);
 
   const navigateToPage = (id: PageId) => {
-    setPage(id);
-    setScreen('page');
-    window.scrollTo({ top: 0 });
+    viewTransition(() => { setPage(id); setScreenRaw('page'); window.scrollTo({ top: 0 }); });
     if (location.pathname !== pagePath(id)) history.pushState({}, '', pagePath(id));
   };
 
@@ -350,6 +356,11 @@ function App() {
     setCampaigns((prev) => prev.map((c) => (c.id === campaignId ? { ...c, theme } : c)));
   };
 
+  const handleSaveSettings = async (campaignId: string, settings: CampaignSettings) => {
+    await api(`/api/campaigns/${encodeURIComponent(campaignId)}`, { method: 'PATCH', body: JSON.stringify({ settings }) });
+    setCampaigns((prev) => prev.map((c) => (c.id === campaignId ? { ...c, settings } : c)));
+  };
+
   const handleRegenerateCode = async (campaignId: string) => {
     const result = await api<{ code: string }>(
       `/api/campaigns/${encodeURIComponent(campaignId)}/regenerate-code`,
@@ -450,12 +461,24 @@ function App() {
       <>
         <button
           className="leave-game"
+          aria-label="Voltar para as Crônicas"
+          title="Voltar para as Crônicas"
+          disabled={leaving}
           onClick={() => {
-            location.href = '/cronicas';
+            if (leaving) return;
+            const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            if (calm) { location.href = '/cronicas'; return; }
+            setLeaving(true);
+            window.setTimeout(() => { location.href = '/cronicas'; }, 820);
           }}
         >
-          ← Crônicas
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="M11 6l-6 6 6 6" /></svg>
         </button>
+        {leaving && (
+          <div className="board-closing" aria-hidden="true">
+            <i className="bc-l" /><i className="bc-r" /><b className="bc-seam" /><span className="bc-gem" />
+          </div>
+        )}
         <div
           id="legacy-app"
           className="min-h-screen w-full bg-tera-bg text-tera-text"
@@ -523,6 +546,7 @@ function App() {
       onEnterCampaign={handleEnterCampaign}
       onRenameCampaign={handleRenameCampaign}
       onChangeTheme={handleChangeTheme}
+      onSaveSettings={handleSaveSettings}
       onImportCampaign={handleImportCampaign}
       onExportCampaign={handleExportCampaign}
       onRegenerateCode={handleRegenerateCode}

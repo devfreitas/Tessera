@@ -2,9 +2,10 @@ import type { Token } from '../shared/types';
 import { $, esc, icons } from './dom';
 import { COLS, LETTERS, ROWS, RT, S, canControl } from './state';
 import { COND_LABEL } from '../shared/constants';
-import { condIcon } from './condIcons';
+import { condAura, condChip, condColor, condIcon } from './condIcons';
 import { renderInit } from './initiative';
 import { loadNotes } from './notes';
+import { syncPanelLayout } from './panels';
 import { refreshAreaLabels, setMode } from './tools';
 
 export const board = () => $('board');
@@ -18,25 +19,40 @@ export function buildGrid(): void {
   for (let i = 1; i <= ROWS; i++) $('rowsHdr').insertAdjacentHTML('beforeend', `<div class="hdr">${i}</div>`);
   for (let i = 0; i < COLS * ROWS; i++) { const d = document.createElement('div'); d.className = 'fc'; $('fog').appendChild(d); fogCells.push(d); }
   // névoa viva: duas camadas de nuvem à deriva, recortadas pelas células encobertas (só decoração, a cobertura é a das células)
-  const cloud = document.createElement('div'); cloud.id = 'fogCloud'; cloud.innerHTML = '<i class="fcl a"></i><i class="fcl b"></i>';
-  $('fog').appendChild(cloud);
+  const cloud = document.createElement('div'); cloud.id = 'fogCloud'; cloud.innerHTML = '<i class="fcl base"></i><i class="fcl a"></i><i class="fcl b"></i>';
+  const wisp = document.createElement('div'); wisp.id = 'fogWisp'; wisp.innerHTML = '<i class="fcl a"></i><i class="fcl b"></i>';
+  $('fog').appendChild(wisp); $('fog').appendChild(cloud);
   updateFogMask();
 }
 
-// máscara em alta resolução, célula a célula: a nuvem para exatamente nas bordas da névoa (sem vazar para casas reveladas)
+// máscaras da névoa: o corpo (borda suave, vaza um pouco para as casas vizinhas) e os fiapos (halo mais largo e tênue)
 const CELL_PX = 16;
-const maskCv = document.createElement('canvas'); maskCv.width = COLS * CELL_PX; maskCv.height = ROWS * CELL_PX;
+const mkCv = () => { const c = document.createElement('canvas'); c.width = COLS * CELL_PX; c.height = ROWS * CELL_PX; return c; };
+const bodyCv = mkCv(), wispCv = mkCv();
 let maskRaf = 0;
+function paintMask(cv: HTMLCanvasElement, blur: number, grow: number, passes: number): string {
+  const ctx = cv.getContext('2d'); if (!ctx) return '';
+  ctx.clearRect(0, 0, cv.width, cv.height); ctx.fillStyle = '#000'; ctx.filter = `blur(${blur}px)`;
+  const EDGE = 40;                       // casas na borda do mapa estendem a névoa para fora, para ela não esmaecer no limite
+  for (let p = 0; p < passes; p++) fogCells.forEach((d, i) => {
+    if (!d.classList.contains('on')) return;
+    const c = i % COLS, r = Math.floor(i / COLS);
+    const x0 = c * CELL_PX - grow - (c === 0 ? EDGE : 0), y0 = r * CELL_PX - grow - (r === 0 ? EDGE : 0);
+    const x1 = (c + 1) * CELL_PX + grow + (c === COLS - 1 ? EDGE : 0), y1 = (r + 1) * CELL_PX + grow + (r === ROWS - 1 ? EDGE : 0);
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  });
+  ctx.filter = 'none';
+  return `url(${cv.toDataURL('image/png')})`;
+}
 function updateFogMask(): void {
   if (maskRaf) return;
   maskRaf = requestAnimationFrame(() => {
     maskRaf = 0;
-    const cloud = document.getElementById('fogCloud'), ctx = maskCv.getContext('2d');
-    if (!cloud || !ctx) return;
-    ctx.clearRect(0, 0, maskCv.width, maskCv.height); ctx.fillStyle = '#000';
-    fogCells.forEach((d, i) => { if (d.classList.contains('on')) ctx.fillRect((i % COLS) * CELL_PX, Math.floor(i / COLS) * CELL_PX, CELL_PX, CELL_PX); });
-    const url = `url(${maskCv.toDataURL('image/png')})`;
-    cloud.style.setProperty('-webkit-mask-image', url); cloud.style.setProperty('mask-image', url);
+    const cloud = document.getElementById('fogCloud'), wisp = document.getElementById('fogWisp');
+    if (!cloud || !wisp) return;
+    const body = paintMask(bodyCv, 4.5, 1, 3), halo = paintMask(wispCv, 13, 8, 2);
+    cloud.style.setProperty('-webkit-mask-image', body); cloud.style.setProperty('mask-image', body);
+    wisp.style.setProperty('-webkit-mask-image', halo); wisp.style.setProperty('mask-image', halo);
   });
 }
 /** a névoa de uma casa se desfaz em fumaça que se espalha */
@@ -68,6 +84,8 @@ function fit(): void {
   const w = m.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const h = m.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   frame().style.width = Math.max(240, Math.min(w, (h - 22) * COLS / ROWS + 28)) + 'px';
+  // as gavetas laterais começam logo abaixo das barras do topo, qualquer que seja a altura delas
+  document.documentElement.style.setProperty('--main-top', Math.round(m.getBoundingClientRect().top) + 'px');
 }
 function zoomAt(f: number, cx: number, cy: number): void {
   const r = frame().getBoundingClientRect(), nz = Math.max(1, Math.min(5, Z.z * f));
@@ -123,6 +141,7 @@ export function setFog(arr: number[], animate = false): void {
     pick.forEach(puff);
   }
   updateFogMask();
+  renderRoster();
 }
 
 // ---------- renderização ----------
@@ -180,7 +199,7 @@ function showTokenCard(t: Token, anchorEl: HTMLElement): void {
   const pePct = hasPe ? Math.max(0, Math.min(100, (t.pe as number) / (t.maxPe || 1) * 100)) : 0;
   const coord = `${LETTERS[t.col]}${t.row + 1}`;
   const condsHtml = t.conds && t.conds.length
-    ? `<div class="ttc-conds">${t.conds.map(c => `<span class="ttc-cond">${condIcon(c)} ${esc(COND_LABEL[c as keyof typeof COND_LABEL] || '')}</span>`).join('')}</div>`
+    ? `<div class="ttc-conds">${t.conds.map(c => `<span class="ttc-cond" style="--cc:${condColor(c)}">${condIcon(c)} ${esc(COND_LABEL[c as keyof typeof COND_LABEL] || '')}${t.condT?.[c] ? ` <em>${t.condT[c]} ${t.condT[c] === 1 ? 'rodada' : 'rodadas'}</em>` : ''}</span>`).join('')}</div>`
     : '';
 
   const avatarHtml = t.img
@@ -223,10 +242,12 @@ function showTokenCard(t: Token, anchorEl: HTMLElement): void {
 const has = (v: number | undefined | null): v is number => v !== undefined && v !== null;
 
 export function renderTokens(): void {
-  const ids = new Set(S.tokens.map(t => t.id));
+  const onBoard = S.tokens.filter(t => !t.staged);
+  renderTray();
+  const ids = new Set(onBoard.map(t => t.id));
   for (const [id, el] of tokEls) if (!ids.has(id)) { el.remove(); tokEls.delete(id); }
   const seen: Record<string, number> = {};
-  S.tokens.forEach(t => {
+  onBoard.forEach(t => {
     let el = tokEls.get(t.id);
     if (!el) {
       el = document.createElement('div');
@@ -248,12 +269,20 @@ export function renderTokens(): void {
     el.style.width = `calc(100% / ${COLS} * ${sz - 0.2})`;
     el.style.fontSize = (1.3 * sz) + 'cqw';
     el.style.cursor = canControl(t) ? '' : 'not-allowed';
+    // a aura só é recriada quando o conjunto de condições muda (senão a animação reinicia a cada atualização do token)
+    const fxSig = (t.conds || []).join('');
+    const keepFx = el.dataset.fx === fxSig ? el.querySelector(':scope > .cfxw') : null;
+    keepFx?.remove();
+    const cl = t.conds || [], shown = cl.slice(0, 4), more = cl.length - shown.length;
     el.innerHTML = (t.img ? '' : esc(t.name.slice(0, 2).toUpperCase())) +
-      (t.conds && t.conds.length ? `<span class="conds">${t.conds.map(c => `<i class="cbadge" title="${esc(COND_LABEL[c as keyof typeof COND_LABEL] || '')}">${condIcon(c)}</i>`).join('')}</span>` : '') +
+      (cl.length ? `<span class="conds">${shown.map(c => condChip(c, esc(COND_LABEL[c as keyof typeof COND_LABEL] || ''), t.condT?.[c])).join('')}${more > 0 ? `<i class="cbadge cb-more" title="${esc(cl.slice(4).map(c => COND_LABEL[c as keyof typeof COND_LABEL] || '').join(', '))}">+${more}</i>` : ''}</span>` : '') +
       (hasHp || hasPe ? `<span class="bars">` +
         (hasHp ? `<span class="bar1"><b style="width:${Math.max(0, Math.min(100, (t.hp as number) / (t.maxHp || 1) * 100))}%;background:${hpColor(t)}"></b></span>` : '') +
         (hasPe ? `<span class="bar1"><b style="width:${Math.max(0, Math.min(100, (t.pe as number) / (t.maxPe || 1) * 100))}%;background:#3b82f6"></b></span>` : '') + `</span>` : '') +
       `<span class="lbl">${esc(t.name)}</span>`;
+    el.dataset.fx = fxSig;
+    if (keepFx) el.prepend(keepFx); else if (cl.length) el.insertAdjacentHTML('afterbegin', condAura(cl));
+    el.classList.toggle('has-cond', cl.length > 0);
     el.title = `${t.name} — ${LETTERS[t.col]}${t.row + 1}` + (hasHp ? ` — HP ${t.hp}/${t.maxHp}` : '') + (hasPe ? ` — PE ${t.pe}/${t.maxPe}` : '') + (t.ownerName ? ` — de ${t.ownerName}` : '');
     el.classList.toggle('turn', !!S.init.started && S.init.turnId === t.id);
     el.classList.toggle('b1', hasHp !== hasPe); el.classList.toggle('b2', hasHp && hasPe);
@@ -270,9 +299,36 @@ export function renderTokens(): void {
   refreshAreaLabels();
 }
 
+/** bandeja lateral: personagens criados que ainda não foram enviados ao mapa (só quem criou os vê) */
+export function renderTray(): void {
+  const el = $('tray'), list = S.tokens.filter(t => t.staged);
+  document.body.classList.toggle('tray-open', list.length > 0);
+  el.hidden = list.length === 0;
+  syncPanelLayout();
+  el.innerHTML = list.length
+    ? `<div class="tr-head"><b>Guardados</b><small>Arraste até o mapa</small></div>` + list.map(t => {
+      const av = t.img ? `background-image:url(${t.img});border-color:${esc(t.color)}` : `background:${esc(t.color)}`;
+      return `<div class="tr-item" data-id="${esc(t.id)}" title="Arraste até o mapa para colocá-lo">
+        <span class="tr-av" style="${av}">${t.img ? '' : esc(t.name.slice(0, 2).toUpperCase())}</span>
+        <span class="tr-nm">${esc(t.name)}</span>
+        <span class="tr-act"><button type="button" data-send title="Enviar ao centro do mapa">Enviar</button><button type="button" data-del title="Remover" aria-label="Remover ${esc(t.name)}">×</button></span>
+      </div>`;
+    }).join('')
+    : '';
+}
+
+/** o peão está inteiro sob neblina? */
+export function underFog(t: Token): boolean {
+  if (!RT.fogSet.size) return false;
+  const z = t.size || 1;
+  for (let dx = 0; dx < z; dx++) for (let dy = 0; dy < z; dy++) if (!RT.fogSet.has((t.row + dy) * COLS + t.col + dx)) return false;
+  return true;
+}
+
 export function renderRoster(): void {
   const r = $('roster'); r.innerHTML = '';
-  S.tokens.forEach(t => {
+  // a barra mostra só quem está no mapa e fora da neblina (guardados na bandeja e peões encobertos não aparecem)
+  S.tokens.filter(t => !t.staged && !underFog(t)).forEach(t => {
     const c = document.createElement('div'); c.className = 'chip';
     const dot = t.img ? `background-image:url(${t.img});border-color:${t.color}` : `background:${t.color}`;
     const hp = has(t.hp) ? ` <small style="display:inline-flex;align-items:center;gap:2px"><span data-lucide="heart"></span>${t.hp}/${t.maxHp}</small>` : '';

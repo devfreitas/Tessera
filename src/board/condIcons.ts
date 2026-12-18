@@ -30,3 +30,20 @@ export function condIcon(emoji: string): string {
   const body = children.map(([tag, at]) => `<${tag} ${attrs(at)}/>`).join('');
   return `<svg class="cond-ic cond-${a.key}" style="color:${a.color}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
+
+export const condKey = (emoji: string): string => ART[emoji]?.key ?? 'x';
+export const condColor = (emoji: string): string => ART[emoji]?.color ?? '#ddd';
+
+/** Selo de condição no token: círculo colorido com o ícone e, se houver, as rodadas restantes. */
+export function condChip(emoji: string, label: string, left?: number): string {
+  const t = left ? `<b class="ct">${left}</b>` : '';
+  return `<i class="cbadge cb-${condKey(emoji)}" style="--cc:${condColor(emoji)}" title="${label}${left ? ` · ${left} ${left === 1 ? 'rodada' : 'rodadas'}` : ''}">${condIcon(emoji)}${t}</i>`;
+}
+
+const FX_N = 4; // partículas por efeito
+/** Aura animada em volta do token enquanto as condições estão ativas (máx. 3 efeitos de uma vez). */
+export function condAura(conds: string[]): string {
+  const keys = conds.map(condKey).filter(k => k !== 'x').slice(0, 3);
+  if (!keys.length) return '';
+  return `<span class="cfxw" aria-hidden="true">${keys.map(k => `<span class="cfx cfx-${k}">${'<i></i>'.repeat(FX_N)}</span>`).join('')}</span>`;
+}

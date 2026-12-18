@@ -2,7 +2,8 @@ import crypto from 'node:crypto';
 import type { Express, Request, Response } from 'express';
 import { authMiddleware, joinRateLimit } from './auth';
 import { prisma } from './db';
-import { kickUser, purgeCampaignState, rooms, setRoomTheme } from './room';
+import { kickUser, purgeCampaignState, rooms, setRoomSettings, setRoomTheme } from './room';
+import { normalizeSettings } from '../src/shared/settings';
 import { DEFAULT_THEME, isThemeId } from '../src/shared/themes';
 
 const CODE_RE = /^[A-Z0-9]{6,12}$/;
@@ -35,6 +36,7 @@ export function registerCampaignRoutes(app: Express): void {
         campaigns: memberships.map(m => ({
           id: m.campaign.id, name: m.campaign.name, code: m.campaign.code, role: m.role,
           visibility: String(m.campaign.visibility).toLowerCase(), theme: m.campaign.theme, memberCount: m.campaign._count.members,
+          settings: normalizeSettings((m.campaign as { settings?: unknown }).settings),
           recap: m.campaign.recap ?? '', recapAt: m.campaign.recapAt?.toISOString() ?? null,
           lastSessionAt: m.campaign.lastSessionAt?.toISOString() ?? null, lastSessionSecs: m.campaign.lastSessionSecs ?? null,
         })),
@@ -98,7 +100,7 @@ export function registerCampaignRoutes(app: Express): void {
   app.patch('/api/campaigns/:id', authMiddleware, async (req, res, next) => {
     try {
       const campaignId = String(req.params.id);
-      const data: { name?: string; theme?: string; recap?: string | null; recapAt?: Date | null } = {};
+      const data: { name?: string; theme?: string; recap?: string | null; recapAt?: Date | null; settings?: object } = {};
       if (req.body?.name !== undefined) {
         const name = String(req.body.name || '').trim();
         if (!validName(name)) { res.status(400).json({ message: 'O nome da partida deve ter entre 2 e 80 caracteres.' }); return; }
@@ -113,11 +115,13 @@ export function registerCampaignRoutes(app: Express): void {
         if (recap.length > RECAP_MAX) { res.status(400).json({ message: `O resumo deve ter até ${RECAP_MAX} caracteres.` }); return; }
         data.recap = recap || null; data.recapAt = recap ? new Date() : null;
       }
-      if (!data.name && !data.theme && data.recap === undefined) { res.status(400).json({ message: 'Nada para atualizar.' }); return; }
+      if (req.body?.settings !== undefined) data.settings = normalizeSettings(req.body.settings);
+      if (!data.name && !data.theme && data.recap === undefined && !data.settings) { res.status(400).json({ message: 'Nada para atualizar.' }); return; }
       if (!await requireGm(req, res, campaignId, 'Apenas o Mestre pode alterar esta campanha.')) return;
       const updated = await prisma.campaign.update({ where: { id: campaignId }, data });
       if (data.theme) setRoomTheme(campaignId, updated.theme);   // atualiza a mesa em tempo real
-      res.json({ campaign: { id: updated.id, name: updated.name, code: updated.code, theme: updated.theme, recap: updated.recap ?? '', recapAt: updated.recapAt?.toISOString() ?? null } });
+      if (data.settings) setRoomSettings(campaignId, normalizeSettings((updated as { settings?: unknown }).settings));
+      res.json({ campaign: { id: updated.id, name: updated.name, code: updated.code, theme: updated.theme, recap: updated.recap ?? '', recapAt: updated.recapAt?.toISOString() ?? null, settings: normalizeSettings((updated as { settings?: unknown }).settings) } });
     } catch (error) { next(error); }
   });
 

@@ -2,7 +2,10 @@ import type { Token } from '../shared/types';
 import { $, icons } from './dom';
 import { RT, S, canControl, getIdentityMode, getPlayerAccountName, send, setIdentityMode, tokOf } from './state';
 import { COND_LABEL, COND_OK } from '../shared/constants';
-import { condIcon } from './condIcons';
+import { condColor, condIcon, condKey } from './condIcons';
+
+/** duração (rodadas) aplicada à próxima condição ligada pelo mestre; 0 = indefinida */
+let condDur = 0;
 import { editInit } from './initiative';
 import { openSheet } from './sheet';
 
@@ -102,7 +105,11 @@ export function showMenu(id: string, x: number, y: number): void {
   const m = menu();
   m.querySelectorAll<HTMLElement>('[data-sz]').forEach(b => b.classList.toggle('on', +(b.dataset.sz as string) === (t.size || 1)));
   $('mNoImg').style.display = t.img ? '' : 'none';
-  $('mConds').innerHTML = COND_OK.map(c => `<button type="button" data-cond="${c}" class="${(t.conds || []).includes(c) ? 'on' : ''}" title="${COND_LABEL[c]}" aria-pressed="${(t.conds || []).includes(c)}">${condIcon(c)}</button>`).join('');
+  $('mConds').innerHTML = COND_OK.map(c => {
+    const on = (t.conds || []).includes(c), left = t.condT?.[c];
+    return `<button type="button" data-cond="${c}" class="cb-${condKey(c)}${on ? ' on' : ''}" style="--cc:${condColor(c)}" title="${COND_LABEL[c]}" aria-pressed="${on}"><span class="ci">${condIcon(c)}</span><span class="cn">${COND_LABEL[c]}</span>${on && left ? `<em>${left}</em>` : ''}</button>`;
+  }).join('');
+  $('mCondT').querySelectorAll<HTMLElement>('[data-t]').forEach(b => b.classList.toggle('on', +(b.dataset.t as string) === condDur));
   $('mFree').style.display = t.owner ? '' : 'none';
 
   const idBtn = document.getElementById('mIdentity');
@@ -152,9 +159,18 @@ export function initMenu(): void {
     const c = b.dataset.cond as string;
     const cur = new Set(t.conds || []);
     if (cur.has(c)) cur.delete(c); else cur.add(c);
-    send({ type: 'editToken', id: t.id, conds: [...cur] });
-    b.classList.toggle('on', cur.has(c));
-    b.setAttribute('aria-pressed', String(cur.has(c)));
+    const adding = cur.has(c);
+    send({ type: 'editToken', id: t.id, conds: [...cur], ...(adding && S.master && condDur > 0 ? { condT: { [c]: condDur } } : {}) });
+    b.classList.toggle('on', adding);
+    b.setAttribute('aria-pressed', String(adding));
+    b.querySelector('em')?.remove();
+    if (adding && S.master && condDur > 0) b.insertAdjacentHTML('beforeend', `<em>${condDur}</em>`);
+  });
+  $('mCondT').addEventListener('click', e => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-t]');
+    if (!b) return;
+    condDur = +(b.dataset.t as string);
+    $('mCondT').querySelectorAll<HTMLElement>('[data-t]').forEach(x => x.classList.toggle('on', x === b));
   });
   $('mSheet').onclick = withToken(t => openSheet(t.id, t.name));
   $('mInit').onclick = () => { const id = RT.menuId; hideMenu(); if (id) void editInit(id); };

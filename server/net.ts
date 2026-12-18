@@ -35,6 +35,7 @@ const inFog = (r: Room, t: Token): boolean => {
   return true;
 };
 export const canSee = (r: Room, ws: Client, t: Token): boolean =>
+  t.staged ? t.by === ws.pidHash :
   isMaster(ws) || t.owner === ws.pidHash || (!t.hidden && !inFog(r, t));
 
 const visIds = (r: Room, ws: Client) => sceneTokens(r).filter(t => canSee(r, ws, t)).map(t => t.id).join(',');
@@ -56,7 +57,7 @@ function sceneList(r: Room, ws: Client): SceneInfo[] {
   return r.scenes.map(s => ({
     id: s.id, name: s.name,
     notes: master ? s.notes || '' : undefined,
-    tokens: master ? s.tokens.map(t => ({ id: t.id, gid: t.gid || t.id, name: t.name, color: t.color })) : undefined,
+    tokens: master ? s.tokens.filter(t => !t.staged).map(t => ({ id: t.id, gid: t.gid || t.id, name: t.name, color: t.color })) : undefined,
   }));
 }
 

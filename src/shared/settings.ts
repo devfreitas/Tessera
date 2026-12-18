@@ -1,0 +1,27 @@
+/** Configurações da mesa por campanha: o Mestre liga ou desliga ferramentas. Ausente = ligada. */
+export const TOOL_INFO = [
+  { key: 'ruler', label: 'Régua', desc: 'Medir distâncias no mapa' },
+  { key: 'areas', label: 'Áreas de efeito', desc: 'Círculo, cone, linha e quadrado' },
+  { key: 'fog', label: 'Neblina de guerra', desc: 'Esconder partes do mapa e peões' },
+  { key: 'initiative', label: 'Iniciativa', desc: 'Ordem de turnos e rodadas' },
+  { key: 'dice', label: 'Dados', desc: 'Painel de rolagens e macros' },
+  { key: 'chat', label: 'Chat', desc: 'Conversa da mesa' },
+  { key: 'notes', label: 'Notas', desc: 'Caderno, pistas e quadro da mesa' },
+  { key: 'handouts', label: 'Documentos', desc: 'Cartas, mapas e pistas para os jogadores' },
+  { key: 'log', label: 'Relatório da sessão', desc: 'Registro do que aconteceu' },
+] as const;
+
+export type ToolKey = (typeof TOOL_INFO)[number]['key'];
+export interface CampaignSettings { tools: Partial<Record<ToolKey, boolean>> }
+
+const KEYS: readonly string[] = TOOL_INFO.map(t => t.key);
+
+/** aceita qualquer valor vindo de fora e devolve só chaves conhecidas com booleanos (guarda apenas o que está desligado) */
+export function normalizeSettings(v: unknown): CampaignSettings {
+  const tools: Partial<Record<ToolKey, boolean>> = {};
+  const src = (v && typeof v === 'object' ? (v as { tools?: unknown }).tools : null) as Record<string, unknown> | null;
+  if (src && typeof src === 'object') for (const k of KEYS) if (src[k] === false) tools[k as ToolKey] = false;
+  return { tools };
+}
+
+export const toolOn = (s: CampaignSettings | undefined | null, k: ToolKey): boolean => s?.tools?.[k] !== false;

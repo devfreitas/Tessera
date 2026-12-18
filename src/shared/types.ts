@@ -15,7 +15,12 @@ export interface Token {
   hp?: number; maxHp?: number;
   pe?: number; maxPe?: number;
   conds?: string[];
+  /** rodadas restantes por condição (chave = emoji); sem entrada = duração indefinida */
+  condT?: Record<string, number>;
   hidden?: boolean;
+  /** personagem recém-criado: fica na bandeja de quem criou (`by`) até ser enviado ao mapa */
+  staged?: boolean;
+  by?: string;
 }
 
 export type AreaShape = 'circle' | 'cone' | 'line' | 'square';
@@ -92,7 +97,8 @@ export type ClientMsg =
   | { type: 'sessionStart' } | { type: 'sessionEnd' }
   | { type: 'addToken'; name: string; color: string; img?: string | null; col: number; row: number; hp?: number; pe?: number }
   | { type: 'moveToken'; id: string; col: number; row: number }
-  | { type: 'editToken'; id: string; name?: string; color?: string; img?: string | null; hp?: number | null; maxHp?: number; pe?: number | null; maxPe?: number; conds?: string[]; size?: number }
+  | { type: 'placeToken'; id: string; col: number; row: number }
+  | { type: 'editToken'; id: string; name?: string; color?: string; img?: string | null; hp?: number | null; maxHp?: number; pe?: number | null; maxPe?: number; conds?: string[]; condT?: Record<string, number>; size?: number }
   | { type: 'hideToken'; id: string; hidden: boolean }
   | { type: 'freeToken'; id: string }
   | { type: 'removeToken'; id: string }
@@ -107,6 +113,7 @@ export type ClientMsg =
   | { type: 'importTokens'; fromSceneId: string; mode: 'duplicate' | 'replace' | 'move'; ids?: string[] }
   | { type: 'addArea'; shape: AreaShape; x: number; y: number; color: string; ttl?: boolean; ttlSec?: number; who: string; len?: number; a?: number; w?: number; h?: number }
   | { type: 'clearAreas' }
+  | { type: 'ruler'; a: { col: number; row: number } | null; c?: { col: number; row: number } }
   | { type: 'removeArea'; id: string }
   | { type: 'setNotes'; id: string; notes: string }
   | { type: 'setHandout'; id: string; handout: string }
@@ -136,12 +143,14 @@ export type ServerMsg =
   | { type: 'fog'; fog: number[] }
   | { type: 'handout'; id: string; handout: string }
   | { type: 'areas'; areas: Area[] }
+  | { type: 'ruler'; by: string; who: string; a: { col: number; row: number } | null; c?: { col: number; row: number } }
   | { type: 'moved'; id: string; col: number; row: number }
   | { type: 'init'; init: Initiative }
   | { type: 'roll'; roll: RollEntry }
   | { type: 'rollUpdate'; roll: RollEntry }   // só ao Mestre: revelação agendada ou cancelada
   | { type: 'rollReveal'; roll: RollEntry }   // a todos: o Mestre revelou a rolagem
   | { type: 'ping'; fx: number; fy: number; who: string }
+  | { type: 'settings'; settings: import('./settings').CampaignSettings }
   | { type: 'chat'; msg: ChatMsg }
   | { type: 'chatHistory'; msgs: ChatMsg[] }
   | { type: 'players'; players: PlayerInfo[] }

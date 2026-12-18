@@ -60,8 +60,9 @@
       <button type="button" data-idmode="player" id="idModePlayerBtn">Meu nome</button>
     </div>
   </div>
-  <button id="add" class="pri wide">Adicionar ao tabuleiro</button>
+  <button id="add" class="pri wide">Criar personagem</button>
 </div>
+<aside id="tray" hidden aria-label="Personagens guardados"></aside>
 <div id="dock">
   <button id="mMove" class="on" title="Mover"><span data-lucide="move"></span> Mover</button>
   <button id="mRuler" title="Régua"><span data-lucide="ruler"></span> Régua</button>
@@ -81,8 +82,19 @@
   <button id="hoBtn" title="Documentos da mesa (handouts)"><span data-lucide="file-text"></span> Documentos<i id="hoBadge" class="nbadge" hidden></i></button>
   <button id="logBtn" title="Relatório da sessão"><span data-lucide="scroll-text"></span> Relatório</button>
 </div>
+<div id="rulerTools" class="ts-subdock" style="display:none" role="region" aria-label="Opções da régua">
+  <span class="tsd-badge">Régua</span>
+  <div class="tsd-scope" role="group" aria-label="Quem vê a régua">
+    <button type="button" data-scope="me" class="on" title="Só você vê">Para mim</button><button type="button" data-scope="all" title="Todos na mesa veem">Para todos</button>
+  </div>
+  <button type="button" class="tsd-done" data-exit-mode="1" title="Voltar para Mover (Esc)">Concluir</button>
+</div>
 <div id="areaTools" class="ts-subdock" style="display:none" role="region" aria-label="Opções de áreas de efeito">
   <span class="tsd-badge">Áreas</span>
+  <div class="tsd-scope" role="group" aria-label="Quem vê a área">
+    <button type="button" data-scope="me" class="on" title="Só você vê">Para mim</button><button type="button" data-scope="all" title="Todos na mesa veem">Para todos</button>
+  </div>
+  <span class="tsd-sep"></span>
   <div class="tsd-shapes" role="group" aria-label="Formato">
     <button type="button" data-ash="circle" class="on" title="Círculo (raio) · tecla 1"><span class="tsd-ico">○</span> Círculo</button>
     <button type="button" data-ash="cone" title="Cone direcional · tecla 2"><span class="tsd-ico">◣</span> Cone</button>
@@ -167,7 +179,7 @@
   </div>
 </div>
 <div id="chatPanel" class="spanel">
-  <div class="lh"><b><span data-lucide="message-square"></span> Chat da mesa</b><button id="chatX" title="Fechar"><span data-lucide="x"></span></button></div>
+  <div class="lh"><b><span data-lucide="message-square"></span> Chat da mesa</b><button id="chatX" title="Fechar (Esc)" aria-label="Fechar"><span data-lucide="x"></span></button></div>
   <div id="chatList" aria-live="polite"></div>
   <div class="chat-hint">Dica: <code>/r 2d6+3</code> rola dados direto no chat.</div>
   <div class="chat-form">
@@ -176,12 +188,12 @@
   </div>
 </div>
 <div id="hoPanel" class="spanel">
-  <div class="lh"><b><span data-lucide="file-text"></span> Documentos</b><button id="hoX" title="Fechar"><span data-lucide="x"></span></button></div>
+  <div class="lh"><b><span data-lucide="file-text"></span> Documentos</b><button id="hoX" title="Fechar (Esc)" aria-label="Fechar"><span data-lucide="x"></span></button></div>
   <button id="hoNew" class="pri mo"><span data-lucide="plus"></span> Novo documento</button>
   <div id="hoList"></div>
 </div>
 <div id="logPanel">
-  <div class="lh"><b style="display:inline-flex;align-items:center;gap:6px"><span data-lucide="scroll-text"></span> Relatório da Sessão</b><button id="logX"><span data-lucide="x"></span></button></div>
+  <div class="lh"><b style="display:inline-flex;align-items:center;gap:6px"><span data-lucide="scroll-text"></span> Relatório da Sessão</b><button id="logX" title="Fechar (Esc)" aria-label="Fechar"><span data-lucide="x"></span></button></div>
   <div id="logList"></div>
 </div>
 <div id="toast"></div>
@@ -194,7 +206,7 @@
   <radialGradient id="dgf" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ff7a70"/><stop offset="1" stop-color="#7a1010"/></radialGradient>
 </defs></svg>
 <div id="dice">
-  <div class="dh"><b style="display:inline-flex;align-items:center;gap:6px"><span data-lucide="dices"></span> Dados</b><button id="diceX"><span data-lucide="x"></span></button></div>
+  <div class="dh"><b style="display:inline-flex;align-items:center;gap:6px"><span data-lucide="dices"></span> Dados</b><button id="diceX" title="Fechar (Esc)" aria-label="Fechar"><span data-lucide="x"></span></button></div>
   <div class="dq" id="dq"></div>
   <div id="dpool"></div>
   <div class="dmodrow"><span>Modificador</span><div class="step"><button id="dmMinus">−</button><input id="dmod" type="number" value="0" title="Modificador"><button id="dmPlus">+</button></div></div>
@@ -213,7 +225,7 @@
     <div class="notes-top-actions">
       <button type="button" id="notesSearchBtn" title="Buscar nas notas (Ctrl+F)"><span data-lucide="search"></span></button>
       <button type="button" id="notesExportBtn" title="Exportar caderno em Markdown (.md)"><span data-lucide="download"></span></button>
-      <button type="button" id="notesX" title="Fechar"><span data-lucide="x"></span></button>
+      <button type="button" id="notesX" title="Fechar (Esc)" aria-label="Fechar"><span data-lucide="x"></span></button>
     </div>
   </div>
 
@@ -359,7 +371,11 @@
   <button id="mPe"><span data-lucide="zap"></span> Definir Mana (PE) máxima…</button>
   <button id="mPeUse"><span data-lucide="sparkles"></span> Adicionar / subtrair Mana (PE)…</button>
   <div class="msep"></div>
-  <div class="mcond"><span>Condições</span><div id="mConds"></div></div>
+  <div class="mcond"><span>Condições</span><div id="mConds"></div>
+    <div id="mCondT" class="mo" title="Por quantas rodadas a próxima condição fica ativa. A contagem baixa quando o mestre avança a rodada na iniciativa.">
+      <small>Duração</small><button type="button" data-t="0" class="on">∞</button><button type="button" data-t="1">1</button><button type="button" data-t="2">2</button><button type="button" data-t="3">3</button><button type="button" data-t="5">5</button><button type="button" data-t="10">10</button><small>rodadas</small>
+    </div>
+  </div>
   <button id="mSheet" class="mo"><span data-lucide="scroll-text"></span> Ficha…</button>
   <button id="mInit" class="mo"><span data-lucide="swords"></span> Iniciativa…</button>
   <div class="msep"></div>

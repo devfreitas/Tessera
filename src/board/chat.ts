@@ -2,7 +2,7 @@
 import type { ChatMsg, PlayerInfo } from '../shared/types';
 import { $, esc, icons } from './dom';
 import { S, getPlayerAccountName, send } from './state';
-import { closeSidePanels } from './panels';
+import { closePanel, togglePanel } from './panels';
 
 let msgs: ChatMsg[] = [];
 let players: PlayerInfo[] = [];
@@ -67,16 +67,13 @@ function submit(): void {
 
 export function initChat(): void {
   $('chatBtn').onclick = () => {
-    const open = !isOpen();
-    closeSidePanels();
-    if (open) {
-      $('chatPanel').classList.add('open');
+    if (togglePanel('chatPanel')) {
       unread = 0; updateBadge(); renderList(); icons();
       setTimeout(() => $('chatIn').focus(), 50);
     }
   };
-  $('chatX').onclick = () => $('chatPanel').classList.remove('open');
+  $('chatX').onclick = () => closePanel('chatPanel');
   $('chatSend').onclick = submit;
-  $('chatIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } e.stopPropagation(); });
+  $('chatIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } if (e.key === 'Escape') closePanel('chatPanel'); e.stopPropagation(); });
   renderRecipients(); renderList();
 }
