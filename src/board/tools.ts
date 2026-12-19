@@ -15,7 +15,15 @@ function pointSubdock(sub: HTMLElement, btn: HTMLElement): void {
   requestAnimationFrame(() => {
     const s = sub.getBoundingClientRect(), b = btn.getBoundingClientRect();
     if (!s.width) return;
-    sub.style.setProperty('--notch', Math.max(18, Math.min(s.width - 18, b.left + b.width / 2 - s.left)) + 'px');
+    const cx = b.left + b.width / 2;
+    if (innerWidth > 760) {          // a barra abre centrada em cima do botão da ferramenta (sem sair da tela)
+      const half = s.width / 2, left = Math.max(half + 12, Math.min(innerWidth - half - 12, cx));
+      sub.style.left = left + 'px';
+      sub.style.setProperty('--notch', Math.max(18, Math.min(s.width - 18, cx - (left - half))) + 'px');
+    } else {
+      sub.style.left = '';
+      sub.style.setProperty('--notch', Math.max(18, Math.min(s.width - 18, cx - s.left)) + 'px');
+    }
   });
 }
 
@@ -43,16 +51,6 @@ function cellAt(e: PointerLike): Cell {
 }
 
 // ---------- bandeja de personagens guardados ----------
-/** primeira casa livre a partir do centro do mapa */
-function freeCellNearCenter(): Cell {
-  const used = new Set(S.tokens.filter(t => !t.staged).map(t => t.row * COLS + t.col));
-  const cells: Cell[] = [];
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) cells.push({ col: c, row: r });
-  const cx = (COLS - 1) / 2, cy = (ROWS - 1) / 2;
-  cells.sort((a, b) => Math.hypot(a.col - cx, a.row - cy) - Math.hypot(b.col - cx, b.row - cy));
-  return cells.find(c => !used.has(c.row * COLS + c.col)) || cells[0];
-}
-
 function placeFromTray(id: string, cell: Cell): void {
   send({ type: 'placeToken', id, col: cell.col, row: cell.row });
   if (RT.fogSet.has(cell.row * COLS + cell.col)) toast('Enviado para uma área nebulosa: os jogadores só o veem quando a névoa for removida.');
@@ -63,8 +61,7 @@ function initTray(): void {
   tray.addEventListener('click', e => {
     const item = (e.target as HTMLElement).closest<HTMLElement>('.tr-item'); if (!item) return;
     const id = item.dataset.id as string;
-    if ((e.target as HTMLElement).closest('[data-send]')) placeFromTray(id, freeCellNearCenter());
-    else if ((e.target as HTMLElement).closest('[data-del]')) send({ type: 'removeToken', id });
+    if ((e.target as HTMLElement).closest('[data-del]')) send({ type: 'removeToken', id });
   });
   tray.addEventListener('pointerdown', e => {
     const item = (e.target as HTMLElement).closest<HTMLElement>('.tr-item');

@@ -136,8 +136,33 @@ function flatDice(r: LocalRoll): FlatDie[] {
 async function playRoll(r: LocalRoll): Promise<void> {
   const list = flatDice(r);
   let ok = false;
-  try { ok = await playRollVideo(r, list); } catch (e) { console.warn('animação em vídeo falhou:', e); }
+  try { ok = await playRoll3D(r, list); } catch (e) { console.warn('dados 3D falharam:', e); }
+  if (!ok) try { ok = await playRollVideo(r, list); } catch (e) { console.warn('animação em vídeo falhou:', e); }
   if (!ok) await playRollSvg(r);
+}
+/** dados 3D com física (three + cannon-es, carregados só aqui). Devolve false se não der (sem WebGL, dado não suportado…) */
+const DICE_3D = new Set([4, 6, 8, 10, 12, 20]);
+let lastHit = 0;
+async function playRoll3D(r: LocalRoll, list: FlatDie[]): Promise<boolean> {
+  if (!list.length || list.some(d => !DICE_3D.has(d.sides))) return false;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  const stage = $('dstage'), shown = list.slice(0, 16), H = innerHeight;
+  const mod = await import('./dice3d');
+  const res = await mod.roll3D({ host: stage, dice: shown, onHit: () => { const t = performance.now(); if (t - lastHit > 55) { lastHit = t; clack(); } } });
+  await res.done;
+  await wait(250);
+  const kept20 = list.filter(d => d.sides === 20 && d.kept);
+  const cls = kept20.length === 1 ? (kept20[0].v === 20 ? 'crit' : kept20[0].v === 1 ? 'fumble' : '') : '';
+  const tot = document.createElement('div'); tot.className = 'dtot ' + cls; tot.style.top = (H * 0.78) + 'px';
+  tot.innerHTML = `<b>${r.total}</b><small>${r.secret ? '🔒 ' : ''}${esc(r.who)} · ${r.label ? esc(r.label) + ' · ' : ''}${esc(r.expr)}${list.length > 16 ? ' (+' + (list.length - 16) + ' dados)' : ''}</small>${r.detail ? `<small class="dd">${esc(r.detail)}</small>` : ''}`;
+  stage.appendChild(tot); requestAnimationFrame(() => tot.classList.add('in'));
+  r._logged = true; logRoll(r, false);
+  await wait(2800);
+  tot.classList.add('out');
+  const cv = stage.querySelector('canvas'); if (cv) { cv.style.transition = 'opacity .6s'; cv.style.opacity = '0'; }
+  await wait(650);
+  res.stop(); stage.innerHTML = '';
+  return true;
 }
 async function playRollVideo(r: LocalRoll, list: FlatDie[]): Promise<boolean> {
   if (!list.length || list.some(d => !DV[d.sides])) return false;       // d3, d100 etc.: usa a animação SVG

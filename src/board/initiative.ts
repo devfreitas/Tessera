@@ -6,12 +6,22 @@ import type { Token } from '../shared/types';
 
 const tokOf = (id: string): Token | undefined => S.tokens.find(t => t.id === id);
 let lastTurn: string | null = null;
+/** o painel pode ser recolhido por quem não quer vê-lo agora (vale só para este navegador) */
+let minimized = false;
 
 export function renderInit(): void {
   const bar = $('initBar');
   const { list, turnId, round, started } = S.init;
   if (!list.length && !S.master) { bar.style.display = 'none'; lastTurn = null; return; }
   bar.style.display = 'flex';
+  bar.classList.toggle('min', minimized);
+  if (minimized) {
+    const cur = started && turnId ? tokOf(turnId) : undefined;
+    bar.innerHTML = `<button type="button" id="initMinBtn" class="imin" title="Expandir a iniciativa" aria-expanded="false"><span data-lucide="swords"></span> ${list.length ? `Rodada <b>${round}</b>` : 'Iniciativa'}${cur ? ` · vez de <b>${esc(cur.name)}</b>` : ''} <span data-lucide="chevron-up"></span></button>`;
+    icons();
+    lastTurn = started ? turnId : null;
+    return;
+  }
 
   const chips = list.map(e => {
     const t = tokOf(e.id);
@@ -29,7 +39,7 @@ export function renderInit(): void {
     <button type="button" id="initRollBtn" title="Rolar 1d20 de iniciativa para todos que ainda não estão na ordem"><span data-lucide="dices"></span> Rolar todos</button>
     <button type="button" id="initClearBtn" ${list.length ? '' : 'disabled'} title="Encerrar o combate e limpar a ordem"><span data-lucide="x"></span> Encerrar</button>` : '';
 
-  bar.innerHTML = `<span class="ilabel"><span data-lucide="swords"></span> ${list.length ? `Rodada <b>${round}</b>` : 'Iniciativa'}</span>` +
+  bar.innerHTML = `<button type="button" id="initMinBtn" class="imin" title="Minimizar a iniciativa" aria-label="Minimizar a iniciativa" aria-expanded="true"><span data-lucide="chevron-down"></span></button><span class="ilabel"><span data-lucide="swords"></span> ${list.length ? `Rodada <b>${round}</b>` : 'Iniciativa'}</span>` +
     (list.length ? `<div class="ilist">${chips}</div>` : '<span class="iempty">Sem combate. Use “Rolar todos” ou o menu do token (botão direito).</span>') + gm;
   icons();
 
@@ -45,8 +55,9 @@ export function renderInit(): void {
 export function initInitiative(): void {
   const bar = $('initBar');
   bar.addEventListener('click', async e => {
-    if (!S.master) return;
     const el = e.target as HTMLElement;
+    if (el.closest('#initMinBtn')) { minimized = !minimized; renderInit(); return; }
+    if (!S.master) return;
     if (el.closest('#initNextBtn')) { send({ type: 'initNext' }); return; }
     if (el.closest('#initClearBtn')) { send({ type: 'initClear' }); return; }
     if (el.closest('#initRollBtn')) {

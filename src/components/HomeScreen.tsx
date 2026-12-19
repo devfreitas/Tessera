@@ -120,12 +120,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const importRef = useRef<HTMLInputElement>(null);
   // painel de entrada: abre ao clicar na campanha, o Mestre/jogador confirma com "Entrar agora"
   const [entryId, setEntryId] = useState<string | null>(null);
+  // com um modal aberto, a página de trás não rola (nem pelo "scroll encadeado")
+  const modalOpen = activeActionModal !== 'none' || entryId !== null || managingCampaignId !== null;
+  useEffect(() => {
+    if (!modalOpen) return;
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    return () => { document.documentElement.style.overflow = prev; };
+  }, [modalOpen]);
   const [entryMembers, setEntryMembers] = useState<CampaignMemberItem[] | null>(null);
   const [entryError, setEntryError] = useState('');
   const [entryCopied, setEntryCopied] = useState(false);
   const [entryStatus, setEntryStatus] = useState<{ live: boolean; online: string[] } | null>(null);
-  const [recapEdit, setRecapEdit] = useState<string | null>(null);   // texto em edição (null = só leitura)
-  const [recapBusy, setRecapBusy] = useState(false);
+  const [recapDraft, setRecapDraft] = useState('');   // resumo da última sessão, editado nas configurações
   const entryCampaign = campaigns.find((c) => c.id === entryId) || null;
 
   const managingCampaign =
@@ -179,18 +186,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     setEntryError('');
     setEntryCopied(false);
     setEntryStatus(null);
-    setRecapEdit(null);
     const [mem, st] = await Promise.allSettled([onFetchMembers(campaign.id), onFetchStatus(campaign.id)]);
     if (mem.status === 'fulfilled') setEntryMembers(mem.value);
     else { setEntryMembers([]); setEntryError('Não foi possível carregar os participantes.'); }
     if (st.status === 'fulfilled') setEntryStatus(st.value);
-  };
-  const saveRecap = async () => {
-    if (!entryCampaign || recapEdit === null) return;
-    setRecapBusy(true);
-    try { await onSaveRecap(entryCampaign.id, recapEdit); setRecapEdit(null); setEntryError(''); }
-    catch (e) { setEntryError(e instanceof Error ? e.message : 'Não foi possível salvar o resumo.'); }
-    finally { setRecapBusy(false); }
   };
   const closeEntry = () => setEntryId(null);
   const confirmEntry = () => { if (entryCampaign) { const c = entryCampaign; setEntryId(null); onEnterCampaign(c); } };
@@ -202,6 +201,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     setEditName(campaign.name);
     setEditTheme(campaign.theme || DEFAULT_THEME);
     setEditTools({ ...(campaign.settings?.tools ?? {}) });
+    setRecapDraft(campaign.recap || '');
     setManageError('');
     setManageNotice('');
     setConfirmDanger(false);
@@ -230,6 +230,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       setManageNotice('Nome da campanha atualizado.');
     } catch (err) {
       setManageError(err instanceof Error ? err.message : 'Erro ao renomear.');
+    } finally {
+      setManageBusy(false);
+    }
+  };
+
+  const handleRecapSubmit = async () => {
+    if (!managingCampaign) return;
+    setManageBusy(true); setManageError(''); setManageNotice('');
+    try {
+      await onSaveRecap(managingCampaign.id, recapDraft);
+      setManageNotice('Resumo da última sessão salvo.');
+    } catch (err) {
+      setManageError(err instanceof Error ? err.message : 'Não foi possível salvar o resumo.');
     } finally {
       setManageBusy(false);
     }
@@ -656,31 +669,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <div className="tp-recap">
                   <div className="rh">
                     <h3 className="tp-h3">Última sessão</h3>
-                    {isGM && recapEdit === null && (
-                      <button type="button" className="tp-danger-link neutral" onClick={() => setRecapEdit(entryCampaign.recap || '')}>{entryCampaign.recap ? 'Editar' : 'Escrever resumo'}</button>
-                    )}
                   </div>
                   <p className="tp-lastsess">
                     {entryCampaign.lastSessionAt
                       ? <>Jogada em <b>{new Date(entryCampaign.lastSessionAt).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}</b>{entryCampaign.lastSessionSecs ? <> · {fmtDuration(entryCampaign.lastSessionSecs)}</> : null}</>
                       : 'Nenhuma sessão jogada ainda.'}
                   </p>
-                  {recapEdit !== null ? (
-                    <>
-                      <textarea className="tp-recap-in" rows={4} maxLength={1000} autoFocus value={recapEdit} onChange={(e) => setRecapEdit(e.target.value)}
-                        placeholder="Recapitulando: o que aconteceu, onde o grupo parou, o que está em jogo…" />
-                      <div className="rf"><small>{recapEdit.length}/1000</small>
-                        <button type="button" className="tp-btn ghost sm" onClick={() => setRecapEdit(null)} disabled={recapBusy}>Cancelar</button>
-                        <button type="button" className="tp-btn primary sm" onClick={() => void saveRecap()} disabled={recapBusy}>{recapBusy ? 'Salvando…' : 'Salvar'}</button>
-                      </div>
-                    </>
-                  ) : entryCampaign.recap ? (
+                  {entryCampaign.recap ? (
                     <>
                       <p className="tp-recap-txt">{entryCampaign.recap}</p>
                       {entryCampaign.recapAt && <small className="tp-recap-when">Atualizado em {new Date(entryCampaign.recapAt).toLocaleDateString('pt-BR')}</small>}
                     </>
                   ) : (
-                    <p className="tp-recap-empty">{isGM ? 'Deixe um resumo para os jogadores lembrarem de onde pararam.' : 'O Mestre ainda não escreveu um resumo.'}</p>
+                    <p className="tp-recap-empty">{isGM ? 'Sem resumo ainda. Escreva um em Configurações da campanha.' : 'O Mestre ainda não escreveu um resumo.'}</p>
                   )}
                 </div>
                 <h3 className="tp-h3">Na mesa ({entryMembers ? entryMembers.length : '…'})</h3>
@@ -776,6 +777,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
               {managingCampaign.role === 'GM' && (
                 <div className="tp-field">
+                  <span>Resumo da última sessão</span>
+                  <textarea className="tp-recap-in" rows={4} maxLength={1000} value={recapDraft} disabled={manageBusy}
+                    onChange={(e) => setRecapDraft(e.target.value)}
+                    placeholder="Recapitulando: o que aconteceu, onde o grupo parou, o que está em jogo…" />
+                  <div className="tp-inline" style={{ marginTop: '.5rem', justifyContent: 'space-between' }}>
+                    <small className="tp-hint" style={{ margin: 0 }}>{recapDraft.length}/1000</small>
+                    <button type="button" className="tp-btn primary sm" onClick={() => void handleRecapSubmit()}
+                      disabled={manageBusy || recapDraft === (managingCampaign.recap || '')}>Salvar resumo</button>
+                  </div>
+                </div>
+              )}
+
+              {managingCampaign.role === 'GM' && (
+                <div className="tp-field">
                   <span>Ferramentas da mesa</span>
                   <p className="tp-hint">Escolha o que fica disponível na board desta campanha.</p>
                   <div className="tp-tools-grid">
@@ -785,8 +800,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         <label key={t.key} className={`tp-tool${on ? ' on' : ''}`}>
                           <input type="checkbox" checked={on} disabled={manageBusy}
                             onChange={(e) => setEditTools((p) => ({ ...p, [t.key]: e.target.checked }))} />
+                          <span className="tx"><b>{t.label}</b><small>{on ? t.desc : 'Desativada nesta campanha'}</small></span>
                           <span className="sw" aria-hidden="true" />
-                          <span className="tx"><b>{t.label}</b><small>{t.desc}</small></span>
                         </label>
                       );
                     })}

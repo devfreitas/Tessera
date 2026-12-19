@@ -56,7 +56,7 @@ function updateFogMask(): void {
   });
 }
 /** a névoa de uma casa se desfaz em fumaça que se espalha */
-function puff(i: number): void {
+function puff(i: number, wave = 0): void {
   if (noMotion()) return;
   const col = i % COLS, row = Math.floor(i / COLS), p = document.createElement('i');
   p.className = 'fpuff';
@@ -64,7 +64,7 @@ function puff(i: number): void {
   p.style.width = (100 / COLS) + '%'; p.style.height = (100 / ROWS) + '%';
   p.style.setProperty('--dx', (Math.random() * 120 - 60) + '%'); p.style.setProperty('--dy', (Math.random() * 90 - 55) + '%');
   p.style.setProperty('--s', String(2 + Math.random() * 1.6));
-  p.style.animationDelay = (Math.random() * 220) + 'ms';
+  p.style.animationDelay = (wave + Math.random() * 220) + 'ms';
   p.addEventListener('animationend', () => p.remove());
   $('fog').appendChild(p);
 }
@@ -138,7 +138,19 @@ export function setFog(arr: number[], animate = false): void {
   if (animate && revealed.length) {
     // revelando o mapa inteiro a fumaça sai em um sorteio de casas, para não pesar
     const pick = revealed.length > 70 ? revealed.filter(() => Math.random() < 70 / revealed.length) : revealed;
-    pick.forEach(puff);
+    const big = revealed.length >= 24 && !noMotion();
+    // revelação em massa: a névoa se dispersa em onda, da esquerda para a direita, antes de a máscara ser trocada
+    pick.forEach(i => puff(i, big ? (i % COLS) / COLS * 650 : 0));
+    if (big) {
+      const cl = [document.getElementById('fogCloud'), document.getElementById('fogWisp')];
+      cl.forEach(e => e?.classList.add('dispersing'));
+      window.setTimeout(() => {
+        updateFogMask();
+        window.setTimeout(() => cl.forEach(e => { e?.classList.remove('dispersing'); e?.classList.add('returning'); window.setTimeout(() => e?.classList.remove('returning'), 500); }), 40);
+      }, 950);
+      renderRoster();
+      return;
+    }
   }
   updateFogMask();
   renderRoster();
@@ -306,12 +318,12 @@ export function renderTray(): void {
   el.hidden = list.length === 0;
   syncPanelLayout();
   el.innerHTML = list.length
-    ? `<div class="tr-head"><b>Guardados</b><small>Arraste até o mapa</small></div>` + list.map(t => {
+    ? `<div class="tr-head"><b>Guardados</b><small>Arraste e solte no mapa</small></div>` + list.map(t => {
       const av = t.img ? `background-image:url(${t.img});border-color:${esc(t.color)}` : `background:${esc(t.color)}`;
-      return `<div class="tr-item" data-id="${esc(t.id)}" title="Arraste até o mapa para colocá-lo">
+      return `<div class="tr-item" data-id="${esc(t.id)}" title="Arraste até o ponto do mapa onde quer colocá-lo">
         <span class="tr-av" style="${av}">${t.img ? '' : esc(t.name.slice(0, 2).toUpperCase())}</span>
         <span class="tr-nm">${esc(t.name)}</span>
-        <span class="tr-act"><button type="button" data-send title="Enviar ao centro do mapa">Enviar</button><button type="button" data-del title="Remover" aria-label="Remover ${esc(t.name)}">×</button></span>
+        <span class="tr-act"><button type="button" data-del title="Tirar da espera" aria-label="Remover ${esc(t.name)}">Remover</button></span>
       </div>`;
     }).join('')
     : '';

@@ -1195,3 +1195,17 @@ main:has(#initBar:not([style*="display: none"])) { padding-top:64px; }
 @keyframes fogBreath { 0%, 100% { opacity: .96; } 50% { opacity: .86; } }
 @keyframes fogHalo { 0%, 100% { opacity: .35; transform: scale(1); } 50% { opacity: .65; transform: scale(1.006); } }
 @media (prefers-reduced-motion: reduce) { #fogCloud .fcl, #fogWisp, #fogWisp .fcl { animation: none; } }
+
+/* névoa mais discreta: o mestre enxerga através dela; jogadores ainda têm o mapa encoberto */
+#fogCloud .fcl.base { opacity: .93; }
+body.master #fogCloud .fcl.base { opacity: .62; }
+#fogCloud .fcl.a { opacity: .30; } #fogCloud .fcl.b { opacity: .2; }
+#fogWisp { opacity: .4; }
+body.master #fogWisp { opacity: .3; }
+/* dispersão ao revelar tudo */
+#fogCloud.dispersing, #fogWisp.dispersing { animation: fogDisperse .95s cubic-bezier(.4, 0, .6, 1) forwards !important; }
+#fogCloud.returning, #fogWisp.returning { animation: fogReturn .45s ease-out both; }
+@keyframes fogDisperse { 0% { opacity: 1; filter: blur(0); transform: scale(1); } 100% { opacity: 0; filter: blur(9px); transform: scale(1.07) translateY(-1.5%); } }
+@keyframes fogReturn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fogHalo { 0%, 100% { opacity: .2; transform: scale(1); } 50% { opacity: .4; transform: scale(1.006); } }
+@keyframes fogBreath { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(.9); } }

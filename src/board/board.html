@@ -179,11 +179,10 @@
   </div>
 </div>
 <div id="chatPanel" class="spanel">
-  <div class="lh"><b><span data-lucide="message-square"></span> Chat da mesa</b><button id="chatX" title="Fechar (Esc)" aria-label="Fechar"><span data-lucide="x"></span></button></div>
+  <div class="lh"><b><span data-lucide="message-square"></span> Chat da mesa</b><select id="chatTo" class="chat-to" title="Para quem enviar" aria-label="Para quem enviar"></select><button id="chatX" title="Fechar (Esc)" aria-label="Fechar"><span data-lucide="x"></span></button></div>
   <div id="chatList" aria-live="polite"></div>
   <div class="chat-hint">Dica: <code>/r 2d6+3</code> rola dados direto no chat.</div>
   <div class="chat-form">
-    <select id="chatTo" title="Para quem enviar"></select>
     <div class="chat-row"><input id="chatIn" type="text" maxlength="500" placeholder="Escreva uma mensagem…" autocomplete="off"><button id="chatSend" class="pri" title="Enviar"><span data-lucide="send"></span></button></div>
   </div>
 </div>

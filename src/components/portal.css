@@ -1425,3 +1425,13 @@ html { scroll-padding-top: 4.5rem; }
 .tp-tool.on .sw { background: #8a6d3b; } .tp-tool.on .sw::after { transform: translateX(16px); background: #f3e3bd; }
 .tp-tool input:focus-visible ~ .sw { outline: 2px solid #e5c88e; outline-offset: 2px; }
 .tp-tool .tx { display: grid; gap: .1rem; } .tp-tool b { color: #efe5d2; font: 600 .98rem var(--ts-font-serif); } .tp-tool small { color: #b3a793; font-size: .8rem; line-height: 1.3; }
+
+/* modais: o scroll fica dentro deles */
+.tp-modal-back { overscroll-behavior: contain; }
+.tp-modal { overscroll-behavior: contain; }
+/* ferramentas da mesa: texto à esquerda, interruptor à direita; desativada = caixa apagada */
+.tp-tool { justify-content: space-between; }
+.tp-tool .tx { flex: 1; min-width: 0; }
+.tp-tool:not(.on) { opacity: .5; border-style: dashed; background: transparent; filter: saturate(.3); }
+.tp-tool:not(.on):hover { opacity: .8; }
+.tp-tool.on .sw { background: #a9843f; }

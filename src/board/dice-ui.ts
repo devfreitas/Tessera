@@ -1,5 +1,6 @@
 import type { RollEntry } from '../shared/types';
 import { $, esc, ls, toast } from './dom';
+import { dieIcon } from './diceIcons';
 import { initMacros } from './macros';
 import { closePanel, togglePanel } from './panels';
 import { DICE, S, pname, send } from './state';
@@ -37,11 +38,6 @@ export function updateRoll(r: RollEntry): void {
   const old = $('dlog').querySelector(`.rl[data-id="${CSS.escape(r.id)}"]`);
   if (old) old.replaceWith(rollEl(r)); else logRoll(r, false);
 }
-
-const POLY: Record<number, string> = {
-  4: '12,3 22,21 2,21', 6: '4,4 20,4 20,20 4,20', 8: '12,2 21,12 12,22 3,12',
-  10: '12,2 21,9 17,21 7,21 3,9', 12: '12,2 20,7 20,17 12,22 4,17 4,7', 20: '12,2 21,7 21,17 12,22 3,17 3,7',
-};
 
 export function initDiceUi(): void {
   $('diceBtn').onclick = () => { togglePanel('dice'); };
@@ -96,7 +92,7 @@ export function initDiceUi(): void {
   DICE.forEach(n => {
     const b = document.createElement('button');
     b.dataset.d = String(n); b.title = 'Adicionar d' + n + ' (clique direito: tirar)';
-    b.innerHTML = `<svg viewBox="0 0 24 24"><polygon points="${POLY[n]}"/></svg>d${n}<span class="cnt"></span>`;
+    b.innerHTML = `${dieIcon(n)}d${n}<span class="cnt"></span>`;
     b.onclick = () => { if ((pool[n] || 0) < 20) pool[n] = (pool[n] || 0) + 1; renderPool(); };
     b.oncontextmenu = e => { e.preventDefault(); if (pool[n] && --pool[n] <= 0) delete pool[n]; renderPool(); };
     $('dq').appendChild(b);
