@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import http from 'node:http';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
@@ -84,6 +85,11 @@ wss.on('connection', async (socket, req) => {
     room.clients.add(ws);
     room.theme = campaign.theme;
     room.settings = normalizeSettings((campaign as { settings?: unknown }).settings);
+    // campanha nova com tamanho padrão escolhido: o primeiro cenário, ainda intocado, já nasce nesse tamanho
+    const first = room.scenes[0];
+    if (room.settings.map && room.scenes.length === 1 && first && !first.cols && !first.tokens.length && !first.fog.length && !room.images.get(first.id)) {
+      first.cols = room.settings.map.cols; first.rows = room.settings.map.rows;
+    }
     send(ws, stateMsg(room, ws));
     send(ws, { type: 'theme', theme: campaign.theme });
     send(ws, { type: 'settings', settings: room.settings });

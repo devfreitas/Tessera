@@ -1,3 +1,4 @@
+import { applyMotionPreference, reducedMotion } from './motion';
 import { PublicPage } from './components/PublicPages';
 import { viewTransition } from './transition';
 import type { CampaignSettings } from './shared/settings';
@@ -259,14 +260,14 @@ function App() {
     }
   };
 
-  const handleCreateCampaign = async (name: string, theme: string) => {
+  const handleCreateCampaign = async (name: string, theme: string, map?: { cols: number; rows: number }) => {
     setActionBusy(true);
     setFeedbackError('');
     setFeedbackNotice('');
     try {
       const result = await api<{ campaign: CampaignItem }>('/api/campaigns', {
         method: 'POST',
-        body: JSON.stringify({ name, theme }),
+        body: JSON.stringify({ name, theme, ...(map ? { settings: { tools: {}, map } } : {}) }),
       });
       setCampaigns((prev) => [result.campaign, ...prev]);
       setFeedbackNotice(
@@ -466,7 +467,7 @@ function App() {
           disabled={leaving}
           onClick={() => {
             if (leaving) return;
-            const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            const calm = reducedMotion();
             if (calm) { location.href = '/cronicas'; return; }
             setLeaving(true);
             window.setTimeout(() => { location.href = '/cronicas'; }, 820);
@@ -568,4 +569,5 @@ function App() {
   );
 }
 
+applyMotionPreference();
 createRoot(document.getElementById('root')!).render(<App />);

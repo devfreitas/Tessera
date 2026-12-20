@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { COLS } from '../src/shared/constants';
+import { dimsOf } from '../src/shared/constants';
 import type { Initiative, SceneInfo, ServerMsg, StateMsg, Token } from '../src/shared/types';
 import { type Client, type Room, sceneOf, sceneTokens } from './room';
 
@@ -30,8 +30,8 @@ export const canControl = (ws: Client, t: Token): boolean => isMaster(ws) || !t.
 const inFog = (r: Room, t: Token): boolean => {
   const fog = sceneOf(r).fog;
   if (!fog || !fog.length) return false;
-  const f = new Set(fog), z = t.size || 1;
-  for (let dx = 0; dx < z; dx++) for (let dy = 0; dy < z; dy++) if (!f.has((t.row + dy) * COLS + t.col + dx)) return false;
+  const f = new Set(fog), z = t.size || 1, { cols } = dimsOf(sceneOf(r));
+  for (let dx = 0; dx < z; dx++) for (let dy = 0; dy < z; dy++) if (!f.has((t.row + dy) * cols + t.col + dx)) return false;
   return true;
 };
 export const canSee = (r: Room, ws: Client, t: Token): boolean =>
@@ -57,6 +57,7 @@ function sceneList(r: Room, ws: Client): SceneInfo[] {
   return r.scenes.map(s => ({
     id: s.id, name: s.name,
     notes: master ? s.notes || '' : undefined,
+    portals: master ? s.portals || [] : undefined,
     tokens: master ? s.tokens.filter(t => !t.staged).map(t => ({ id: t.id, gid: t.gid || t.id, name: t.name, color: t.color })) : undefined,
   }));
 }
@@ -78,13 +79,13 @@ export function syncVisibility(r: Room, moved?: Token): void {
 
 export const sendScene = (r: Room) => r.clients.forEach(c => send(c, {
   type: 'scene', scenes: sceneList(r, c), current: r.current,
-  image: r.images.get(r.current) || null, fog: sceneOf(r).fog, areas: sceneOf(r).areas || [],
+  image: r.images.get(r.current) || null, fog: sceneOf(r).fog, areas: sceneOf(r).areas || [], ...dimsOf(sceneOf(r)),
   tokens: tokensFor(r, c), init: initFor(r, c),
 }));
 
 export const stateMsg = (r: Room, ws: Client): StateMsg => ({
   type: 'state', master: isMaster(ws), sessionActive: !!r.sessionActive,
   scenes: sceneList(r, ws), current: r.current, image: r.images.get(r.current) || null,
-  fog: sceneOf(r).fog, areas: sceneOf(r).areas || [], tokens: tokensFor(r, ws), init: initFor(r, ws),
+  fog: sceneOf(r).fog, areas: sceneOf(r).areas || [], ...dimsOf(sceneOf(r)), tokens: tokensFor(r, ws), init: initFor(r, ws),
   me: ws.pidHash, rolls: r.rolls.filter(x => !x.secret || isMaster(ws)),
 });

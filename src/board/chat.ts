@@ -1,4 +1,5 @@
 // Chat da mesa: mensagens públicas, sussurros (Mestre ↔ jogador) e atalho /r para rolar dados.
+import { setPresence } from './presence';
 import type { ChatMsg, PlayerInfo } from '../shared/types';
 import { $, esc, icons } from './dom';
 import { S, getPlayerAccountName, send } from './state';
@@ -34,8 +35,8 @@ function renderRecipients(): void {
   const sel = $<HTMLSelectElement>('chatTo');
   const prev = sel.value;
   const opts = S.master
-    ? [`<option value="">Para todos</option>`, ...players.filter(p => p.role === 'PLAYER').map(p => `<option value="${esc(p.id)}">🔒 Sussurrar para ${esc(p.name)}</option>`)]
-    : [`<option value="">Para todos</option>`, `<option value="gm">🔒 Sussurrar para o Mestre</option>`];
+    ? [`<option value="">Para todos</option>`, ...players.filter(p => p.role === 'PLAYER').map(p => `<option value="${esc(p.id)}">Sussurrar para ${esc(p.name)}</option>`)]
+    : [`<option value="">Para todos</option>`, `<option value="gm">Sussurrar para o Mestre</option>`];
   sel.innerHTML = opts.join('');
   if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
 }
@@ -46,7 +47,7 @@ function updateBadge(): void {
   b.textContent = unread > 9 ? '9+' : String(unread);
 }
 
-export function setPlayers(p: PlayerInfo[]): void { players = p; renderRecipients(); }
+export function setPlayers(p: PlayerInfo[]): void { players = p; renderRecipients(); setPresence(p); }
 export function setChatHistory(list: ChatMsg[]): void { msgs = list; renderList(); renderRecipients(); }
 export function addChat(m: ChatMsg): void {
   msgs.push(m);

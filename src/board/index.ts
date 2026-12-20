@@ -1,5 +1,7 @@
 import { icons } from './dom';
 import { initChat } from './chat';
+import { initPresence } from './presence';
+import { initMotionNote } from './motionNote';
 import { initDiceUi } from './dice-ui';
 import { initHandouts } from './handouts';
 import { initInitiative } from './initiative';
@@ -22,8 +24,10 @@ export function startBoard(): void {
   initPanels();
   initNotes();
   initDiceUi();
+  initMotionNote();
   initInitiative();
   initChat();
+  initPresence();
   initHandouts();
   initSession();
   connect();

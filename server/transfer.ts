@@ -1,6 +1,6 @@
 /** exportar e importar campanha: arquivo JSON portátil (cenários, peões, imagens, documentos e fichas) */
 import type { Handout, Scene, Sheet, Token } from '../src/shared/types';
-import { COLS, COND_OK, ROWS } from '../src/shared/constants';
+import { COND_OK, clampDim, dimsOf, migrateCond } from '../src/shared/constants';
 import { DEFAULT_THEME, isThemeId } from '../src/shared/themes';
 import { MAX_SCENE_IMG, MAX_SCENES, MAX_TOKEN_IMG, MAX_TOKENS } from './config';
 import { sanitizeSheet } from './sheet';
@@ -59,7 +59,8 @@ export function sanitizeImport(raw: unknown): ImportedCampaign {
     if (typeof rs.id === 'string') sceneIds.set(rs.id, id);
     const img = typeof rs.id === 'string' ? rawImages[rs.id] : undefined;
     if (okImg(img, MAX_SCENE_IMG)) images[id] = img;
-    const fog = [...new Set(list(rs.fog, COLS * ROWS).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n < COLS * ROWS))];
+    const { cols, rows } = rs.cols && rs.rows ? { cols: clampDim(rs.cols), rows: clampDim(rs.rows) } : dimsOf(null);
+    const fog = [...new Set(list(rs.fog, cols * rows).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n < cols * rows))];
     const tokens: Token[] = list(rs.tokens, MAX_TOKENS).map(rec).map(t => {
       const tid = uid();
       const oldKey = String(t.gid || t.id || tid);
@@ -68,21 +69,36 @@ export function sanitizeImport(raw: unknown): ImportedCampaign {
       const size = clamp(t.size, 1, 3) || 1;
       const tok: Token = {
         id: tid, gid, name: clean(t.name) || '?', color: okColor(t.color) ? t.color : '#e74c3c',
-        col: clamp(t.col, 0, COLS - size), row: clamp(t.row, 0, ROWS - size), size, owner: null, ownerName: null,
+        col: clamp(t.col, 0, cols - size), row: clamp(t.row, 0, rows - size), size, owner: null, ownerName: null,
       };
       if (okImg(t.img, MAX_TOKEN_IMG)) tok.img = t.img;
       if (Number(t.maxHp) > 0 || t.hp != null) { tok.maxHp = clamp(t.maxHp ?? t.hp, 1, 9999); tok.hp = clamp(t.hp ?? tok.maxHp, -999, 9999); }
       if (Number(t.maxPe) > 0 || t.pe != null) { tok.maxPe = clamp(t.maxPe ?? t.pe, 1, 9999); tok.pe = clamp(t.pe ?? tok.maxPe, 0, 9999); }
-      const conds = [...new Set(list(t.conds, 12).filter((c): c is (typeof COND_OK)[number] => (COND_OK as readonly unknown[]).includes(c)))];
+      const conds = [...new Set(list(t.conds, 12).map(migrateCond).filter((c): c is (typeof COND_OK)[number] => (COND_OK as readonly unknown[]).includes(c)))];
       if (conds.length) tok.conds = conds;
       if (t.hidden === true) tok.hidden = true;
       return tok;
     });
     const sc: Scene = { id, name: clean(rs.name) || `Cenário ${i + 1}`, fog, tokens };
+    if (cols !== 21 || rows !== 12) { sc.cols = cols; sc.rows = rows; }
+    const portals = list(rs.portals, 30).map(rec).map(q => ({ id: uid(), name: clean(q.name) || 'Passagem', col: Number(q.col), row: Number(q.row), to: String(q.to ?? ''), tc: Number(q.tc), tr: Number(q.tr) }))
+      .filter(q => Number.isInteger(q.col) && Number.isInteger(q.row) && q.col >= 0 && q.row >= 0 && q.col < cols && q.row < rows && Number.isInteger(q.tc) && Number.isInteger(q.tr) && q.tc >= 0 && q.tr >= 0);
+    if (portals.length) sc.portals = portals;
     const notes = String(rs.notes ?? '').slice(0, 16000); if (notes) sc.notes = notes;
     const handout = String(rs.handout ?? '').slice(0, HANDOUT_TEXT_MAX); if (handout) sc.handout = handout;
     return sc;
   });
+
+  // os portais apontavam para ids antigos de cenário: remapeia e descarta os que ficaram sem destino
+  for (const sc of scenes) if (sc.portals) {
+    sc.portals = sc.portals.flatMap(q => {
+      const to = sceneIds.get(q.to), dst = scenes.find(x => x.id === to);
+      if (!dst || dst.id === sc.id) return [];
+      const dd = dimsOf(dst);
+      return [{ ...q, to: dst.id, tc: Math.min(q.tc, dd.cols - 1), tr: Math.min(q.tr, dd.rows - 1) }];
+    });
+    if (!sc.portals.length) delete sc.portals;
+  }
 
   const sheets: Record<string, Sheet> = {};
   const rawSheets = rec(d.sheets);

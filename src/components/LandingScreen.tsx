@@ -1,3 +1,6 @@
+import { reducedMotion } from '../motion';
+import { ArrowRight } from 'lucide';
+import { Icon } from './Icon';
 import { SiteFooter } from './SiteFooter';
 import type { PageId } from '../siteConfig';
 import React, { useEffect, useRef, useState } from 'react';
@@ -139,7 +142,7 @@ function useTilt<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!el || reducedMotion()) return;
     const move = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width - 0.5;
@@ -180,6 +183,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
   const [active, setActive] = useState('');
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
@@ -191,7 +195,12 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
   }, []);
   useEffect(() => {
     if (!menu) return;
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false); };
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenu(false);
+        menuButtonRef.current?.focus();
+      }
+    };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [menu]);
@@ -202,7 +211,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
   const [themeIdx, setThemeIdx] = useState(2);
   const [auto, setAuto] = useState(true);
   useEffect(() => {
-    if (!auto || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!auto || reducedMotion()) return;
     const t = setInterval(() => setThemeIdx((i) => (i + 1) % THEMES.length), 4200);
     return () => clearInterval(t);
   }, [auto]);
@@ -228,14 +237,14 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
           </nav>
           <div className="actions">
             {isAuthenticated ? (
-              <button type="button" className="tp-btn primary sm" onClick={onGoDashboard}>Minhas campanhas <span className="arr">→</span></button>
+              <button type="button" className="tp-btn primary sm" onClick={onGoDashboard}>Minhas campanhas <Icon node={ArrowRight} className="arr" /></button>
             ) : (
               <>
                 <button type="button" className="tp-btn ghost sm" onClick={onGoSignIn}>Entrar</button>
                 <button type="button" className="tp-btn primary sm hide-sm" onClick={onGoSignUp}>Criar conta</button>
               </>
             )}
-            <button type="button" className="tp-burger" aria-label={menu ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menu} aria-controls="tp-mobile-menu" onClick={() => setMenu((m) => !m)}>
+            <button ref={menuButtonRef} type="button" className="tp-burger" aria-label={menu ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menu} aria-controls="tp-mobile-menu" onClick={() => setMenu((m) => !m)}>
               <span /><span /><span />
             </button>
           </div>
@@ -262,7 +271,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
             <button type="button" className="tp-news tp-rise" style={{ '--i': 0 } as React.CSSProperties} onClick={() => goTo('demonstracao')}>
               <span className="tag">Novo</span>
               <span className="txt">Seis temas por campanha, fichas e macros de rolagem</span>
-              <span className="go">Ver a demonstração <span aria-hidden="true">→</span></span>
+              <span className="go">Ver a demonstração <Icon node={ArrowRight} className="arr" /></span>
             </button>
             <h1 className="tp-title tp-rise" style={{ '--i': 1 } as React.CSSProperties}>
               Sua mesa de RPG, <em>em tempo real</em>.
@@ -274,14 +283,14 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
               {isAuthenticated ? (
                 <>
                   <button type="button" className="tp-btn primary lg" onClick={onGoDashboard}>
-                    Ir para minhas campanhas <span className="arr">→</span>
+                    Ir para minhas campanhas <Icon node={ArrowRight} className="arr" />
                   </button>
                   <button type="button" className="tp-btn ghost lg" onClick={() => goTo('demonstracao')}>Ver a demonstração</button>
                 </>
               ) : (
                 <>
                   <button type="button" className="tp-btn primary lg" onClick={onGoSignUp}>
-                    Começar agora <span className="arr">→</span>
+                    Começar agora <Icon node={ArrowRight} className="arr" />
                   </button>
                   <button type="button" className="tp-btn ghost lg" onClick={() => goTo('demonstracao')}>Experimentar a demonstração</button>
                 </>
@@ -299,7 +308,6 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
 
         <section className="tp-about tp-sec" aria-label="O Tessera" id="apresentacao">
           <div className="tp-section-head tp-reveal">
-            <span className="tp-eyebrow"><i /> O Tessera</span>
             <h2>Um mundo inteiro <em>sobre a mesa</em>.</h2>
             <p className="tp-about-lede">Uma mesa virtual de RPG para reunir o grupo, preparar cenários e conduzir aventuras diretamente no navegador.</p>
             <svg className="tp-flourish" viewBox="0 0 240 18" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" aria-hidden="true"><path d="M4 9h88M148 9h88"/><path d="M100 9l8-6 12 6-12 6z" fill="currentColor" fillOpacity=".3"/><path d="M92 9c4 0 5-4 8-4M148 9c-4 0-5-4-8-4M92 9c4 0 5 4 8 4M148 9c-4 0-5 4-8 4"/><circle cx="120" cy="9" r="1.4" fill="currentColor"/></svg>
@@ -329,12 +337,11 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
                 <li><b>Campanhas sob seu controle</b><span>Exporte e importe seus dados para levar suas aventuras com você.</span></li>
                 <li><b>Código aberto</b><span>Licença MIT: explore, hospede e contribua.</span></li>
               </ul>
-              <button type="button" className="tp-btn ghost" onClick={() => onOpenPage('sobre')}>Conhecer o projeto <span className="arr">→</span></button>
+              <button type="button" className="tp-btn ghost" onClick={() => onOpenPage('sobre')}>Conhecer o projeto <Icon node={ArrowRight} className="arr" /></button>
             </div>
           </div>
           <div className="tp-name tp-reveal">
             <svg className="co tl" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" aria-hidden="true"><path d="M2 2h20M2 2v20"/><path d="M8 8h9v9H8z"/><path d="M26 8c6 0 6 6 2 6M8 26c0 6 6 6 6 2"/><circle cx="24" cy="24" r="1.2" fill="currentColor"/></svg><svg className="co tr" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" aria-hidden="true"><path d="M2 2h20M2 2v20"/><path d="M8 8h9v9H8z"/><path d="M26 8c6 0 6 6 2 6M8 26c0 6 6 6 6 2"/><circle cx="24" cy="24" r="1.2" fill="currentColor"/></svg><svg className="co bl" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" aria-hidden="true"><path d="M2 2h20M2 2v20"/><path d="M8 8h9v9H8z"/><path d="M26 8c6 0 6 6 2 6M8 26c0 6 6 6 6 2"/><circle cx="24" cy="24" r="1.2" fill="currentColor"/></svg><svg className="co br" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" aria-hidden="true"><path d="M2 2h20M2 2v20"/><path d="M8 8h9v9H8z"/><path d="M26 8c6 0 6 6 2 6M8 26c0 6 6 6 6 2"/><circle cx="24" cy="24" r="1.2" fill="currentColor"/></svg>
-            <span className="tp-eyebrow"><i /> O nome</span>
             <h3>Por que <em>Tessera</em>?</h3>
             <p className="lede">Em latim, <i>tessera</i> é a pequena peça de pedra, vidro ou cerâmica que forma um mosaico. Também era o nome do dado de seis faces e da ficha que servia de senha e prova de pertencimento. Uma mesa de RPG é um pouco de cada: peças pequenas que juntas formam uma imagem maior.</p>
             <div className="tp-name-grid">
@@ -357,7 +364,6 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
         <div className="tp-band slate">
         <section className="tp-features" aria-label="Recursos" id="recursos">
           <div className="tp-section-head tp-reveal">
-            <span className="tp-eyebrow"><i /> Tudo na mesa</span>
             <h2>Menos preparo, mais <em>aventura</em>.</h2>
           </div>
           <div className="tp-feature-grid">
@@ -384,7 +390,6 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
         <div className="tp-band paper">
         <section className="tp-sec" aria-label="Como funciona" id="como-funciona">
           <div className="tp-section-head tp-reveal">
-            <span className="tp-eyebrow"><i /> Como funciona</span>
             <h2>Da ideia à mesa em <em>três passos</em>.</h2>
           </div>
           <ol className="tp-steps">
@@ -402,10 +407,9 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
         <section className="tp-sec" aria-label="No que acreditamos">
           <div className="tp-manifesto tp-reveal">
             <div className="copy">
-              <span className="tp-eyebrow"><i /> Feito por quem joga</span>
               <h2>Uma mesa justa com o Mestre e <em>aberta para todos</em>.</h2>
               <p>O Tessera nasceu para tirar o atrito da mesa virtual: menos configuração, mais história. É código aberto e continua em evolução.</p>
-              <button type="button" className="tp-btn ghost" onClick={() => onOpenPage('sobre')}>Conhecer o projeto <span className="arr">→</span></button>
+              <button type="button" className="tp-btn ghost" onClick={() => onOpenPage('sobre')}>Conhecer o projeto <Icon node={ArrowRight} className="arr" /></button>
             </div>
             <ul className="principles">
               {PRINCIPLES.map((p) => (<li key={p.title}><b>{p.title}</b><span>{p.text}</span></li>))}
@@ -425,7 +429,6 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
 
         <section className="tp-demo-section tp-sec" aria-label="Demonstração" id="demonstracao">
           <div className="tp-section-head tp-reveal">
-            <span className="tp-eyebrow"><i /> Demonstração</span>
             <h2>Veja a mesa <em>funcionando</em>.</h2>
             <p className="tp-about-lede">Uma sessão acontecendo sozinha: peões que se movem, distâncias medidas, névoa que se abre, áreas de efeito, dados e conversa. É só assistir.</p>
           </div>
@@ -440,7 +443,6 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
         <div className="tp-band paper">
         <section className="tp-sec tp-faq-sec" aria-label="Perguntas frequentes" id="faq">
           <div className="tp-section-head tp-reveal">
-            <span className="tp-eyebrow"><i /> Perguntas frequentes</span>
             <h2>O que as pessoas <em>perguntam</em>.</h2>
           </div>
           <div className="tp-faq tp-reveal">
@@ -460,7 +462,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
               <p>Crie sua conta, monte o tabuleiro e chame os jogadores com um código de convite.</p>
               <div className="tp-cta">
                 <button type="button" className="tp-btn primary lg" onClick={onGoSignUp}>
-                  Criar conta <span className="arr">→</span>
+                  Criar conta <Icon node={ArrowRight} className="arr" />
                 </button>
                 <button type="button" className="tp-btn ghost lg" onClick={onGoSignIn}>Já tenho conta</button>
               </div>

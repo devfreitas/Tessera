@@ -1,8 +1,11 @@
 import { cropImage } from './crop';
+import { Lock } from 'lucide';
+import { iconSvg } from '../iconSvg';
 import type { Area, AreaShape, Token } from '../shared/types';
 import { $, $svg, esc, icons, toast } from './dom';
 import { COLS, RT, ROWS, S, canControl, getIdentityMode, getPlayerAccountName, pname, send, setIdentityMode, tokOf, type IdentityMode, type Mode } from './state';
-import { Z, applyZ, board, dragRef, paintFogCell, renderRoster, renderSel, renderTokens, tokEl } from './view';
+import { portalClick } from './portals';
+import { Z, applyZ, drawMini, board, dragRef, paintFogCell, renderRoster, renderSel, renderTokens, tokEl } from './view';
 import { hideMenu, renameToken, showMenu } from './menu';
 import { closeTopPanel } from './panels';
 
@@ -29,8 +32,8 @@ function pointSubdock(sub: HTMLElement, btn: HTMLElement): void {
 
 export function setMode(m: Mode): void {
   RT.mode = m;
-  ([['move', 'mMove'], ['ruler', 'mRuler'], ['areas', 'mAreas'], ['fog', 'mFog']] as const).forEach(([k, id]) => $(id).classList.toggle('on', k === m));
-  board().classList.toggle('ruler', m === 'ruler'); board().classList.toggle('fog', m === 'fog'); board().classList.toggle('areas', m === 'areas');
+  ([['move', 'mMove'], ['ruler', 'mRuler'], ['areas', 'mAreas'], ['fog', 'mFog'], ['portals', 'sPortals']] as const).forEach(([k, id]) => $(id).classList.toggle('on', k === m));
+  board().classList.toggle('ruler', m === 'ruler'); board().classList.toggle('fog', m === 'fog'); board().classList.toggle('areas', m === 'areas'); board().classList.toggle('portals', m === 'portals');
   const showRuler = m === 'ruler';
   const showAreas = m === 'areas';
   const showFog = m === 'fog';
@@ -317,6 +320,7 @@ export function initTools(): void {
   const brd = board();
   $('mMove').onclick = () => setMode('move');
   $('mRuler').onclick = () => setMode(RT.mode === 'ruler' ? 'move' : 'ruler');
+  $('sPortals').onclick = () => setMode(RT.mode === 'portals' ? 'move' : 'portals');
   $('mFog').onclick = () => setMode(RT.mode === 'fog' ? 'move' : 'fog');
   $('mAreas').onclick = () => setMode(RT.mode === 'areas' ? 'move' : 'areas');
   $('fogCover').onclick = () => send({ type: 'fogAll', hidden: true });
@@ -326,12 +330,12 @@ export function initTools(): void {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       // Esc cancela primeiro o que está em andamento; só quando não há nada, fecha a gaveta aberta mais recente
-      const busy = rulerStart !== null || $('menu').classList.contains('open') || RT.sel.size > 0 || RT.mode === 'areas' || RT.mode === 'fog'
+      const busy = rulerStart !== null || $('menu').classList.contains('open') || RT.sel.size > 0 || RT.mode === 'areas' || RT.mode === 'fog' || RT.mode === 'portals'
         || !!document.querySelector('.dlg-back, #endModal.open, #importModal.open, #tokenStatModal.open');
       hideRuler();
       hideMenu();
       if (RT.sel.size) { RT.sel.clear(); renderSel(); }
-      if (RT.mode === 'areas' || RT.mode === 'fog') setMode('move');
+      if (RT.mode === 'areas' || RT.mode === 'fog' || RT.mode === 'portals') setMode('move');
       if (!busy) closeTopPanel();
     }
     const tag = document.activeElement?.tagName || '';
@@ -423,7 +427,7 @@ export function initTools(): void {
       const el = (e.target as HTMLElement).closest<HTMLElement>('.token');
       if (el) {
         const t = tokOf(el.dataset.id);
-        if (!t || !canControl(t)) { toast('🔒 Esse personagem é de ' + esc((t && t.ownerName) || 'outro jogador')); return; }
+        if (!t || !canControl(t)) { toast(iconSvg(Lock) + ' Esse personagem é de ' + esc((t && t.ownerName) || 'outro jogador')); return; }
         if (e.shiftKey || e.ctrlKey || e.metaKey) {          // alterna o peão na seleção, sem arrastar
           if (RT.sel.has(t.id)) RT.sel.delete(t.id); else RT.sel.add(t.id);
           renderSel(); return;
@@ -447,6 +451,8 @@ export function initTools(): void {
       const tokEl_ = (e.target as HTMLElement).closest<HTMLElement>('.token'), tk = tokEl_ && tokOf(tokEl_.dataset.id);
       areaDrag = tk ? { p: { x: tk.col + (tk.size || 1) / 2, y: tk.row + (tk.size || 1) / 2 }, tok: tk.id } : { p: cornerAt(e) };   // sobre um peão, a área sai do centro dele
       brd.setPointerCapture(e.pointerId); drawAreaPreview(e);
+    } else if (RT.mode === 'portals' && S.master) {
+      void portalClick(cellAt(e));
     } else if (RT.mode === 'ruler') {
       rulerStart = cellAt(e); drawRuler(rulerStart, rulerStart); brd.setPointerCapture(e.pointerId);
     } else if (RT.mode === 'fog' && S.master) {
@@ -468,7 +474,7 @@ export function initTools(): void {
     } else if (pan) {
       const dx = e.clientX - pan.sx, dy = e.clientY - pan.sy;
       if (Math.hypot(dx, dy) > 7) clearPingCharge();
-      if (Z.z > 1) { Z.x = pan.x0 + dx; Z.y = pan.y0 + dy; applyZ(); }
+      if (Z.z > 1) { Z.x = pan.x0 + dx; Z.y = pan.y0 + dy; applyZ(); drawMini(); }
     } else if (RT.mode === 'areas' && areaDrag) drawAreaPreview(e);
     else if (RT.mode === 'ruler' && rulerStart && e.buttons) drawRuler(rulerStart, cellAt(e));
     else if (fogPaint) paintFog(cellAt(e));

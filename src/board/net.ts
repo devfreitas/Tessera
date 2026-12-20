@@ -10,22 +10,25 @@ import { addLog, clearSessionLog } from './session';
 import { addChat, setChatHistory, setPlayers } from './chat';
 import { setHandouts } from './handouts';
 import { renderInit } from './initiative';
-import { LETTERS, RT, S, pid, sala } from './state';
+import { letter, RT, S, pid, sala } from './state';
 import { clearLocalAreas, setAreas, showPing, showRemoteRuler } from './tools';
 import { refreshNotesFromSync } from './notes';
-import { renderAll, renderRoster, renderScenes, renderTokens, setFog, setImage, setMaster, setSession } from './view';
+import { onPortalPrompt } from './portals';
+import { applyGridSize, renderAll, renderRoster, renderScenes, renderTokens, setFog, setImage, setMaster, setSession } from './view';
 
 let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 
 function onMessage(m: ServerMsg): void {
   switch (m.type) {
     case 'state':
+      applyGridSize(m.cols, m.rows);
       S.me = m.me; S.scenes = m.scenes; S.current = m.current; S.tokens = m.tokens; S.init = m.init;
       setMaster(m.master); setSession(m.sessionActive); setImage(m.image); setFog(m.fog); setAreas(m.areas); renderAll();
       $('dlog').innerHTML = ''; m.rolls.forEach(r => logRoll(r, false));
       break;
     case 'image': if (m.id === S.current) setImage(m.image); break;
     case 'scene':
+      applyGridSize(m.cols, m.rows);
       S.scenes = m.scenes; S.current = m.current; S.tokens = m.tokens || []; S.init = m.init || S.init;
       setImage(m.image); setFog(m.fog); clearLocalAreas(); setAreas(m.areas); renderAll();
       break;
@@ -45,7 +48,7 @@ function onMessage(m: ServerMsg): void {
     case 'moved': {
       const t = S.tokens.find(x => x.id === m.id);
       if (!t) break;
-      const from = `${LETTERS[t.col]}${t.row + 1}`, to = `${LETTERS[m.col]}${m.row + 1}`;
+      const from = `${letter(t.col)}${t.row + 1}`, to = `${letter(m.col)}${m.row + 1}`;
       t.col = m.col; t.row = m.row;
       addLog('Movimento', t.name, `${from} -> ${to}`);
       renderTokens(); renderRoster();
@@ -70,6 +73,7 @@ function onMessage(m: ServerMsg): void {
     case 'theme': document.documentElement.dataset.theme = m.theme; break;
     case 'settings': applySettings(m.settings); break;
     case 'ping': showPing(m); break;
+    case 'portalPrompt': void onPortalPrompt(m); break;
     case 'toast': toast(esc(m.msg)); break;
     case 'error': void notice({ title: 'Algo deu errado', message: m.msg }); break;
   }

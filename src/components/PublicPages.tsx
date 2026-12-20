@@ -1,4 +1,6 @@
 import React from 'react';
+import { ArrowRight } from 'lucide';
+import { Icon } from './Icon';
 import { PageId, SITE, pagePath } from '../siteConfig';
 import { FogBackground } from './FogBackground';
 import { SiteFooter } from './SiteFooter';
@@ -26,7 +28,7 @@ const PageShell: React.FC<ShellProps> = (p) => (
       </nav>
       <div className="actions">
         {p.isAuthenticated ? (
-          <button type="button" className="tp-btn primary sm" onClick={p.onGoDashboard}>Minhas campanhas <span className="arr">→</span></button>
+          <button type="button" className="tp-btn primary sm" onClick={p.onGoDashboard}>Minhas campanhas <Icon node={ArrowRight} className="arr" /></button>
         ) : (
           <>
             <button type="button" className="tp-btn ghost sm" onClick={p.onGoSignIn}>Entrar</button>
@@ -95,7 +97,7 @@ npm run dev          # front-end`}</code></pre>
     <p>Esperamos respeito entre todas as pessoas do projeto. As regras estão no <code>CODE_OF_CONDUCT.md</code>.</p>
     <h2>Segurança</h2>
     <p>Achou uma vulnerabilidade? Não abra uma issue pública. Siga as instruções do <code>SECURITY.md</code> para relatar em privado.</p>
-    {SITE.repoUrl && <p><a className="tp-btn primary" href={SITE.repoUrl} target="_blank" rel="noopener noreferrer">Abrir o repositório <span className="arr">→</span></a></p>}
+    {SITE.repoUrl && <p><a className="tp-btn primary" href={SITE.repoUrl} target="_blank" rel="noopener noreferrer">Abrir o repositório <Icon node={ArrowRight} className="arr" /></a></p>}
   </section>
 );
 

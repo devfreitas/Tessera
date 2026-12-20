@@ -1,3 +1,4 @@
+import { reducedMotion } from '../motion';
 import React, { useEffect, useRef, useState } from 'react';
 
 type Phase = 'idle' | 'rolling' | 'done';
@@ -22,7 +23,7 @@ export const LuckyDie: React.FC = () => {
 
   const roll = () => {
     if (phase === 'rolling') return;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduce = reducedMotion();
     const final = rand20();
     timers.current.forEach(clearTimeout);
     timers.current = [];

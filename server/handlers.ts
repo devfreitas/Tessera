@@ -1,6 +1,6 @@
-import { COLS, COND_OK, ROWS } from '../src/shared/constants';
+import { COND_OK, clampDim, dimsOf, migrateCond } from '../src/shared/constants';
 import { toolOn } from '../src/shared/settings';
-import type { Area, ClientMsg, RollEntry, Scene, ServerMsg, Token } from '../src/shared/types';
+import type { Area, ClientMsg, Portal, RollEntry, Scene, ServerMsg, Token } from '../src/shared/types';
 import { MAX_SCENE_IMG, MAX_SCENES, MAX_TOKEN_IMG, MAX_TOKENS } from './config';
 import { rollDice } from './dice';
 import { clamp, clean, okColor, okImg } from './validate';
@@ -45,6 +45,7 @@ export function tickConds(r: Room): boolean {
 
 export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
   const master = isMaster(ws);
+  const { cols, rows } = dimsOf(sceneOf(r));
   const find = (id: string) => sceneTokens(r).find(t => t.id === id);
 
   switch (m.type) {
@@ -74,7 +75,7 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       const id = uid();
       const t: Token = {
         id, gid: id, name: clean(m.name) || '?', color: okColor(m.color) ? m.color : '#e74c3c',
-        col: clamp(m.col, 0, COLS - 1), row: clamp(m.row, 0, ROWS - 1), size: 1,
+        col: clamp(m.col, 0, cols - 1), row: clamp(m.row, 0, rows - 1), size: 1,
         owner: ws.pidHash, ownerName: clean(ws.displayName) || 'Jogador',
         staged: true, by: ws.pidHash,       // vai para a bandeja de quem criou; só aparece no mapa quando for enviado
       };
@@ -88,7 +89,7 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       const t = find(m.id);
       if (!t || !t.staged || t.by !== ws.pidHash) return;
       delete t.staged; delete t.by;
-      t.col = clamp(m.col, 0, COLS - tokSize(t)); t.row = clamp(m.row, 0, ROWS - tokSize(t));
+      t.col = clamp(m.col, 0, cols - tokSize(t)); t.row = clamp(m.row, 0, rows - tokSize(t));
       sendTokens(r); save(r);   // quem pode ver (área clara) recebe o peão; sob neblina só quem tem permissão
       return;
     }
@@ -96,9 +97,12 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       const t = find(m.id);
       if (!t || t.staged || !canControl(ws, t)) return;
       const pc = t.col, pr = t.row;
-      t.col = clamp(m.col, 0, COLS - tokSize(t)); t.row = clamp(m.row, 0, ROWS - tokSize(t));
+      t.col = clamp(m.col, 0, cols - tokSize(t)); t.row = clamp(m.row, 0, rows - tokSize(t));
       if (pc !== t.col || pr !== t.row) pushUndo(r, ws, { t: 'move', id: t.id, col: pc, row: pr });
       syncVisibility(r, t); save(r);
+      const sc = sceneOf(r), z = tokSize(t), hit = (px: number, py: number, p: Portal) => p.col >= px && p.col < px + z && p.row >= py && p.row < py + z;
+      const p = (sc.portals || []).find(q => hit(t.col, t.row, q) && !hit(pc, pr, q));
+      if (p) r.clients.forEach(c => { if (isMaster(c)) send(c, { type: 'portalPrompt', portalId: p.id, tokenId: t.id }); });
       return;
     }
     case 'editToken': {
@@ -126,7 +130,7 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
         }
       }
       if (Array.isArray(m.conds)) {
-        t.conds = [...new Set(m.conds)].filter(c => (COND_OK as readonly string[]).includes(c)).slice(0, 6);
+        t.conds = [...new Set((m.conds as unknown[]).map(migrateCond))].filter(c => (COND_OK as readonly string[]).includes(c)).slice(0, 6);
         // durações só valem para condições ativas; as já existentes continuam contando
         const next: Record<string, number> = {};
         for (const c of t.conds) {
@@ -136,7 +140,7 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
         }
         if (Object.keys(next).length) t.condT = next; else delete t.condT;
       }
-      if ('size' in m) { t.size = clamp(m.size, 1, 3) || 1; t.col = clamp(t.col, 0, COLS - t.size); t.row = clamp(t.row, 0, ROWS - t.size); }
+      if ('size' in m) { t.size = clamp(m.size, 1, 3) || 1; t.col = clamp(t.col, 0, cols - t.size); t.row = clamp(t.row, 0, rows - t.size); }
       sendTokens(r); save(r);
       return;
     }
@@ -234,6 +238,7 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       if (!master) return;
       if (r.scenes.length >= MAX_SCENES) return send(ws, { type: 'error', msg: 'Limite de cenários atingido.' });
       const s: Scene = { id: uid(), name: clean(m.name) || 'Cenário ' + (r.scenes.length + 1), fog: [], tokens: [] };
+      if (r.settings?.map) { s.cols = r.settings.map.cols; s.rows = r.settings.map.rows; }
       r.scenes.push(s); r.current = s.id; r.images.clear(); r.images.set(s.id, null);
       sendScene(r); save(r);
       return;
@@ -248,6 +253,7 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       if (!master || r.scenes.length <= 1) return;
       const i = r.scenes.findIndex(s => s.id === m.id); if (i < 0) return;
       r.scenes.splice(i, 1);
+      for (const o of r.scenes) if (o.portals) { o.portals = o.portals.filter(p => p.to !== m.id); if (!o.portals.length) delete o.portals; }
       try { await store.set(IMG(r.name, m.id), ''); } catch { /* idem */ }
       if (r.current === m.id) { r.current = r.scenes[Math.max(0, i - 1)].id; r.images.clear(); await loadImage(r, r.current); sendScene(r); }
       else sendScenes(r);
@@ -317,8 +323,8 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       const sc = sceneOf(r), list = sc.areas ||= [];
       if (!(['circle', 'cone', 'line', 'square'] as const).includes(m.shape)) return;
       const num = (v: unknown, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(Number(v) * 100) / 100 || 0));
-      const a: Area = { id: uid(), shape: m.shape, x: num(m.x, 0, COLS), y: num(m.y, 0, ROWS), color: okColor(m.color) ? m.color : '#ff5c5c', owner: ws.pidHash, who: clean(m.who) };
-      if (m.shape === 'square') { a.w = num(m.w, -COLS, COLS); a.h = num(m.h, -ROWS, ROWS); if (!a.w || !a.h) return; }
+      const a: Area = { id: uid(), shape: m.shape, x: num(m.x, 0, cols), y: num(m.y, 0, rows), color: okColor(m.color) ? m.color : '#ff5c5c', owner: ws.pidHash, who: clean(m.who) };
+      if (m.shape === 'square') { a.w = num(m.w, -cols, cols); a.h = num(m.h, -rows, rows); if (!a.w || !a.h) return; }
       else { a.len = num(m.len, 1, 30); if (!a.len) return; if (m.shape !== 'circle') a.a = num(m.a, -7, 7); }
       if (list.length >= 40) list.shift();
       if (m.ttl) {
@@ -345,10 +351,83 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
     case 'ruler': {                                    // régua "Para todos": só retransmite (nada é guardado)
       if (!toolOn(r.settings, 'ruler')) return;
       if (!r.sessionActive && !master) return;
-      const pt = (p: unknown) => { const q = p as { col?: number; row?: number } | null; return q && Number.isFinite(q.col) && Number.isFinite(q.row) ? { col: clamp(q.col, 0, COLS - 1), row: clamp(q.row, 0, ROWS - 1) } : null; };
+      const pt = (p: unknown) => { const q = p as { col?: number; row?: number } | null; return q && Number.isFinite(q.col) && Number.isFinite(q.row) ? { col: clamp(q.col, 0, cols - 1), row: clamp(q.row, 0, rows - 1) } : null; };
       const a = pt(m.a), c = pt(m.c);
       const out: ServerMsg = { type: 'ruler', by: ws.pidHash, who: clean(ws.displayName) || 'Jogador', a: a && c ? a : null, ...(a && c ? { c } : {}) };
       r.clients.forEach(cl => { if (cl !== ws) send(cl, out); });
+      return;
+    }
+    // ---------- portais entre cenários ----------
+    case 'addPortal': {
+      if (!master) return;
+      const sc = sceneOf(r), dst = r.scenes.find(x => x.id === m.to);
+      if (!dst || dst.id === sc.id) return send(ws, { type: 'toast', msg: 'Escolha outro cenário como destino.' });
+      const list = sc.portals ||= [], d = dimsOf(dst);
+      if (list.length >= 30) return send(ws, { type: 'toast', msg: 'Limite de 30 portais por cenário.' });
+      const col = clamp(m.col, 0, cols - 1), row = clamp(m.row, 0, rows - 1);
+      const portal: Portal = { id: uid(), name: clean(m.name) || `Para ${dst.name}`, col, row, to: dst.id, tc: clamp(m.tc, 0, d.cols - 1), tr: clamp(m.tr, 0, d.rows - 1) };
+      const i = list.findIndex(p => p.col === col && p.row === row);
+      if (i >= 0) list[i] = portal; else list.push(portal);
+      sendScenes(r); save(r);
+      return;
+    }
+    case 'delPortal': {
+      if (!master) return;
+      const sc = sceneOf(r); if (!sc.portals) return;
+      sc.portals = sc.portals.filter(p => p.id !== m.id); if (!sc.portals.length) delete sc.portals;
+      sendScenes(r); save(r);
+      return;
+    }
+    case 'usePortal': {
+      if (!master) return;
+      const sc = sceneOf(r), p = (sc.portals || []).find(q => q.id === m.portalId), dst = p && r.scenes.find(x => x.id === p.to);
+      const t = find(m.tokenId);
+      if (!p || !dst || !t || t.staged) return;
+      const who = m.group ? sc.tokens.filter(x => !x.staged && (x.owner || x.id === t.id)) : [t];
+      if (!who.some(x => x.id === t.id)) who.unshift(t);
+      for (const x of dst.tokens) x.gid ||= x.id;
+      const dd = dimsOf(dst), taken = new Set<string>(dst.tokens.map(x => `${x.col},${x.row}`));
+      // casa de chegada livre mais próxima (em espiral simples)
+      const spot = (z: number): { col: number; row: number } => {
+        for (let d = 0; d < 8; d++) for (let dx = -d; dx <= d; dx++) for (let dy = -d; dy <= d; dy++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== d) continue;
+          const c = p.tc + dx, rr = p.tr + dy;
+          if (c < 0 || rr < 0 || c > dd.cols - z || rr > dd.rows - z || taken.has(`${c},${rr}`)) continue;
+          return { col: c, row: rr };
+        }
+        return { col: clamp(p.tc, 0, dd.cols - z), row: clamp(p.tr, 0, dd.rows - z) };
+      };
+      let moved = 0;
+      for (const x of who) {
+        x.gid ||= x.id;
+        const ex = dst.tokens.find(y => y.gid === x.gid);
+        sc.tokens = sc.tokens.filter(y => y.id !== x.id);
+        if (ex) { const s2 = spot(tokSize(ex)); ex.col = s2.col; ex.row = s2.row; taken.add(`${s2.col},${s2.row}`); moved++; continue; }
+        if (dst.tokens.length >= MAX_TOKENS) { sc.tokens.push(x); continue; }
+        const s2 = spot(tokSize(x)); x.col = s2.col; x.row = s2.row; taken.add(`${s2.col},${s2.row}`);
+        dst.tokens.push(x); moved++;
+      }
+      r.undo = r.undo.filter(u => u.t !== 'move');
+      r.current = dst.id;
+      await loadImage(r, dst.id);
+      for (const k of [...r.images.keys()]) if (k !== r.current) r.images.delete(k);
+      sendScene(r); save(r);
+      send(ws, { type: 'toast', msg: `${moved} personagem(ns) levado(s) para "${dst.name}".` });
+      return;
+    }
+    case 'setGrid': {                                  // o Mestre redimensiona o mapa do cenário atual
+      if (!master) return;
+      const sc = sceneOf(r), nc = clampDim(m.cols), nr = clampDim(m.rows);
+      if (nc === cols && nr === rows) return;
+      // a névoa e os peões acompanham o canto superior esquerdo; o que sair do mapa é recortado
+      sc.fog = sc.fog.filter(i => i % cols < nc && Math.floor(i / cols) < nr).map(i => Math.floor(i / cols) * nc + (i % cols));
+      sc.tokens.forEach(t => { const z = t.size || 1; t.col = clamp(t.col, 0, nc - z); t.row = clamp(t.row, 0, nr - z); });
+      (sc.areas || []).forEach(a => { a.x = Math.min(a.x, nc); a.y = Math.min(a.y, nr); });
+      if (sc.portals) { sc.portals = sc.portals.filter(p => p.col < nc && p.row < nr); if (!sc.portals.length) delete sc.portals; }
+      for (const o of r.scenes) if (o.portals) for (const p of o.portals) if (p.to === sc.id) { p.tc = Math.min(p.tc, nc - 1); p.tr = Math.min(p.tr, nr - 1); }
+      if (nc === 21 && nr === 12) { delete sc.cols; delete sc.rows; } else { sc.cols = nc; sc.rows = nr; }
+      r.undo = r.undo.filter(u => u.t !== 'fog' && u.t !== 'move');      // desfazer de antes do redimensionamento já não vale
+      sendScene(r); save(r);
       return;
     }
     case 'clearAreas': {
@@ -365,7 +444,7 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       const sc = sceneOf(r);
       pushUndo(r, ws, { t: 'fog', sid: r.current, fog: [...sc.fog] });
       const set = new Set(sc.fog);
-      for (const c of m.cells.slice(0, COLS * ROWS)) { const i = clamp(c, 0, COLS * ROWS - 1); if (m.hidden) set.add(i); else set.delete(i); }
+      for (const c of m.cells.slice(0, cols * rows)) { const i = clamp(c, 0, cols * rows - 1); if (m.hidden) set.add(i); else set.delete(i); }
       sc.fog = [...set]; broadcast(r, { type: 'fog', fog: sc.fog }); syncVisibility(r); save(r);
       return;
     }
@@ -374,7 +453,7 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       if (!master) return;
       const sc = sceneOf(r);
       pushUndo(r, ws, { t: 'fog', sid: r.current, fog: [...sc.fog] });
-      sc.fog = m.hidden ? Array.from({ length: COLS * ROWS }, (_, i) => i) : [];
+      sc.fog = m.hidden ? Array.from({ length: cols * rows }, (_, i) => i) : [];
       broadcast(r, { type: 'fog', fog: sc.fog }); syncVisibility(r); save(r);
       return;
     }

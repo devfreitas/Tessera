@@ -1,3 +1,4 @@
+import { migrateTokenConds } from '../src/shared/constants';
 import crypto from 'node:crypto';
 import type WebSocket from 'ws';
 import type { ChatMsg, Handout, Initiative, Macro, RollEntry, Scene, Sheet, Token } from '../src/shared/types';
@@ -76,6 +77,7 @@ async function load(r: Room): Promise<void> {
       r.scenes = d.scenes || []; r.current = d.current || ''; r.tokens = d.tokens || [];
       r.init = d.init || r.init;
       r.handouts = Array.isArray(d.handouts) ? d.handouts : [];
+      for (const sc of r.scenes) for (const t of sc.tokens || []) migrateTokenConds(t);   // condições antigas gravadas como emoji
       r.macros = d.macros && typeof d.macros === 'object' && !Array.isArray(d.macros) ? d.macros : {};
       r.sheets = d.sheets && typeof d.sheets === 'object' && !Array.isArray(d.sheets) ? d.sheets : {};
     }

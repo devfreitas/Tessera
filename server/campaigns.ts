@@ -53,7 +53,7 @@ export function registerCampaignRoutes(app: Express): void {
       let campaign: { id: string; name: string; code: string } | undefined;
       for (let attempt = 0; attempt < 5 && !campaign; attempt++) {
         try {
-          campaign = await prisma.campaign.create({ data: { name, code: newCode(), visibility: 'PRIVATE', theme, creatorId: req.user!.id, members: { create: { userId: req.user!.id, role: 'GM' } } } });
+          campaign = await prisma.campaign.create({ data: { name, code: newCode(), visibility: 'PRIVATE', theme, creatorId: req.user!.id, members: { create: { userId: req.user!.id, role: 'GM' } }, ...(req.body?.settings !== undefined ? ({ settings: normalizeSettings(req.body.settings) } as object) : {}) } });
         } catch (e) { if (!isUniqueViolation(e) || attempt === 4) throw e; }
       }
       if (!campaign) throw new Error('Não foi possível gerar o código da partida.');

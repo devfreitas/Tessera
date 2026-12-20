@@ -1,4 +1,6 @@
 import React, { FormEvent, useMemo, useState } from 'react';
+import { ArrowRight, TriangleAlert } from 'lucide';
+import { Icon } from './Icon';
 import { FogBackground } from './FogBackground';
 import { TesseraLogo } from './TesseraLogo';
 import './portal.css';
@@ -171,7 +173,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
               {displayError && (
                 <div role="alert" className="tp-error" key={displayError}>
-                  <span aria-hidden="true">⚠</span><span>{displayError}</span>
+                  <Icon node={TriangleAlert} /><span>{displayError}</span>
                 </div>
               )}
 
@@ -179,7 +181,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 {busy ? (
                   <><span className="tp-spin" /><span>{signin ? 'Entrando…' : 'Criando conta…'}</span></>
                 ) : (
-                  <><span>{signin ? 'Entrar' : 'Criar conta'}</span><span className="arr">→</span></>
+                  <><span>{signin ? 'Entrar' : 'Criar conta'}</span><Icon node={ArrowRight} className="arr" /></>
                 )}
               </button>
             </form>

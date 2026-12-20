@@ -1,7 +1,10 @@
 import React, { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, Check } from 'lucide';
+import { Icon } from './Icon';
 import { TesseraLogo } from './TesseraLogo';
 import { FogBackground } from './FogBackground';
 import { ThemePicker } from './ThemePicker';
+import { MAP_PRESETS } from '../shared/constants';
 import { type CampaignSettings, TOOL_INFO, type ToolKey, normalizeSettings } from '../shared/settings';
 import { THEMES, DEFAULT_THEME } from '../shared/themes';
 import { CampaignScene } from './CampaignScene';
@@ -44,7 +47,7 @@ interface HomeScreenProps {
   isLoadingCampaigns: boolean;
   loadError: string;
   onRetryLoad: () => Promise<void>;
-  onCreateCampaign: (name: string, theme: string) => Promise<void>;
+  onCreateCampaign: (name: string, theme: string, map?: { cols: number; rows: number }) => Promise<void>;
   onChangeTheme: (campaignId: string, theme: string) => Promise<void>;
   onSaveSettings: (campaignId: string, settings: CampaignSettings) => Promise<void>;
   onJoinCampaign: (code: string) => Promise<void>;
@@ -98,6 +101,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [activeActionModal, setActiveActionModal] = useState<'none' | 'create' | 'join'>('none');
   const [editTheme, setEditTheme] = useState<string>(DEFAULT_THEME);
   const [newTheme, setNewTheme] = useState<string>(DEFAULT_THEME);
+  const [newMap, setNewMap] = useState<string>('21x12');
   const [campaignName, setCampaignName] = useState('');
   const [joinCode, setJoinCode] = useState('');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
@@ -111,6 +115,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [members, setMembers] = useState<CampaignMemberItem[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [editTools, setEditTools] = useState<Partial<Record<ToolKey, boolean>>>({});
+  const [editMap, setEditMap] = useState<string>('21x12');
+  const mapOf = (v: string) => { const [c, r] = v.split('x').map(Number); return c === 21 && r === 12 ? undefined : { cols: c, rows: r }; };
+  const draftSettings = () => normalizeSettings({ tools: editTools, map: mapOf(editMap) });
   const [manageBusy, setManageBusy] = useState(false);
   const [manageError, setManageError] = useState('');
   const [manageNotice, setManageNotice] = useState('');
@@ -201,6 +208,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     setEditName(campaign.name);
     setEditTheme(campaign.theme || DEFAULT_THEME);
     setEditTools({ ...(campaign.settings?.tools ?? {}) });
+    setEditMap(campaign.settings?.map ? `${campaign.settings.map.cols}x${campaign.settings.map.rows}` : '21x12');
     setRecapDraft(campaign.recap || '');
     setManageError('');
     setManageNotice('');
@@ -252,7 +260,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     if (!managingCampaign) return;
     setManageBusy(true); setManageError(''); setManageNotice('');
     try {
-      await onSaveSettings(managingCampaign.id, normalizeSettings({ tools: editTools }));
+      await onSaveSettings(managingCampaign.id, draftSettings());
       setManageNotice('Ferramentas da mesa atualizadas. Quem estiver na mesa vê a mudança na hora.');
     } catch (err) {
       setManageError(err instanceof Error ? err.message : 'Erro ao salvar as ferramentas.');
@@ -336,7 +344,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const handleCreateSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!campaignName.trim()) return;
-    await onCreateCampaign(campaignName.trim(), newTheme);
+    const [mc, mr] = newMap.split('x').map(Number);
+    await onCreateCampaign(campaignName.trim(), newTheme, mc === 21 ? undefined : { cols: mc, rows: mr });
+    setNewMap('21x12');
     setCampaignName('');
     setNewTheme(DEFAULT_THEME);
     setActiveActionModal('none');
@@ -558,9 +568,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         className="tp-code"
                       >
                         <code>{campaign.code}</code>
-                        <span>{copiedCode === campaign.code ? '✓ copiado' : 'copiar'}</span>
+                        <span>{copiedCode === campaign.code ? <><Icon node={Check} /> copiado</> : 'copiar'}</span>
                       </button>
-                      <span className="open">Abrir <span className="arr">→</span></span>
+                      <span className="open">Abrir <Icon node={ArrowRight} className="arr" /></span>
                     </div>
                   </article>
                 );
@@ -599,6 +609,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <span>Tema visual</span>
                   <ThemePicker value={newTheme} onChange={setNewTheme} disabled={actionBusy} />
                 </div>
+                <label className="tp-field">
+                  <span>Tamanho do mapa</span>
+                  <select value={newMap} onChange={(e) => setNewMap(e.target.value)} disabled={actionBusy} className="tp-input">
+                    {MAP_PRESETS.map((m) => (
+                      <option key={m.key} value={`${m.cols}x${m.rows}`}>{m.label} ({m.cols} × {m.rows}) - {m.hint}</option>
+                    ))}
+                  </select>
+                </label>
                 <div className="tp-modal-actions">
                   <button type="button" className="tp-btn ghost" onClick={() => setActiveActionModal('none')} disabled={actionBusy}>Cancelar</button>
                   <button type="submit" className="tp-btn primary" disabled={actionBusy || campaignName.trim().length < 2}>
@@ -702,7 +720,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
               <div className="tp-entry-foot">
                 <button type="button" className="tp-btn ghost" onClick={closeEntry}>Cancelar</button>
-                <button type="button" className="tp-btn primary" autoFocus onClick={confirmEntry}>Entrar agora <span className="arr">→</span></button>
+                <button type="button" className="tp-btn primary" autoFocus onClick={confirmEntry}>Entrar agora <Icon node={ArrowRight} className="arr" /></button>
               </div>
             </div>
           </div>
@@ -790,6 +808,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               )}
 
               {managingCampaign.role === 'GM' && (
+                <>
+                <label className="tp-field">
+                  <span>Tamanho dos novos cenários</span>
+                  <select value={editMap} onChange={(e) => setEditMap(e.target.value)} className="tp-input">
+                    {MAP_PRESETS.map((m) => (
+                      <option key={m.key} value={`${m.cols}x${m.rows}`}>{m.label} ({m.cols} × {m.rows})</option>
+                    ))}
+                    {!MAP_PRESETS.some((m) => `${m.cols}x${m.rows}` === editMap) && <option value={editMap}>Personalizado ({editMap.replace('x', ' × ')})</option>}
+                  </select>
+                  <p className="tp-hint">Cada cenário pode ter outro tamanho depois, pelo botão “Tamanho” na board.</p>
+                </label>
                 <div className="tp-field">
                   <span>Ferramentas da mesa</span>
                   <p className="tp-hint">Escolha o que fica disponível na board desta campanha.</p>
@@ -808,11 +837,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </div>
                   <div className="tp-inline" style={{ marginTop: '.7rem' }}>
                     <button type="button" className="tp-btn primary sm" onClick={handleToolsSubmit}
-                      disabled={manageBusy || JSON.stringify(normalizeSettings({ tools: editTools })) === JSON.stringify(normalizeSettings(managingCampaign.settings))}>
+                      disabled={manageBusy || JSON.stringify(draftSettings()) === JSON.stringify(normalizeSettings(managingCampaign.settings))}>
                       Salvar ferramentas
                     </button>
                   </div>
                 </div>
+                </>
               )}
 
               <div className="tp-invite-box">
@@ -822,7 +852,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </div>
                 <div className="tp-inline">
                   <button type="button" className="tp-btn ghost sm" onClick={(e) => copyInviteCode(e, managingCampaign.code)}>
-                    {copiedCode === managingCampaign.code ? 'Copiado ✓' : 'Copiar'}
+                    {copiedCode === managingCampaign.code ? <>Copiado <Icon node={Check} /></> : 'Copiar'}
                   </button>
                   {managingCampaign.role === 'GM' && (
                     <button

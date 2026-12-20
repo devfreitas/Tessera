@@ -40,12 +40,19 @@ export interface Area {
   exp?: number;
 }
 
+/** passagem para outro cenário (só o Mestre a vê): quando um peão para na casa, o Mestre confirma a viagem */
+export interface Portal { id: string; name: string; col: number; row: number; to: string; tc: number; tr: number }
+
 export interface Scene {
   id: string;
   name: string;
   fog: number[];
+  /** tamanho do mapa em casas; ausente = 21×12 */
+  cols?: number;
+  rows?: number;
   tokens: Token[];
   areas?: Area[];
+  portals?: Portal[];
   notes?: string;
   handout?: string;
 }
@@ -57,6 +64,7 @@ export interface SceneInfo {
   notes?: string;
   handout?: string;
   tokens?: Pick<Token, 'id' | 'gid' | 'name' | 'color'>[];
+  portals?: Portal[];
 }
 
 interface InitEntry { id: string; v: number }
@@ -113,6 +121,10 @@ export type ClientMsg =
   | { type: 'importTokens'; fromSceneId: string; mode: 'duplicate' | 'replace' | 'move'; ids?: string[] }
   | { type: 'addArea'; shape: AreaShape; x: number; y: number; color: string; ttl?: boolean; ttlSec?: number; who: string; len?: number; a?: number; w?: number; h?: number }
   | { type: 'clearAreas' }
+  | { type: 'setGrid'; cols: number; rows: number }
+  | { type: 'addPortal'; name: string; col: number; row: number; to: string; tc: number; tr: number }
+  | { type: 'delPortal'; id: string }
+  | { type: 'usePortal'; portalId: string; tokenId: string; group?: boolean }
   | { type: 'ruler'; a: { col: number; row: number } | null; c?: { col: number; row: number } }
   | { type: 'removeArea'; id: string }
   | { type: 'setNotes'; id: string; notes: string }
@@ -130,7 +142,7 @@ export type ClientMsg =
 // ---------- servidor → cliente ----------
 export interface StateMsg {
   type: 'state'; master: boolean; sessionActive: boolean;
-  scenes: SceneInfo[]; current: string; image: string | null; fog: number[]; areas: Area[];
+  scenes: SceneInfo[]; current: string; image: string | null; fog: number[]; areas: Area[]; cols: number; rows: number;
   tokens: Token[]; init: Initiative; me: string; rolls: RollEntry[];
 }
 export type ServerMsg =
@@ -138,7 +150,7 @@ export type ServerMsg =
   | { type: 'session'; active: boolean }
   | { type: 'tokens'; tokens: Token[]; init: Initiative }
   | { type: 'scenes'; scenes: SceneInfo[]; current: string }
-  | { type: 'scene'; scenes: SceneInfo[]; current: string; image: string | null; fog: number[]; areas: Area[]; tokens: Token[]; init: Initiative }
+  | { type: 'scene'; scenes: SceneInfo[]; current: string; image: string | null; fog: number[]; areas: Area[]; cols: number; rows: number; tokens: Token[]; init: Initiative }
   | { type: 'image'; id: string; image: string | null }
   | { type: 'fog'; fog: number[] }
   | { type: 'handout'; id: string; handout: string }
@@ -158,5 +170,6 @@ export type ServerMsg =
   | { type: 'macros'; macros: Macro[] }
   | { type: 'sheet'; id: string; sheet: Sheet | null; name: string }
   | { type: 'theme'; theme: string }        // tema visual da campanha (no connect e quando o Mestre troca)
+  | { type: 'portalPrompt'; portalId: string; tokenId: string }   // só ao Mestre: um peão parou numa passagem
   | { type: 'error'; msg: string }
   | { type: 'toast'; msg: string };

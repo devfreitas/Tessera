@@ -3,22 +3,25 @@
   <span class="grp scn">
     <select id="sceneSel" title="Cenário atual"></select>
     <span class="mo tools">
-      <span class="tg" role="group" aria-label="Cenários">
+      <span class="tg" role="group" aria-label="Ações do cenário">
         <button id="sAdd" title="Criar um novo cenário"><span data-lucide="plus"></span><em>Novo</em></button>
         <button id="sRen" title="Renomear o cenário atual"><span data-lucide="pencil"></span><em>Renomear</em></button>
+        <button id="sSize" title="Tamanho do mapa deste cenário"><span data-lucide="grid-3x3"></span><em>Tamanho</em></button>
+        <button id="sPortals" title="Portais: marque casas que levam a outro cenário (a porta de uma casa, uma escada…)"><span data-lucide="door-open"></span><em>Portais</em></button>
         <button id="sDel" class="del" title="Excluir o cenário atual"><span data-lucide="trash-2"></span><em>Excluir</em></button>
       </span>
       <span class="tg" role="group" aria-label="Imagem de fundo">
         <button id="img" title="Escolher a imagem de fundo do cenário"><span data-lucide="image"></span><em>Imagem</em></button>
-        <button id="noimg" title="Remover a imagem de fundo do cenário"><span data-lucide="image-off"></span><em>Sem imagem</em></button>
+        <button id="noimg" title="Remover a imagem de fundo do cenário"><span data-lucide="image-off"></span><em>Remover</em></button>
       </span>
       <span class="tg" role="group" aria-label="Personagens">
-        <button id="sImport" title="Trazer personagens de outro cenário para este"><span data-lucide="users"></span><em>Trazer</em></button>
+        <button id="sImport" title="Trazer personagens de outro cenário para este"><span data-lucide="users"></span><em>Importar</em></button>
       </span>
     </span>
   </span>
   <span class="sep"></span>
   <span class="rt">
+    <button id="presenceBtn" type="button" class="presence" aria-haspopup="true" aria-expanded="false"><span data-lucide="users-round"></span><b id="presenceCount">1</b><i class="pr-live"></i></button>
     <button id="roomBadge" type="button" title="Código da sala — clique para copiar"></button>
     <button id="sessionBtn" class="pri"><span data-lucide="play"></span> Iniciar Sessão</button>
     <button id="masterBtn" style="display:none"><span data-lucide="key-round"></span> Mestre</button>
@@ -27,6 +30,7 @@
   <input id="tokFile" type="file" accept="image/*" hidden>
   <input id="tokFile2" type="file" accept="image/*" hidden>
 </div>
+<div id="presencePop" role="dialog" aria-label="Quem está na mesa"><div id="presenceHead" class="pr-head"></div><ul id="presenceList"></ul></div>
 <div id="addPop">
   <div class="row">
     <input id="name" type="text" placeholder="Nome do personagem" maxlength="24">
@@ -74,6 +78,7 @@
   <button id="undo" title="Desfazer (Ctrl+Z)"><span data-lucide="undo-2"></span></button>
   <span class="dsep"></span>
   <button id="zOut" title="Menos zoom"><span data-lucide="zoom-out"></span></button>
+  <button id="liteBtn" title="Modo desempenho: menos efeitos para ganhar fluidez (liga sozinho em mapas grandes)"><span data-lucide="zap"></span></button>
   <button id="zReset" title="Zoom 100%"><span data-lucide="maximize-2"></span></button>
   <button id="zIn" title="Mais zoom"><span data-lucide="zoom-in"></span></button>
   <span class="dsep"></span>
@@ -131,7 +136,6 @@
     <span>Aguardando o Mestre iniciar a sessão para liberar o tabuleiro.</span>
   </div>
   <div id="frame">
-    <div></div>
     <div id="colsHdr"></div>
     <div id="board">
       <div id="grid"></div>
@@ -196,14 +200,7 @@
   <div id="logList"></div>
 </div>
 <div id="toast"></div>
-<canvas id="dgl"></canvas>
 <div id="dstage"></div>
-<svg width="0" height="0" style="position:absolute"><defs>
-  <radialGradient id="dg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#8a6f4a"/><stop offset="1" stop-color="#2a2118"/></radialGradient>
-  <radialGradient id="dgn" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#a58bb8"/><stop offset="1" stop-color="#2c2036"/></radialGradient>
-  <radialGradient id="dgc" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#b8860b"/></radialGradient>
-  <radialGradient id="dgf" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ff7a70"/><stop offset="1" stop-color="#7a1010"/></radialGradient>
-</defs></svg>
 <div id="dice">
   <div class="dh"><b style="display:inline-flex;align-items:center;gap:6px"><span data-lucide="dices"></span> Dados</b><button id="diceX" title="Fechar (Esc)" aria-label="Fechar"><span data-lucide="x"></span></button></div>
   <div class="dq" id="dq"></div>
@@ -212,7 +209,7 @@
   <div class="dgo"><button id="dclear" title="Esvaziar a seleção">Limpar</button><button id="droll"><span data-lucide="dices"></span> Rolar <span id="dgoTxt"></span></button></div>
   <div class="dadvrow"><button id="dadv" title="Rola 2d20 e fica com o maior">▲ Vantagem</button><button id="ddis" title="Rola 2d20 e fica com o menor">▼ Desvantagem</button></div>
   <details id="dcustom"><summary>Fórmula livre</summary><div class="dr"><input id="dexpr" type="text" placeholder="ex.: 4d6kh3+2"><button id="dgo2">Rolar</button></div></details>
-  <div class="dtog"><label><input type="checkbox" id="danim" checked><span>Animação</span></label><label><input type="checkbox" id="dsnd" checked><span>Som</span></label><label class="mo"><input type="checkbox" id="dsec"><span>🔒 Secreta</span></label></div>
+  <div class="dtog"><label><input type="checkbox" id="danim" checked><span>Animação</span></label><label><input type="checkbox" id="dsnd" checked><span>Som</span></label><label class="mo"><input type="checkbox" id="dsec"><span><i data-lucide="lock"></i> Secreta</span></label></div>
   <div class="dlh dlh-mac"><span>Macros</span><button id="macNew" type="button" title="Nova macro" aria-label="Nova macro"><span data-lucide="plus"></span></button></div>
   <div id="macList"></div>
   <div class="dlh">Histórico</div>

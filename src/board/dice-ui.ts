@@ -1,3 +1,6 @@
+import { reducedMotion } from '../motion';
+import { ArrowRight, Eye, Lock } from 'lucide';
+import { iconSvg } from '../iconSvg';
 import type { RollEntry } from '../shared/types';
 import { $, esc, ls, toast } from './dom';
 import { dieIcon } from './diceIcons';
@@ -14,14 +17,14 @@ const fmtCountdown = (at: number): string => {
 function revealControls(r: RollEntry): string {
   if (!S.master || !r.secret) return '';
   if (r.revealAt) return `<div class="rv"><span class="rv-cd" data-at="${r.revealAt}">${fmtCountdown(r.revealAt)}</span><button class="rv-btn" data-rv="cancel">Cancelar</button></div>`;
-  return `<div class="rv"><button class="rv-btn" data-rv="open" title="Mostrar o resultado aos jogadores">👁 Revelar</button>`
+  return `<div class="rv"><button class="rv-btn" data-rv="open" title="Mostrar o resultado aos jogadores">${iconSvg(Eye)} Revelar</button>`
     + `<span class="rv-menu"><button data-rv-delay="0">Agora</button><button data-rv-delay="5">5 s</button><button data-rv-delay="15">15 s</button><button data-rv-delay="30">30 s</button><button data-rv-delay="60">1 min</button></span></div>`;
 }
 
 function rollEl(r: RollEntry): HTMLDivElement {
   const d = document.createElement('div'); d.className = 'rl' + (r.secret ? ' secret' : ''); d.dataset.id = r.id;
   const tag = r.revealed ? ' <span class="rv-tag">revelada</span>' : '';
-  d.innerHTML = `<b class="tot">${r.total}</b><div class="rb"><b>${r.secret ? '🔒 ' : ''}${esc(r.who)}</b>${tag} · ${r.label ? `<i class="rlbl">${esc(r.label)}</i> · ` : ''}${esc(r.expr)}<small>${esc(r.detail)}</small>${revealControls(r)}</div>`;
+  d.innerHTML = `<b class="tot">${r.total}</b><div class="rb"><b>${r.secret ? iconSvg(Lock) + ' ' : ''}${esc(r.who)}</b>${tag} · ${r.label ? `<i class="rlbl">${esc(r.label)}</i> · ` : ''}${esc(r.expr)}<small>${esc(r.detail)}</small>${revealControls(r)}</div>`;
   return d;
 }
 
@@ -30,7 +33,7 @@ export function logRoll(r: RollEntry, announce: boolean): void {
   const log = $('dlog');
   log.prepend(rollEl(r));
   while (log.children.length > 40) log.lastElementChild?.remove();
-  if (announce) toast(`<b>${esc(r.who)}</b> ${r.label ? esc(r.label) + ' · ' : ''}${esc(r.expr)} → <span class="tot">${r.total}</span><br><small>${esc(r.detail)}</small>`);
+  if (announce) toast(`<b>${esc(r.who)}</b> ${r.label ? esc(r.label) + ' · ' : ''}${esc(r.expr)} ${iconSvg(ArrowRight)} <span class="tot">${r.total}</span><br><small>${esc(r.detail)}</small>`);
 }
 
 /** atualiza no histórico uma rolagem já listada (revelação agendada, cancelada ou concluída) */
@@ -44,7 +47,10 @@ export function initDiceUi(): void {
   $('diceX').onclick = () => closePanel('dice');
 
   // animação e som: preferências guardadas no navegador
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) $<HTMLInputElement>('danim').checked = false;
+  if (reducedMotion()) {
+    const a = $<HTMLInputElement>('danim'); a.checked = false;
+    a.title = 'Os efeitos de animação do seu sistema estão desligados, então a rolagem 3D fica só com os números.';
+  }
   (['danim', 'dsnd'] as const).forEach(id => {
     const v = ls.get(id), el = $<HTMLInputElement>(id);
     if (v !== null) el.checked = v === '1';

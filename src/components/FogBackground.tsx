@@ -1,3 +1,4 @@
+import { reducedMotion } from '../motion';
 import React, { useEffect, useRef } from 'react';
 import { DUNGEON_TILE } from './dungeonMap';
 import './portal.css';
@@ -17,7 +18,7 @@ export const FogBackground: React.FC = () => {
     const el = ref.current;
     const cv = canvasRef.current;
     if (!el || !cv) return;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = reducedMotion();
     const ctx = cv.getContext('2d');
     let w = 0, h = 0, dpr = 1;
     let dust: Dust[] = [];

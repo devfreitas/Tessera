@@ -10,7 +10,7 @@ const file = (over: Record<string, unknown> = {}) => ({
   format: FILE_FORMAT, version: FILE_VERSION, name: 'Minha Campanha', theme: 'cyberpunk', current: 's2',
   scenes: [
     { id: 's1', name: 'Taverna', fog: [1, 2, 2, -4, 99999, 'x'], notes: 'n', tokens: [
-      { id: 't1', gid: 'g1', name: 'Aria', color: '#ff0000', col: 3, row: 4, size: 1, owner: 'dono', ownerName: 'Fulano', hp: 10, maxHp: 12, conds: ['🔥', 'x'], hidden: true },
+      { id: 't1', gid: 'g1', name: 'Aria', color: '#ff0000', col: 3, row: 4, size: 1, owner: 'dono', ownerName: 'Fulano', hp: 10, maxHp: 12, conds: ['fire', 'x'], hidden: true },
     ] },
     { id: 's2', name: 'Masmorra', fog: [], tokens: [{ id: 't9', gid: 'g1', name: 'Aria', color: 'bad', col: 500, row: -5, size: 9 }] },
   ],
@@ -38,7 +38,7 @@ describe('sanitizeImport', () => {
     const t = c.scenes[0].tokens[0];
     expect(t.id).not.toBe('t1'); expect(c.scenes[0].id).not.toBe('s1');
     expect(t.owner).toBeNull(); expect(t.ownerName).toBeNull();
-    expect(t.hidden).toBe(true); expect(t.conds).toEqual(['🔥']);
+    expect(t.hidden).toBe(true); expect(t.conds).toEqual(['fire']);
     expect(t.hp).toBe(10); expect(t.maxHp).toBe(12);
   });
 

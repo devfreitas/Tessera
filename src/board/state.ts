@@ -2,8 +2,14 @@ import { COLS as C, ROWS as R_, DICE_SIDES } from '../shared/constants';
 import type { ClientMsg, Initiative, SceneInfo, Token } from '../shared/types';
 import { ls } from './dom';
 
-export const COLS = C, ROWS = R_;
-export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTU';
+/** tamanho do mapa do cenário atual (variável por cenário; os importadores enxergam o valor atualizado) */
+export let COLS = C, ROWS = R_;
+export function setGridSize(c: number, r: number): boolean {
+  if (c === COLS && r === ROWS) return false;
+  COLS = c; ROWS = r; return true;
+}
+/** A, B, … Z, AA, AB, … para mapas com mais de 26 colunas */
+export const letter = (i: number): string => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + (i % 26));
 export const DICE = DICE_SIDES;
 
 /** código da partida (?sala=CODIGO) */
@@ -20,7 +26,7 @@ export interface BoardState {
 /** estado que vem do servidor */
 export const S: BoardState = { master: false, me: null, scenes: [], current: null, tokens: [], init: { list: [], turnId: null, round: 1 } };
 
-export type Mode = 'move' | 'ruler' | 'areas' | 'fog';
+export type Mode = 'move' | 'ruler' | 'areas' | 'fog' | 'portals';
 export interface LogEntry { time: string; type: string; actor: string; detail: string }
 
 /** estado só do navegador (ferramenta ativa, conexão, relatório da sessão…) */

@@ -1,3 +1,4 @@
+import { reducedMotion } from '../motion';
 import React, { useEffect, useRef, useState } from 'react';
 import { THEMES } from '../shared/themes';
 
@@ -51,7 +52,7 @@ export const DemoShow: React.FC<Props> = () => {
   const [caption, setCaption] = useState('Mesa de exemplo');
   const [gm, setGm] = useState<Cursor>({ x: 8, y: 3, show: false });
   const [pl, setPl] = useState<Cursor>({ x: 4.5, y: 6.5, show: false });
-  const [reduced] = useState(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [reduced] = useState(() => reducedMotion());
   const root = useRef<HTMLDivElement>(null);
   const ids = useRef(0);
 

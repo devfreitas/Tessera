@@ -1,10 +1,13 @@
+import { reducedMotion } from '../motion';
 import type { Token } from '../shared/types';
-import { $, esc, icons } from './dom';
-import { COLS, LETTERS, ROWS, RT, S, canControl } from './state';
+import { $, esc, icons, toast } from './dom';
+import { COLS, letter, ROWS, RT, S, canControl, setGridSize } from './state';
 import { COND_LABEL } from '../shared/constants';
 import { condAura, condChip, condColor, condIcon } from './condIcons';
 import { renderInit } from './initiative';
 import { loadNotes } from './notes';
+import { applyLite, isLite, toggleLite } from './lite';
+import { renderPortals } from './portals';
 import { syncPanelLayout } from './panels';
 import { refreshAreaLabels, setMode } from './tools';
 
@@ -13,9 +16,16 @@ const frame = () => $('frame');
 
 // ---------- cabeçalhos da grade e névoa ----------
 const fogCells: HTMLElement[] = [];
-const noMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const noMotion = () => reducedMotion();
 export function buildGrid(): void {
-  for (let i = 0; i < COLS; i++) $('colsHdr').insertAdjacentHTML('beforeend', `<div class="hdr">${LETTERS[i]}</div>`);
+  ['colsHdr', 'rowsHdr', 'fog'].forEach(id => { $(id).innerHTML = ''; }); fogCells.length = 0;
+  document.getElementById('frame')!.style.setProperty('--cols', String(COLS)); document.getElementById('frame')!.style.setProperty('--rows', String(ROWS));
+  for (const id of ['areas', 'ruler']) document.getElementById(id)?.setAttribute('viewBox', `0 0 ${COLS} ${ROWS}`);
+  CELL_PX = COLS * ROWS > 1000 ? 6 : 16;
+  applyLite();
+  if (!document.getElementById('fogCanvas')) { const f = document.createElement('canvas'); f.id = 'fogCanvas'; $('fog').appendChild(f); }
+  bodyCv.width = wispCv.width = COLS * CELL_PX; bodyCv.height = wispCv.height = ROWS * CELL_PX;
+  for (let i = 0; i < COLS; i++) $('colsHdr').insertAdjacentHTML('beforeend', `<div class="hdr">${letter(i)}</div>`);
   for (let i = 1; i <= ROWS; i++) $('rowsHdr').insertAdjacentHTML('beforeend', `<div class="hdr">${i}</div>`);
   for (let i = 0; i < COLS * ROWS; i++) { const d = document.createElement('div'); d.className = 'fc'; $('fog').appendChild(d); fogCells.push(d); }
   // névoa viva: duas camadas de nuvem à deriva, recortadas pelas células encobertas (só decoração, a cobertura é a das células)
@@ -25,29 +35,54 @@ export function buildGrid(): void {
   updateFogMask();
 }
 
+/** aplica um novo tamanho de mapa vindo do servidor; devolve true se a grade foi refeita */
+export function applyGridSize(cols?: number, rows?: number): boolean {
+  if (!setGridSize(cols || 21, rows || 12)) return false;
+  buildGrid(); fit(); initialZoom(); drawMini(); return true;
+}
 // máscaras da névoa: o corpo (borda suave, vaza um pouco para as casas vizinhas) e os fiapos (halo mais largo e tênue)
-const CELL_PX = 16;
+let CELL_PX = 16;
 const mkCv = () => { const c = document.createElement('canvas'); c.width = COLS * CELL_PX; c.height = ROWS * CELL_PX; return c; };
+const CELL_MIN = 34, ZMAX = 8;
 const bodyCv = mkCv(), wispCv = mkCv();
+const tmpCv = document.createElement('canvas');
 let maskRaf = 0;
+/** os retângulos das casas encobertas são desenhados uma vez e só então borrados (borrar por retângulo era o que travava mapas grandes) */
 function paintMask(cv: HTMLCanvasElement, blur: number, grow: number, passes: number): string {
-  const ctx = cv.getContext('2d'); if (!ctx) return '';
-  ctx.clearRect(0, 0, cv.width, cv.height); ctx.fillStyle = '#000'; ctx.filter = `blur(${blur}px)`;
-  const EDGE = 40;                       // casas na borda do mapa estendem a névoa para fora, para ela não esmaecer no limite
-  for (let p = 0; p < passes; p++) fogCells.forEach((d, i) => {
+  const ctx = cv.getContext('2d'), tctx = tmpCv.getContext('2d'); if (!ctx || !tctx) return '';
+  const k = CELL_PX / 16;
+  tmpCv.width = cv.width; tmpCv.height = cv.height;
+  tctx.fillStyle = '#000';
+  const EDGE = 40 * k, gr = grow * k;     // casas na borda do mapa estendem a névoa para fora, para ela não esmaecer no limite
+  fogCells.forEach((d, i) => {
     if (!d.classList.contains('on')) return;
     const c = i % COLS, r = Math.floor(i / COLS);
-    const x0 = c * CELL_PX - grow - (c === 0 ? EDGE : 0), y0 = r * CELL_PX - grow - (r === 0 ? EDGE : 0);
-    const x1 = (c + 1) * CELL_PX + grow + (c === COLS - 1 ? EDGE : 0), y1 = (r + 1) * CELL_PX + grow + (r === ROWS - 1 ? EDGE : 0);
-    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    const x0 = c * CELL_PX - gr - (c === 0 ? EDGE : 0), y0 = r * CELL_PX - gr - (r === 0 ? EDGE : 0);
+    const x1 = (c + 1) * CELL_PX + gr + (c === COLS - 1 ? EDGE : 0), y1 = (r + 1) * CELL_PX + gr + (r === ROWS - 1 ? EDGE : 0);
+    tctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   });
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.filter = `blur(${blur * k}px)`;
+  for (let p = 0; p < passes; p++) ctx.drawImage(tmpCv, 0, 0);
   ctx.filter = 'none';
   return `url(${cv.toDataURL('image/png')})`;
+}
+/** modo desempenho: a névoa é um único canvas borrado, sem camadas animadas nem máscaras */
+function paintFogCanvas(): void {
+  const el = document.getElementById('fogCanvas') as HTMLCanvasElement | null; if (!el) return;
+  const g = el.getContext('2d'); if (!g) return;
+  paintMask(bodyCv, 4.5, 1, 3);                          // reaproveita o corpo borrado como forma
+  el.width = bodyCv.width; el.height = bodyCv.height;
+  g.clearRect(0, 0, el.width, el.height); g.drawImage(bodyCv, 0, 0);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = getComputedStyle($('fog')).getPropertyValue('--fog').trim() || '#0b0a0c';
+  g.fillRect(0, 0, el.width, el.height); g.globalCompositeOperation = 'source-over';
 }
 function updateFogMask(): void {
   if (maskRaf) return;
   maskRaf = requestAnimationFrame(() => {
     maskRaf = 0;
+    if (isLite()) { paintFogCanvas(); return; }
     const cloud = document.getElementById('fogCloud'), wisp = document.getElementById('fogWisp');
     if (!cloud || !wisp) return;
     const body = paintMask(bodyCv, 4.5, 1, 3), halo = paintMask(wispCv, 13, 8, 2);
@@ -77,23 +112,69 @@ export const paintFogCell = (i: number, on: boolean) => {
 
 // ---------- tamanho e zoom ----------
 export const Z = { z: 1, x: 0, y: 0 };
-export const applyZ = () => { frame().style.transform = `translate(${Z.x}px,${Z.y}px) scale(${Z.z})`; };
+function syncColumnHeaderDensity(): void {
+  const header = $('colsHdr');
+  const cellWidth = header.getBoundingClientRect().width / COLS;
+  header.classList.toggle('sparse', cellWidth > 0 && cellWidth < 24);
+}
+export const applyZ = () => {
+  frame().style.transform = `translate(${Z.x}px,${Z.y}px) scale(${Z.z})`;
+  syncColumnHeaderDensity();
+};
 
 function fit(): void {
   const m = $('main'), cs = getComputedStyle(m);
   const w = m.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const h = m.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   frame().style.width = Math.max(240, Math.min(w, (h - 22) * COLS / ROWS + 28)) + 'px';
+  syncColumnHeaderDensity();
   // as gavetas laterais começam logo abaixo das barras do topo, qualquer que seja a altura delas
   document.documentElement.style.setProperty('--main-top', Math.round(m.getBoundingClientRect().top) + 'px');
 }
 function zoomAt(f: number, cx: number, cy: number): void {
-  const r = frame().getBoundingClientRect(), nz = Math.max(1, Math.min(5, Z.z * f));
+  const r = frame().getBoundingClientRect(), nz = Math.max(1, Math.min(ZMAX, Z.z * f));
   if (nz === Z.z) return;
   const lx = (cx - r.left) / Z.z, ly = (cy - r.top) / Z.z, bl = r.left - Z.x, bt = r.top - Z.y;
   Z.x = cx - lx * nz - bl; Z.y = cy - ly * nz - bt; Z.z = nz;
   if (nz === 1) { Z.x = 0; Z.y = 0; }
-  applyZ();
+  applyZ(); drawMini();
+}
+/** em mapas grandes começa com zoom para as casas ficarem legíveis, no canto superior esquerdo */
+function initialZoom(): void {
+  const fw = frame().clientWidth - 28, cell = fw / COLS;
+  Z.z = cell < CELL_MIN ? Math.min(ZMAX, CELL_MIN / cell) : 1; Z.x = 0; Z.y = 0; applyZ();
+  if (Z.z > 1) { const fr = frame().getBoundingClientRect(), mr = $('main').getBoundingClientRect(); Z.x = mr.left + 8 - fr.left; Z.y = mr.top + 8 - fr.top; applyZ(); }
+  drawMini();
+}
+// ---------- minimapa ----------
+let miniRaf = 0;
+export function drawMini(): void {
+  if (miniRaf) return;
+  miniRaf = requestAnimationFrame(() => { miniRaf = 0; drawMiniNow(); });
+}
+function drawMiniNow(): void {
+  let mm = document.getElementById('minimap');
+  const big = COLS * ROWS > 21 * 12 * 1.5;
+  if (!mm) { if (!big) return; mm = document.createElement('div'); mm.id = 'minimap'; mm.innerHTML = '<canvas></canvas>'; $('main').appendChild(mm);
+    mm.onpointerdown = e => { const r = mm!.querySelector('canvas')!.getBoundingClientRect(); jumpTo((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }; }
+  mm.classList.toggle('on', big); if (!big) return;
+  const cv = mm.querySelector('canvas')!, W = 150, k = W / COLS; cv.width = W; cv.height = Math.round(ROWS * k);
+  const g = cv.getContext('2d'); if (!g) return;
+  g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 0, cv.width, cv.height);
+  g.fillStyle = 'rgba(20,20,30,.85)'; RT.fogSet.forEach(i => g.fillRect((i % COLS) * k, Math.floor(i / COLS) * k, k + .5, k + .5));
+  S.tokens.forEach(t => { if (t.col == null) return; g.fillStyle = t.owner ? '#5fd38a' : '#e0a050'; g.fillRect(t.col * k, t.row * k, Math.max(2, k), Math.max(2, k)); });
+  const fr = frame().getBoundingClientRect(), mr = $('main').getBoundingClientRect();
+  const bw = fr.width - 28 * Z.z, bh = (fr.height - 22 * Z.z);
+  const vx = (mr.left - fr.left) / bw, vy = (mr.top - fr.top) / bh, vw = mr.width / bw, vh = mr.height / bh;
+  g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+  const x = Math.max(0, vx) * cv.width, y = Math.max(0, vy) * cv.height;
+  g.strokeRect(x, y, Math.min(1, vw) * cv.width, Math.min(1, vh) * cv.height);
+}
+function jumpTo(fx: number, fy: number): void {
+  const fr = frame().getBoundingClientRect(), mr = $('main').getBoundingClientRect();
+  const bw = fr.width - 28 * Z.z, bh = fr.height - 22 * Z.z;
+  const tx = fr.left + fx * bw, ty = fr.top + fy * bh;
+  Z.x += mr.left + mr.width / 2 - tx; Z.y += mr.top + mr.height / 2 - ty; applyZ(); drawMini();
 }
 export function initView(): void {
   new ResizeObserver(fit).observe($('main')); fit();
@@ -101,7 +182,9 @@ export function initView(): void {
   const center = (): [number, number] => { const r = $('main').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   $('zIn').onclick = () => zoomAt(1.3, ...center());
   $('zOut').onclick = () => zoomAt(1 / 1.3, ...center());
-  $('zReset').onclick = () => { Z.z = 1; Z.x = 0; Z.y = 0; applyZ(); };
+  $('liteBtn').onclick = () => { const on = toggleLite(); applyLite(); updateFogMask(); toast(on ? 'Modo desempenho ligado: menos efeitos, mais fluidez.' : 'Modo desempenho desligado: todos os efeitos.'); };
+  applyLite();
+  $('zReset').onclick = () => { Z.z = 1; Z.x = 0; Z.y = 0; applyZ(); initialZoom(); };
 }
 
 // ---------- papel, sessão, imagem, névoa ----------
@@ -128,7 +211,7 @@ export function setImage(src: string | null): void {
 }
 /** `animate`: só nas mudanças feitas durante o jogo (não ao carregar a mesa ou trocar de cenário) */
 export function setFog(arr: number[], animate = false): void {
-  RT.fogSet = new Set(arr);
+  RT.fogSet = new Set(arr); setTimeout(drawMini, 0);
   const revealed: number[] = [];
   fogCells.forEach((d, i) => {
     const now = RT.fogSet.has(i);
@@ -161,6 +244,7 @@ export function renderAll(): void { renderScenes(); renderTokens(); renderRoster
 
 export function renderScenes(): void {
   if (S.master) loadNotes();
+  renderPortals();
   $('sceneSel').innerHTML = S.scenes.map(s => `<option value="${esc(s.id)}" ${s.id === S.current ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
 }
 
@@ -209,7 +293,7 @@ function showTokenCard(t: Token, anchorEl: HTMLElement): void {
   const hasHp = has(t.hp), hasPe = has(t.pe);
   const hpPct = hasHp ? Math.max(0, Math.min(100, (t.hp as number) / (t.maxHp || 1) * 100)) : 0;
   const pePct = hasPe ? Math.max(0, Math.min(100, (t.pe as number) / (t.maxPe || 1) * 100)) : 0;
-  const coord = `${LETTERS[t.col]}${t.row + 1}`;
+  const coord = `${letter(t.col)}${t.row + 1}`;
   const condsHtml = t.conds && t.conds.length
     ? `<div class="ttc-conds">${t.conds.map(c => `<span class="ttc-cond" style="--cc:${condColor(c)}">${condIcon(c)} ${esc(COND_LABEL[c as keyof typeof COND_LABEL] || '')}${t.condT?.[c] ? ` <em>${t.condT[c]} ${t.condT[c] === 1 ? 'rodada' : 'rodadas'}</em>` : ''}</span>`).join('')}</div>`
     : '';
@@ -255,7 +339,7 @@ const has = (v: number | undefined | null): v is number => v !== undefined && v 
 
 export function renderTokens(): void {
   const onBoard = S.tokens.filter(t => !t.staged);
-  renderTray();
+  renderTray(); drawMini();
   const ids = new Set(onBoard.map(t => t.id));
   for (const [id, el] of tokEls) if (!ids.has(id)) { el.remove(); tokEls.delete(id); }
   const seen: Record<string, number> = {};
@@ -295,7 +379,7 @@ export function renderTokens(): void {
     el.dataset.fx = fxSig;
     if (keepFx) el.prepend(keepFx); else if (cl.length) el.insertAdjacentHTML('afterbegin', condAura(cl));
     el.classList.toggle('has-cond', cl.length > 0);
-    el.title = `${t.name} — ${LETTERS[t.col]}${t.row + 1}` + (hasHp ? ` — HP ${t.hp}/${t.maxHp}` : '') + (hasPe ? ` — PE ${t.pe}/${t.maxPe}` : '') + (t.ownerName ? ` — de ${t.ownerName}` : '');
+    el.title = `${t.name} — ${letter(t.col)}${t.row + 1}` + (hasHp ? ` — HP ${t.hp}/${t.maxHp}` : '') + (hasPe ? ` — PE ${t.pe}/${t.maxPe}` : '') + (t.ownerName ? ` — de ${t.ownerName}` : '');
     el.classList.toggle('turn', !!S.init.started && S.init.turnId === t.id);
     el.classList.toggle('b1', hasHp !== hasPe); el.classList.toggle('b2', hasHp && hasPe);
     const hpRatio = hasHp ? (t.hp as number) / (t.maxHp || 1) : 1;
