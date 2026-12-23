@@ -121,7 +121,6 @@ export type ClientMsg =
   | { type: 'importTokens'; fromSceneId: string; mode: 'duplicate' | 'replace' | 'move'; ids?: string[] }
   | { type: 'addArea'; shape: AreaShape; x: number; y: number; color: string; ttl?: boolean; ttlSec?: number; who: string; len?: number; a?: number; w?: number; h?: number }
   | { type: 'clearAreas' }
-  | { type: 'setGrid'; cols: number; rows: number }
   | { type: 'addPortal'; name: string; col: number; row: number; to: string; tc: number; tr: number }
   | { type: 'delPortal'; id: string }
   | { type: 'usePortal'; portalId: string; tokenId: string; group?: boolean }

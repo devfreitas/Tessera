@@ -1,3 +1,6 @@
+import './board.css';
+import './themes.css';
+import './chrome.css';
 import { icons } from './dom';
 import { initChat } from './chat';
 import { initPresence } from './presence';

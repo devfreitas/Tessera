@@ -1,4 +1,4 @@
-import { COND_OK, clampDim, dimsOf, migrateCond } from '../src/shared/constants';
+import { COND_OK, dimsOf, migrateCond } from '../src/shared/constants';
 import { toolOn } from '../src/shared/settings';
 import type { Area, ClientMsg, Portal, RollEntry, Scene, ServerMsg, Token } from '../src/shared/types';
 import { MAX_SCENE_IMG, MAX_SCENES, MAX_TOKEN_IMG, MAX_TOKENS } from './config';
@@ -11,7 +11,8 @@ import { IMG, store } from './store';
 import { handleChat, handleHandout } from './social';
 import { handleSheet } from './sheet';
 import { handleMacros } from './macros';
-import { recordSessionEnd } from './sessionLog';
+import { recordSessionEnd, sessionSeconds } from './sessionLog';
+import { sendSessionFeedback, sessionParticipants } from './sessionMail';
 
 const tokSize = (t: Token) => t.size || 1;
 
@@ -51,14 +52,19 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
   switch (m.type) {
     case 'sessionStart':
       if (!master) return;
-      if (!r.sessionActive) r.sessionStartedAt = Date.now();
+      if (!r.sessionActive) { r.sessionStartedAt = Date.now(); r.sessionUsers = new Set([...r.clients].map(c => c.userId)); }
       r.sessionActive = true;
       broadcast(r, { type: 'session', active: true });
       return;
 
     case 'sessionEnd':
       if (!master) return;
-      if (r.sessionActive) void recordSessionEnd(r);
+      if (r.sessionActive) {
+        const secs = sessionSeconds(r.sessionStartedAt);   // antes do registro, que zera o início
+        if (secs !== null) void sendSessionFeedback(r.name, sessionParticipants(r), secs);
+        void recordSessionEnd(r);
+      }
+      r.sessionUsers = undefined;
       r.sessionActive = false; r.tokens = []; r.undo = [];
       r.scenes.forEach(s => { s.fog = []; s.tokens = []; });
       save(r);
@@ -413,21 +419,6 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       for (const k of [...r.images.keys()]) if (k !== r.current) r.images.delete(k);
       sendScene(r); save(r);
       send(ws, { type: 'toast', msg: `${moved} personagem(ns) levado(s) para "${dst.name}".` });
-      return;
-    }
-    case 'setGrid': {                                  // o Mestre redimensiona o mapa do cenário atual
-      if (!master) return;
-      const sc = sceneOf(r), nc = clampDim(m.cols), nr = clampDim(m.rows);
-      if (nc === cols && nr === rows) return;
-      // a névoa e os peões acompanham o canto superior esquerdo; o que sair do mapa é recortado
-      sc.fog = sc.fog.filter(i => i % cols < nc && Math.floor(i / cols) < nr).map(i => Math.floor(i / cols) * nc + (i % cols));
-      sc.tokens.forEach(t => { const z = t.size || 1; t.col = clamp(t.col, 0, nc - z); t.row = clamp(t.row, 0, nr - z); });
-      (sc.areas || []).forEach(a => { a.x = Math.min(a.x, nc); a.y = Math.min(a.y, nr); });
-      if (sc.portals) { sc.portals = sc.portals.filter(p => p.col < nc && p.row < nr); if (!sc.portals.length) delete sc.portals; }
-      for (const o of r.scenes) if (o.portals) for (const p of o.portals) if (p.to === sc.id) { p.tc = Math.min(p.tc, nc - 1); p.tr = Math.min(p.tr, nr - 1); }
-      if (nc === 21 && nr === 12) { delete sc.cols; delete sc.rows; } else { sc.cols = nc; sc.rows = nr; }
-      r.undo = r.undo.filter(u => u.t !== 'fog' && u.t !== 'move');      // desfazer de antes do redimensionamento já não vale
-      sendScene(r); save(r);
       return;
     }
     case 'clearAreas': {

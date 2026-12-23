@@ -150,6 +150,7 @@ export function initHandouts(): void {
   };
   $('hoX').onclick = () => closePanel('hoPanel');
   $('hoNew').onclick = () => edit();
+  $('hoCampaignArchive').onclick = () => window.dispatchEvent(new CustomEvent('tessera:open-campaign-archive'));
   $('hoList').addEventListener('click', async e => {
     const row = (e.target as HTMLElement).closest<HTMLElement>('.hoi');
     const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;

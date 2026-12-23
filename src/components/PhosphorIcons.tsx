@@ -116,3 +116,48 @@ export const DownloadSimpleIcon: React.FC<IconProps> = ({ size = 20, className }
     <path d="M216 152v56a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8v-56" />
   </svg>
 );
+
+export const ArrowLeftIcon: React.FC<IconProps> = ({ size = 18, className }) => (
+  <svg {...baseProps(size, className)}>
+    <line x1="216" y1="128" x2="40" y2="128" />
+    <polyline points="112 56 40 128 112 200" />
+  </svg>
+);
+
+export const WarningCircleIcon: React.FC<IconProps> = ({ size = 18, className }) => (
+  <svg {...baseProps(size, className)}>
+    <circle cx="128" cy="128" r="96" />
+    <line x1="128" y1="80" x2="128" y2="136" />
+    <circle cx="128" cy="172" r="10" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const CompassIcon: React.FC<IconProps> = ({ size = 24, className }) => (
+  <svg {...baseProps(size, className)}>
+    <circle cx="128" cy="128" r="96" />
+    <polygon points="172 84 146 146 84 172 110 110 172 84" />
+  </svg>
+);
+
+export const CodeIcon: React.FC<IconProps> = ({ size = 20, className }) => (
+  <svg {...baseProps(size, className)}>
+    <polyline points="64 88 16 128 64 168" />
+    <polyline points="192 88 240 128 192 168" />
+    <line x1="160" y1="40" x2="96" y2="216" />
+  </svg>
+);
+
+export const XCircleIcon: React.FC<IconProps> = ({ size = 20, className }) => (
+  <svg {...baseProps(size, className)}>
+    <circle cx="128" cy="128" r="96" />
+    <line x1="160" y1="96" x2="96" y2="160" />
+    <line x1="96" y1="96" x2="160" y2="160" />
+  </svg>
+);
+
+export const CheckCircleIcon: React.FC<IconProps> = ({ size = 20, className }) => (
+  <svg {...baseProps(size, className)}>
+    <circle cx="128" cy="128" r="96" />
+    <polyline points="88 136 112 160 168 104" />
+  </svg>
+);

@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import type { Express, NextFunction, Request, Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { parseAvatar } from '../src/shared/avatar';
+import { NICKNAME_MAX, NICKNAME_MIN, displayName, parseNickname } from '../src/shared/profile';
 import { prisma } from './db';
 
 const COOKIE = 'rpg_session';
@@ -11,8 +13,9 @@ if (process.env.NODE_ENV === 'production' && (!SESSION_SECRET || SESSION_SECRET.
   throw new Error('SESSION_SECRET precisa ter pelo menos 32 caracteres em produção.');
 }
 
-export interface AuthUser { id: string; name: string; email: string; emailVerified: Date | null; passwordHash: string }
-interface PublicUser { id: string; name: string; email: string; emailVerified: boolean }
+export interface AuthUser { id: string; name: string; nickname: string | null; email: string; emailVerified: Date | null; passwordHash: string }
+/** `name` é o nome exibido (apelido, se houver); `fullName` é o do cadastro */
+interface PublicUser { id: string; name: string; fullName: string; nickname: string; avatar: string | null; email: string; emailVerified: boolean }
 
 declare module 'express-serve-static-core' {
   interface Request { user?: AuthUser; sessionId?: string }
@@ -70,7 +73,10 @@ async function createSession(userId: string, res: Response): Promise<void> {
 export async function getSessionFromCookieHeader(header: string | undefined): Promise<{ id: string; user: AuthUser } | null> {
   const token = parseCookies(header)[COOKIE];
   if (!token) return null;
-  const session = await prisma.session.findUnique({ where: { tokenHash: hash(token) }, include: { user: true } });
+  const session = await prisma.session.findUnique({
+    where: { tokenHash: hash(token) },
+    include: { user: { select: { id: true, name: true, nickname: true, email: true, emailVerified: true, passwordHash: true } } },
+  });
   if (!session) return null;
   if (session.expiresAt <= new Date()) {
     await prisma.session.delete({ where: { id: session.id } }).catch(() => undefined);
@@ -96,7 +102,13 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
   } catch (error) { next(error); }
 }
 
-const safeUser = (user: AuthUser): PublicUser => ({ id: user.id, name: user.name, email: user.email, emailVerified: !!user.emailVerified });
+const safeUser = async (user: AuthUser): Promise<PublicUser> => {
+  const stored = await prisma.user.findUnique({ where: { id: user.id }, select: { avatarData: true } });
+  return {
+    id: user.id, name: displayName(user), fullName: user.name, nickname: user.nickname ?? '',
+    avatar: stored?.avatarData ?? null, email: user.email, emailVerified: !!user.emailVerified,
+  };
+};
 
 // ---------- rotas ----------
 export function registerAuthRoutes(app: Express): void {
@@ -111,7 +123,7 @@ export function registerAuthRoutes(app: Express): void {
       if (await prisma.user.findUnique({ where: { email } })) { res.status(409).json({ message: 'Este e-mail já está cadastrado.' }); return; }
       const user = await prisma.user.create({ data: { name, email, passwordHash: await makePasswordHash(password) } }) as AuthUser;
       await createSession(user.id, res);
-      res.status(201).json({ user: safeUser(user) });
+      res.status(201).json({ user: await safeUser(user) });
     } catch (error) { next(error); }
   });
 
@@ -123,7 +135,7 @@ export function registerAuthRoutes(app: Express): void {
       const valid = user && password.length <= 128 ? await verifyPassword(password, user.passwordHash) : false;
       if (!user || !valid) { res.status(401).json({ message: 'E-mail ou senha incorretos.' }); return; }
       await createSession(user.id, res);
-      res.json({ user: safeUser(user) });
+      res.json({ user: await safeUser(user) });
     } catch (error) { next(error); }
   });
 
@@ -135,5 +147,27 @@ export function registerAuthRoutes(app: Express): void {
     } catch (error) { next(error); }
   });
 
-  app.get('/api/auth/me', authMiddleware, (req, res) => { res.json({ user: safeUser(req.user!) }); });
+  app.get('/api/auth/me', authMiddleware, async (req, res, next) => {
+    try { res.json({ user: await safeUser(req.user!) }); } catch (error) { next(error); }
+  });
+
+  /** perfil: apelido e foto. Só altera a própria conta; campo ausente fica como está. */
+  app.patch('/api/auth/profile', authMiddleware, async (req, res, next) => {
+    try {
+      const data: { nickname?: string | null; avatarData?: string | null } = {};
+      if (req.body?.nickname !== undefined) {
+        const nickname = parseNickname(req.body.nickname);
+        if (nickname === undefined) { res.status(400).json({ message: `O apelido deve ter entre ${NICKNAME_MIN} e ${NICKNAME_MAX} caracteres.` }); return; }
+        data.nickname = nickname;
+      }
+      if (req.body?.avatar !== undefined) {
+        const avatar = parseAvatar(req.body.avatar);
+        if (avatar === undefined) { res.status(400).json({ message: 'Use uma imagem JPEG, PNG ou WebP pequena.' }); return; }
+        data.avatarData = avatar;
+      }
+      if (!Object.keys(data).length) { res.status(400).json({ message: 'Nada para atualizar.' }); return; }
+      await prisma.user.update({ where: { id: req.user!.id }, data });
+      res.json({ user: await safeUser({ ...req.user!, nickname: data.nickname !== undefined ? data.nickname : req.user!.nickname }) });
+    } catch (error) { next(error); }
+  });
 }

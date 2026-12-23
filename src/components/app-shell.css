@@ -1,0 +1,111 @@
+/* Área logada (campanhas): fundo, barra superior, botões e campos.
+   Prefixo `tc-`. Não usa `.tessera-portal`, para não herdar as camadas antigas de estilo. */
+
+.tc-app, .tc-dialog {
+  --tc-bg: #131315;
+  --tc-panel: #1b1b1f;
+  --tc-panel-2: #222227;
+  --tc-line: rgba(236, 226, 212, .13);
+  --tc-line-strong: rgba(236, 226, 212, .3);
+  --tc-text: #f1ebe2;
+  --tc-muted: #aba498;
+  --tc-sand: #d9bb9c;
+  --tc-sand-hi: #e8d0b7;
+  --tc-on-sand: #1b1511;
+  --tc-gold: #c5a36a;
+  --tc-danger: #e2796b;
+  --tc-serif: 'Cormorant Garamond', Georgia, serif;
+  --tc-sans: 'Manrope', system-ui, -apple-system, sans-serif;
+  --tc-wrap: 84rem;
+  --tc-gutter: clamp(1rem, 4vw, 3rem);
+}
+.tc-app {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--tc-bg);
+  color: var(--tc-text);
+  font-family: var(--tc-sans);
+  -webkit-font-smoothing: antialiased;
+}
+:is(.tc-app, .tc-dialog) :where(button, input, textarea, select) { font: inherit; color: inherit; }
+:is(.tc-app, .tc-dialog) :where(button) { background: none; border: 0; padding: 0; cursor: pointer; }
+:is(.tc-app, .tc-dialog) :where(button:disabled) { cursor: default; }
+:is(.tc-app, .tc-dialog) :focus-visible { outline: 2px solid var(--tc-sand-hi); outline-offset: 2px; }
+.tc-app ::selection { background: rgba(217, 187, 156, .3); }
+.tc-wrap { width: min(100% - 2 * var(--tc-gutter), var(--tc-wrap)); margin-inline: auto; }
+
+/* ---------- barra superior ---------- */
+.tc-nav { position: relative; z-index: 30; border-bottom: 1px solid var(--tc-line); background: rgba(19, 19, 21, .94); }
+.tc-nav-in { display: flex; align-items: stretch; gap: clamp(1rem, 6vw, 5rem); height: 4.25rem; }
+.tc-brand { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--tc-text); font: 600 1.6rem/1 var(--tc-serif); letter-spacing: .01em; }
+.tc-brand svg { width: 1.7rem; height: 1.7rem; flex: none; }
+.tc-links { display: flex; gap: clamp(1rem, 3vw, 2.5rem); }
+.tc-links button { position: relative; font-size: .875rem; font-weight: 500; color: var(--tc-muted); padding: 0 .35rem; }
+.tc-links button:hover, .tc-links button[aria-current="page"] { color: var(--tc-text); }
+.tc-links button[aria-current="page"]::after { content: ''; position: absolute; left: -.4rem; right: -.4rem; bottom: -1px; height: 2px; background: var(--t-acc, var(--tc-sand)); }
+.tc-user { margin-left: auto; align-self: center; position: relative; }
+.tc-user-btn { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 1px solid var(--tc-line-strong) !important; background: var(--tc-panel-2) !important; font-size: .78rem; font-weight: 700; letter-spacing: .02em; }
+.tc-user-btn:hover { border-color: var(--tc-sand) !important; }
+.tc-user-btn img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.tc-menu { position: absolute; right: 0; top: calc(100% + .6rem); width: 16rem; background: var(--tc-panel-2); border: 1px solid var(--tc-line-strong); border-radius: 6px; box-shadow: 0 18px 40px -16px #000; overflow: hidden; }
+.tc-menu .who { padding: .9rem 1rem; border-bottom: 1px solid var(--tc-line); }
+.tc-menu .who b { display: block; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-menu .who small { display: block; font-size: .78rem; color: var(--tc-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-menu button { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .75rem 1rem; font-size: .85rem; text-align: left; }
+.tc-menu button:hover { background: rgba(236, 226, 212, .07); }
+
+/* ---------- botões e campos ---------- */
+.tc-btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 2.75rem; padding: .5rem 1.35rem; border-radius: 4px; border: 1px solid transparent !important; font-size: .875rem; font-weight: 600; line-height: 1.2; text-decoration: none; white-space: nowrap; transition: background-color .16s, border-color .16s; }
+.tc-btn:disabled { opacity: .55; }
+.tc-btn.fill { background: var(--tc-sand) !important; color: var(--tc-on-sand); border-color: var(--tc-sand) !important; }
+.tc-btn.fill:hover:not(:disabled) { background: var(--tc-sand-hi) !important; border-color: var(--tc-sand-hi) !important; }
+.tc-btn.line { border-color: var(--tc-line-strong) !important; background: rgba(12, 12, 14, .45) !important; color: var(--tc-text); }
+.tc-btn.line:hover:not(:disabled) { border-color: var(--tc-sand) !important; }
+.tc-btn.sm { min-height: 2.25rem; padding: .35rem .85rem; font-size: .8125rem; }
+.tc-link { display: inline-flex; align-items: center; gap: .45rem; font-size: .85rem; font-weight: 600; color: var(--t-ink, var(--tc-sand)); }
+.tc-link:hover { text-decoration: underline; text-underline-offset: .25em; }
+.tc-input { width: 100%; min-height: 2.75rem; padding: .6rem .85rem; background: rgba(8, 8, 10, .6); border: 1px solid var(--tc-line-strong); border-radius: 4px; font-size: .92rem; }
+.tc-input::placeholder { color: #7d776e; }
+.tc-input:focus { border-color: var(--tc-sand); outline: none; }
+textarea.tc-input { resize: vertical; line-height: 1.6; }
+.tc-error { color: var(--tc-danger); font-size: .85rem; }
+
+/* ---------- rodapé ---------- */
+.tc-footer { margin-top: auto; border-top: 1px solid var(--tc-line); }
+.tc-footer > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding-block: 1.25rem; font-size: .8rem; color: var(--tc-muted); }
+.tc-footer .tc-brand { font-size: 1.25rem; }
+.tc-footer .tc-brand svg { width: 1.3rem; height: 1.3rem; }
+
+/* os modais antigos (criar, entrar, configurar) continuam usando as classes `tp-` */
+.tc-modal-scope.tessera-portal { display: contents; }
+.tc-modal-scope.tp-dashboard::before { content: none; }
+.tc-modal-scope { color: var(--tc-text); }
+
+@media (max-width: 640px) {
+  .tc-nav-in { gap: 1rem; height: 3.75rem; }
+  .tc-nav .tc-brand span { display: none; }
+  .tc-links { gap: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) { .tc-app * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* ---------- perfil ---------- */
+.tc-dialog { width: min(100% - 2rem, 28rem); max-height: calc(100dvh - 2rem); margin: auto; padding: 0; overflow-y: auto; border: 1px solid var(--tc-line-strong); border-radius: 6px; background: var(--tc-panel); color: var(--tc-text); font-family: var(--tc-sans); box-shadow: 0 30px 80px -20px #000; }
+.tc-dialog::backdrop { background: rgba(6, 6, 8, .72); }
+.tc-dialog form { display: flex; flex-direction: column; gap: 1.25rem; padding: 1.5rem; }
+.tc-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.tc-dialog-head h2 { font: 600 1.75rem/1.1 var(--tc-serif); }
+.tc-dialog-head button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 4px; color: var(--tc-muted); }
+.tc-dialog-head button:hover { color: var(--tc-text); }
+.tc-me-row { display: flex; align-items: center; gap: 1.1rem; }
+.tc-me-photo { display: grid; place-items: center; flex: none; width: 5.5rem; height: 5.5rem; overflow: hidden; border-radius: 50%; border: 1px solid var(--tc-line-strong); background: var(--tc-panel-2); font-size: 1.4rem; font-weight: 700; }
+.tc-me-photo img { width: 100%; height: 100%; object-fit: cover; }
+.tc-me-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tc-field { display: flex; flex-direction: column; gap: .4rem; font-size: .85rem; font-weight: 600; }
+.tc-field small { font-weight: 400; line-height: 1.5; color: var(--tc-muted); }
+.tc-field output { font-weight: 400; color: var(--tc-muted); overflow-wrap: anywhere; }
+.tc-dialog-actions { display: flex; justify-content: flex-end; gap: .6rem; padding-top: .25rem; }

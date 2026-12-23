@@ -1,5 +1,6 @@
 import { applyMotionPreference, reducedMotion } from './motion';
 import { PublicPage } from './components/PublicPages';
+import type { SectionId } from './components/SiteChrome';
 import { viewTransition } from './transition';
 import type { CampaignSettings } from './shared/settings';
 import { PAGE_PATHS, type PageId, pagePath } from './siteConfig';
@@ -7,9 +8,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import boardMarkup from './board/board.html?raw';
 import './index.css';
-import './board/board.css';
-import './board/themes.css';
-import './board/chrome.css';
+import './components/tessera-refresh.css';
+import './components/redesign-system.css';
+import './components/landing-refinement.css';
 import { AuthPayload, AuthScreen } from './components/AuthScreen';
 import {
   CampaignItem,
@@ -18,7 +19,13 @@ import {
   HomeUser,
 } from './components/HomeScreen';
 import { LandingScreen } from './components/LandingScreen';
+import { CampaignDetailScreen } from './components/CampaignDetailScreen';
+import { CampaignArchiveScreen, type ArchiveEntryInput, type CampaignArchiveEntry } from './components/CampaignArchiveScreen';
+import { NotFoundScreen } from './components/NotFoundScreen';
 import { TesseraMark } from './components/TesseraLogo';
+import { ProfileContext } from './components/profileContext';
+import { ProfileDialog, type ProfileInput } from './components/ProfileDialog';
+import './components/cinema-world.css';
 
 const api = async <T,>(url: string, options: RequestInit = {}): Promise<T> => {
   const response = await fetch(url, {
@@ -36,12 +43,21 @@ const api = async <T,>(url: string, options: RequestInit = {}): Promise<T> => {
   return data as T;
 };
 
-type ScreenState = 'loading' | 'landing' | 'auth' | 'dashboard' | 'game' | 'page';
+type ScreenState = 'loading' | 'landing' | 'auth' | 'dashboard' | 'campaign' | 'archive' | 'game' | 'page' | 'notfound';
+
+const KNOWN_PATHS = new Set(['/', '/inicio', '/entrar', '/login', '/criar-conta', '/cronicas']);
+const parseCampaignRoute = (path: string): { id: string; archive: boolean } | null => {
+  const match = path.match(/^\/cronicas\/([0-9a-f-]{36})(\/documentos)?$/i);
+  return match ? { id: match[1], archive: Boolean(match[2]) } : null;
+};
+const isKnownPath = (path: string) => KNOWN_PATHS.has(path) || Boolean(PAGE_PATHS[path]) || Boolean(parseCampaignRoute(path));
 
 function App() {
   const [user, setUser] = useState<HomeUser | null>(null);
   const [leaving, setLeaving] = useState(false);   // animação de "fechar a board" antes de voltar às Crônicas
   const [campaigns, setCampaigns] = useState<CampaignItem[]>([]);
+  const [activeCampaignId, setActiveCampaignId] = useState<string | null>(null);
+  const [pendingCampaignPath, setPendingCampaignPath] = useState<string | null>(null);
   const [screen, setScreenRaw] = useState<ScreenState>('loading');
   // telas públicas trocam com transição; a entrada na mesa (board) é direta
   const setScreen = useCallback((v: ScreenState | ((p: ScreenState) => ScreenState)) => {
@@ -54,6 +70,9 @@ function App() {
     const code = new URLSearchParams(location.search).get('sala');
     return code ? code.toUpperCase() : null;
   });
+
+  const [profileOpen, setProfileOpen] = useState(false);
+  const openProfile = useCallback(() => setProfileOpen(true), []);
 
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState('');
@@ -98,22 +117,46 @@ function App() {
     window.scrollTo({ top: 0 });
   };
 
-  const navigateToLanding = () => {
-    setAuthError('');
-    setScreen('landing');
-    if (location.pathname !== '/' || location.search) {
-      history.pushState({}, '', '/');
-    }
-  };
 
   // botão voltar/avançar do navegador entre as páginas públicas e o resto
   const userRef = useRef(user);
   userRef.current = user;
+  const campaignsRef = useRef(campaigns);
+  campaignsRef.current = campaigns;
   useEffect(() => {
     const onPop = () => {
-      const id = PAGE_PATHS[location.pathname.toLowerCase()];
-      if (id) { setPage(id); setScreen('page'); window.scrollTo({ top: 0 }); }
-      else setScreen((prev) => (prev === 'page' ? (userRef.current ? 'dashboard' : 'landing') : prev));
+      const path = location.pathname.toLowerCase();
+      const id = PAGE_PATHS[path];
+      const campaignRoute = parseCampaignRoute(path);
+      if (campaignRoute && userRef.current) {
+        const found = campaignsRef.current.find((campaign) => campaign.id === campaignRoute.id);
+        if (found) {
+          setActiveCampaignId(found.id);
+          setScreen(campaignRoute.archive ? 'archive' : 'campaign');
+          window.scrollTo({ top: 0 });
+        } else {
+          history.replaceState({}, '', '/cronicas');
+          setScreen('dashboard');
+        }
+      } else if (id) {
+        setPage(id);
+        setScreen('page');
+        window.scrollTo({ top: 0 });
+      } else if (!isKnownPath(path) && !new URLSearchParams(location.search).get('sala')) {
+        setScreen('notfound');
+      } else if (path === '/inicio' || (path === '/' && !userRef.current)) {
+        setScreen('landing');
+      } else if (path === '/entrar' || path === '/login') {
+        setAuthInitialMode('signin');
+        setScreen('auth');
+      } else if (path === '/criar-conta') {
+        setAuthInitialMode('signup');
+        setScreen('auth');
+      } else if (path === '/cronicas' && userRef.current) {
+        setScreen('dashboard');
+      } else {
+        setScreen((prev) => (prev === 'page' || prev === 'notfound' ? (userRef.current ? 'dashboard' : 'landing') : prev));
+      }
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -124,9 +167,9 @@ function App() {
     if (location.pathname !== pagePath(id)) history.pushState({}, '', pagePath(id));
   };
 
-  const openDemo = () => {
-    navigateToLanding();
-    setTimeout(() => document.getElementById('demonstracao')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+  const openSection = (id: SectionId) => {
+    openLanding();
+    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
   };
 
   const navigateToDashboard = () => {
@@ -134,6 +177,31 @@ function App() {
     if (location.pathname !== '/cronicas') {
       history.pushState({}, '', '/cronicas');
     }
+    if (campaigns.length === 0 && !isLoadingCampaigns) {
+      void refreshCampaigns();
+    }
+  };
+
+  const navigateToCampaign = (campaign: CampaignItem) => {
+    setActiveCampaignId(campaign.id);
+    setScreen('campaign');
+    const target = `/cronicas/${campaign.id}`;
+    if (location.pathname !== target) history.pushState({}, '', target);
+    window.scrollTo({ top: 0 });
+  };
+
+  const navigateToArchive = (campaign: CampaignItem) => {
+    setActiveCampaignId(campaign.id);
+    setScreen('archive');
+    const target = `/cronicas/${campaign.id}/documentos`;
+    if (location.pathname !== target) history.pushState({}, '', target);
+    window.scrollTo({ top: 0 });
+  };
+
+  const returnToCampaign = () => {
+    const campaign = campaigns.find((item) => item.id === activeCampaignId);
+    if (campaign) navigateToCampaign(campaign);
+    else navigateToDashboard();
   };
 
   useEffect(() => {
@@ -145,10 +213,28 @@ function App() {
       .then(async (result) => {
         if (!alive) return;
         setUser(result.user);
+        if (!isKnownPath(path) && !inviteCode) {
+          setScreen('notfound');
+          return;
+        }
         if (PAGE_PATHS[path]) { setPage(PAGE_PATHS[path]); setScreen('page'); return; }
         const list = await api<{ campaigns: CampaignItem[] }>('/api/campaigns');
         if (!alive) return;
         setCampaigns(list.campaigns);
+
+        const campaignRoute = parseCampaignRoute(path);
+        if (campaignRoute) {
+          const found = list.campaigns.find((campaign) => campaign.id === campaignRoute.id);
+          if (found) {
+            setActiveCampaignId(found.id);
+            setScreen(campaignRoute.archive ? 'archive' : 'campaign');
+            return;
+          }
+          setFeedbackError('Você não participa desta campanha ou ela não existe.');
+          history.replaceState({}, '', '/cronicas');
+          setScreen('dashboard');
+          return;
+        }
 
         if (inviteCode) {
           const found = list.campaigns.find(
@@ -174,7 +260,15 @@ function App() {
       })
       .catch(() => {
         if (!alive) return;
-        if (PAGE_PATHS[path]) {
+        if (parseCampaignRoute(path)) {
+          setPendingCampaignPath(path);
+          setAuthInitialMode('signin');
+          setScreen('auth');
+          return;
+        }
+        if (!isKnownPath(path) && !inviteCode) {
+          setScreen('notfound');
+        } else if (PAGE_PATHS[path]) {
           setPage(PAGE_PATHS[path]);
           setScreen('page');
         } else if (inviteCode) {
@@ -199,6 +293,12 @@ function App() {
   useEffect(() => {
     if (screen !== 'game') return;
     let cancelled = false;
+    const openCampaignArchive = () => {
+      const code = new URLSearchParams(location.search).get('sala')?.toUpperCase();
+      const campaign = campaignsRef.current.find((item) => item.code.toUpperCase() === code);
+      if (campaign) location.assign(`/cronicas/${campaign.id}/documentos`);
+    };
+    window.addEventListener('tessera:open-campaign-archive', openCampaignArchive);
     import('./board/index')
       .then((m) => {
         if (!cancelled) m.startBoard();
@@ -215,6 +315,7 @@ function App() {
       });
     return () => {
       cancelled = true;
+      window.removeEventListener('tessera:open-campaign-archive', openCampaignArchive);
     };
   }, [screen]);
 
@@ -235,6 +336,19 @@ function App() {
       });
       setUser(result.user);
       const list = await refreshCampaigns();
+
+      if (pendingCampaignPath && list) {
+        const route = parseCampaignRoute(pendingCampaignPath);
+        const requested = route ? list.find((campaign) => campaign.id === route.id) : null;
+        if (route && requested) {
+          setActiveCampaignId(requested.id);
+          setPendingCampaignPath(null);
+          history.replaceState({}, '', pendingCampaignPath);
+          setScreen(route.archive ? 'archive' : 'campaign');
+          return;
+        }
+        setPendingCampaignPath(null);
+      }
 
       if (pendingInviteCode && list) {
         const found = list.find(
@@ -357,8 +471,8 @@ function App() {
     setCampaigns((prev) => prev.map((c) => (c.id === campaignId ? { ...c, theme } : c)));
   };
 
-  const handleSaveSettings = async (campaignId: string, settings: CampaignSettings) => {
-    await api(`/api/campaigns/${encodeURIComponent(campaignId)}`, { method: 'PATCH', body: JSON.stringify({ settings }) });
+  const handleSaveSettings = async (campaignId: string, settings: CampaignSettings, applyMap = false) => {
+    await api(`/api/campaigns/${encodeURIComponent(campaignId)}`, { method: 'PATCH', body: JSON.stringify({ settings, applyMap }) });
     setCampaigns((prev) => prev.map((c) => (c.id === campaignId ? { ...c, settings } : c)));
   };
 
@@ -373,15 +487,15 @@ function App() {
     return result.code;
   };
 
-  const handleFetchMembers = async (campaignId: string) => {
+  const handleFetchMembers = useCallback(async (campaignId: string) => {
     const result = await api<{ members: CampaignMemberItem[] }>(
       `/api/campaigns/${encodeURIComponent(campaignId)}/members`
     );
     return result.members;
-  };
+  }, []);
 
-  const handleFetchStatus = async (campaignId: string) =>
-    api<{ live: boolean; online: string[] }>(`/api/campaigns/${encodeURIComponent(campaignId)}/status`);
+  const handleFetchStatus = useCallback((campaignId: string) =>
+    api<{ live: boolean; online: string[] }>(`/api/campaigns/${encodeURIComponent(campaignId)}/status`), []);
 
   const handleSaveRecap = async (campaignId: string, recap: string) => {
     const r = await api<{ campaign: { recap: string; recapAt: string | null } }>(`/api/campaigns/${encodeURIComponent(campaignId)}`, {
@@ -389,6 +503,33 @@ function App() {
       body: JSON.stringify({ recap }),
     });
     setCampaigns((prev) => prev.map((c) => (c.id === campaignId ? { ...c, recap: r.campaign.recap, recapAt: r.campaign.recapAt } : c)));
+  };
+
+  const handleFetchArchiveEntries = useCallback(async (campaignId: string) => {
+    const result = await api<{ entries: CampaignArchiveEntry[] }>(`/api/campaigns/${encodeURIComponent(campaignId)}/archive`);
+    return result.entries;
+  }, []);
+
+  const handleCreateArchiveEntry = useCallback(async (campaignId: string, input: ArchiveEntryInput) => {
+    const result = await api<{ entry: CampaignArchiveEntry }>(`/api/campaigns/${encodeURIComponent(campaignId)}/archive`, { method: 'POST', body: JSON.stringify(input) });
+    return result.entry;
+  }, []);
+
+  const handleUpdateArchiveEntry = useCallback(async (campaignId: string, entryId: string, input: ArchiveEntryInput) => {
+    const result = await api<{ entry: CampaignArchiveEntry }>(`/api/campaigns/${encodeURIComponent(campaignId)}/archive/${encodeURIComponent(entryId)}`, { method: 'PATCH', body: JSON.stringify(input) });
+    return result.entry;
+  }, []);
+
+  const handleDeleteArchiveEntry = useCallback(async (campaignId: string, entryId: string) => {
+    await api(`/api/campaigns/${encodeURIComponent(campaignId)}/archive/${encodeURIComponent(entryId)}`, { method: 'DELETE' });
+  }, []);
+
+  const handleFetchArchiveVersion = useCallback(async (campaignId: string) =>
+    (await api<{ version: string }>(`/api/campaigns/${encodeURIComponent(campaignId)}/archive/version`)).version, []);
+
+  const handleSaveAvatar = async (campaignId: string, avatar: string | null) => {
+    const r = await api<{ avatar: string | null }>(`/api/campaigns/${encodeURIComponent(campaignId)}/avatar`, { method: 'PUT', body: JSON.stringify({ avatar }) });
+    setCampaigns((prev) => prev.map((c) => (c.id === campaignId ? { ...c, avatar: r.avatar } : c)));
   };
 
   const handleRemoveMember = async (campaignId: string, memberUserId: string) => {
@@ -422,6 +563,19 @@ function App() {
     setCampaigns((prev) => prev.filter((c) => c.id !== campaignId));
     setFeedbackNotice('Você saiu da campanha.');
   };
+
+  const handleSaveProfile = async (input: ProfileInput) => {
+    const result = await api<{ user: HomeUser }>('/api/auth/profile', { method: 'PATCH', body: JSON.stringify(input) });
+    setUser(result.user);
+  };
+
+  /** telas logadas: o menu da conta abre o perfil por cima delas */
+  const withProfile = (screenNode: React.ReactNode, current: HomeUser) => (
+    <ProfileContext.Provider value={openProfile}>
+      {screenNode}
+      {profileOpen && <ProfileDialog user={current} onSave={handleSaveProfile} onClose={() => setProfileOpen(false)} />}
+    </ProfileContext.Provider>
+  );
 
   const handleLogout = async () => {
     try {
@@ -493,11 +647,64 @@ function App() {
     return (
       <LandingScreen
         isAuthenticated={Boolean(user)}
-        userName={user?.name}
+        userName={user ? user.nickname || user.name.split(/\s+/)[0] : undefined}
         onGoSignIn={() => navigateToAuth('signin')}
         onGoSignUp={() => navigateToAuth('signup')}
         onGoDashboard={navigateToDashboard}
         onOpenPage={navigateToPage}
+      />
+    );
+  }
+
+  const activeCampaign = campaigns.find((campaign) => campaign.id === activeCampaignId) || null;
+
+  if ((screen === 'campaign' || screen === 'archive') && activeCampaign && user) {
+    if (screen === 'campaign') {
+      return withProfile(
+        <CampaignDetailScreen
+          campaign={activeCampaign}
+          user={user}
+          onBack={navigateToDashboard}
+          onAbout={() => navigateToPage('sobre')}
+          onLogout={handleLogout}
+          onOpenArchive={() => navigateToArchive(activeCampaign)}
+          onEnterBoard={() => handleEnterCampaign(activeCampaign)}
+          onFetchMembers={handleFetchMembers}
+          onFetchStatus={handleFetchStatus}
+          onFetchEntries={handleFetchArchiveEntries}
+          onSaveRecap={handleSaveRecap}
+          onSaveAvatar={handleSaveAvatar}
+        />,
+        user,
+      );
+    }
+    return withProfile(
+      <CampaignArchiveScreen
+        campaign={activeCampaign}
+        user={user}
+        onBack={returnToCampaign}
+        onCampaigns={navigateToDashboard}
+        onAbout={() => navigateToPage('sobre')}
+        onLogout={handleLogout}
+        onFetchVersion={handleFetchArchiveVersion}
+        onEnterBoard={() => handleEnterCampaign(activeCampaign)}
+        onFetchEntries={handleFetchArchiveEntries}
+        onCreateEntry={handleCreateArchiveEntry}
+        onUpdateEntry={handleUpdateArchiveEntry}
+        onDeleteEntry={handleDeleteArchiveEntry}
+      />,
+      user,
+    );
+  }
+
+  if (screen === 'notfound') {
+    return (
+      <NotFoundScreen
+        isAuthenticated={Boolean(user)}
+        onGoLanding={openLanding}
+        onGoDashboard={navigateToDashboard}
+        onOpenPage={navigateToPage}
+        onOpenSection={openSection}
       />
     );
   }
@@ -507,12 +714,12 @@ function App() {
       <PublicPage
         page={page}
         isAuthenticated={Boolean(user)}
-        onHome={() => (user ? navigateToDashboard() : navigateToLanding())}
+        viewer={user ? { name: user.fullName || user.name, email: user.email } : null}
         onGoSignIn={() => navigateToAuth('signin')}
         onGoSignUp={() => navigateToAuth('signup')}
         onGoDashboard={navigateToDashboard}
         onOpenPage={navigateToPage}
-        onOpenDemo={openDemo}
+        onOpenSection={openSection}
         onLanding={openLanding}
       />
     );
@@ -532,10 +739,11 @@ function App() {
     );
   }
 
-  return (
+  return withProfile(
     <HomeScreen
       user={user}
       onOpenLanding={openLanding}
+      onAbout={() => navigateToPage('sobre')}
       campaigns={campaigns}
       isLoadingCampaigns={isLoadingCampaigns}
       loadError={campaignsLoadError}
@@ -544,7 +752,7 @@ function App() {
       }}
       onCreateCampaign={handleCreateCampaign}
       onJoinCampaign={handleJoinCampaign}
-      onEnterCampaign={handleEnterCampaign}
+      onOpenCampaign={navigateToCampaign}
       onRenameCampaign={handleRenameCampaign}
       onChangeTheme={handleChangeTheme}
       onSaveSettings={handleSaveSettings}
@@ -552,7 +760,6 @@ function App() {
       onExportCampaign={handleExportCampaign}
       onRegenerateCode={handleRegenerateCode}
       onFetchMembers={handleFetchMembers}
-      onFetchStatus={handleFetchStatus}
       onSaveRecap={handleSaveRecap}
       onRemoveMember={handleRemoveMember}
       onDeleteCampaign={handleDeleteCampaign}
@@ -565,7 +772,8 @@ function App() {
         setFeedbackError('');
         setFeedbackNotice('');
       }}
-    />
+    />,
+    user,
   );
 }
 

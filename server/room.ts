@@ -41,6 +41,8 @@ export interface Room {
   sessionActive?: boolean;
   /** instante (ms) em que a sessão atual começou; só na memória */
   sessionStartedAt?: number;
+  /** quem passou pela sessão atual (recebe o e-mail de feedback ao final); só na memória */
+  sessionUsers?: Set<string>;
   /** tema visual da campanha (espelho do banco, para novas conexões) */
   theme?: string;
   /** ferramentas ligadas/desligadas (espelho do banco) */

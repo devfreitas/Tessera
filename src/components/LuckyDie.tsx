@@ -4,11 +4,11 @@ import React, { useEffect, useRef, useState } from 'react';
 type Phase = 'idle' | 'rolling' | 'done';
 
 const MSG = (n: number) =>
-  n === 20 ? 'Crítico! A mesa inteira comemora.' :
-  n === 1 ? 'Falha crítica… o Mestre sorri.' :
-  n >= 15 ? 'Boa! Isso passa na maioria dos testes.' :
-  n >= 8 ? 'Dá pro gasto. A aventura continua.' :
-  'Eita. Talvez seja hora de usar a inspiração.';
+  n === 20 ? 'Crítico. A mesa inteira comemora.' :
+  n === 1 ? 'Falha crítica. O Mestre anota em silêncio.' :
+  n >= 15 ? 'Boa rolagem. Passa na maioria dos testes.' :
+  n >= 8 ? 'Resultado mediano. A aventura segue.' :
+  'Resultado baixo. Hora de gastar inspiração.';
 
 const rand20 = () => 1 + Math.floor(Math.random() * 20);
 
@@ -44,7 +44,7 @@ export const LuckyDie: React.FC = () => {
 
   return (
     <div className="tp-luck">
-      <button type="button" className={cls} onClick={roll} aria-label="Rolar um d20" aria-live="polite">
+      <button type="button" className={cls} onClick={roll} aria-label="Rolar um d20" aria-busy={phase === 'rolling'} aria-live="polite">
         <svg viewBox="0 0 100 100" aria-hidden="true">
           <polygon className="body" points="50,4 92,28 92,72 50,96 8,72 8,28" />
           <polygon className="facet" points="50,18 78,62 22,62" />

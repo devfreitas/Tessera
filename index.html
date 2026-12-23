@@ -4,23 +4,99 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#17181D" />
+    <meta name="robots" content="index, follow" />
     <meta
       name="description"
-      content="Tessera — mesa virtual de RPG em tempo real, de código aberto. Tabuleiro compartilhado, neblina de guerra, dados, fichas e chat direto no navegador."
+      content="Tessera: mesa virtual de RPG gratuita e de código aberto. Monte cenários com até 60 peões, névoa de guerra, dados 3D e fichas direto no navegador."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700&family=Cinzel:wght@500;600&family=Rajdhani:wght@500;600;700&family=IM+Fell+English&family=Exo+2:wght@500;600&family=Rye&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=EB+Garamond:wght@400;500;600&family=Cormorant+Garamond:wght@500;600;700&family=Cinzel:wght@500;600&family=Rajdhani:wght@500;600;700&family=IM+Fell+English&family=Exo+2:wght@500;600&family=Rye&display=swap"
       rel="stylesheet"
     />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content="Tessera" />
-    <meta property="og:title" content="Tessera — sua mesa de RPG, em tempo real" />
-    <meta property="og:description" content="Tabuleiro compartilhado, neblina de guerra, dados, fichas e chat direto no navegador. Código aberto." />
-    <meta name="twitter:card" content="summary" />
-    <title>Tessera — mesa virtual de RPG em tempo real</title>
+    <meta property="og:title" content="Tessera: mestre suas campanhas ao vivo sem mensalidade" />
+    <meta
+      property="og:description"
+      content="Mesa virtual de RPG em tempo real direto no navegador. Cenários, névoa de guerra, dados 3D e exportação em JSON sob licença MIT."
+    />
+    <meta property="og:image" content="/cenas/tessera-hero.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Tessera: mestre suas campanhas ao vivo sem mensalidade" />
+    <meta
+      name="twitter:description"
+      content="Mesa virtual de RPG gratuita e de código aberto direto no navegador."
+    />
+    <meta name="twitter:image" content="/cenas/tessera-hero.jpg" />
+    <title>Tessera: mesa virtual de RPG em tempo real</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Preciso instalar alguma coisa?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Não. O Tessera roda no navegador do computador ou do celular. Para o Mestre montar cenários, uma tela maior é mais confortável."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Os jogadores precisam de conta?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sim, com nome, e-mail e senha. Depois é só entrar na campanha com o código de convite."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "O que os jogadores não conseguem ver?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peões escondidos ou sob a névoa não são enviados para eles. Já a imagem do cenário é enviada inteira e a névoa só a cobre na tela, então não guarde segredos dentro da própria imagem."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Posso levar minha campanha comigo?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "O Mestre exporta cenários, peões, documentos e fichas em um arquivo e o importa para criar uma cópia. A história, os personagens e a galeria ainda não entram nesse arquivo."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Quais são os limites de cada campanha?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Até 10 cenários, 60 peões por cenário e mapas de até 60 por 60 casas."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Funciona com qual sistema de RPG?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Com qualquer um que use grade e dados. As fichas são editáveis e as macros aceitam rolagens como 1d20+5 ou 4d6kl3."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "O que significa ser código aberto?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "O código está disponível sob licença MIT: você pode ler, modificar e hospedar a sua própria instância."
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

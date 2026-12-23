@@ -1,0 +1,62 @@
+:root{--tessera-ink:#171719;--tessera-panel:#202023;--tessera-paper:#e8d7bd;--tessera-muted:#b8afa5;--tessera-gold:#c9a879;--tessera-line:rgba(224,205,174,.2)}
+.tp-land,.tp-dashboard{background:#171719!important;color:#eee7dc}
+.tp-land .tp-topbar,.tp-dashboard>.tp-nav{background:#171719!important;border-bottom:1px solid var(--tessera-line)!important;box-shadow:none!important}
+.tp-land .tp-topbar-in{max-width:92rem}
+.tp-land .tp-topbar .tp-btn,.tp-dashboard .tp-btn,.tp-dashboard .tp-profile-btn{border-radius:2px!important}
+.tp-land .tp-topbar .tp-btn.primary{background:var(--tessera-paper);color:#211b17}
+.tp-land main>.tp-hero{position:relative;isolation:isolate;display:flex;align-items:center;min-height:min(820px,calc(100svh - 72px));max-width:none;width:100%;padding:5rem max(7vw,calc((100vw - 88rem)/2));text-align:left;background:#171719;overflow:hidden}
+.tp-land main>.tp-hero::before{content:"";position:absolute;inset:0;z-index:-2;background:url('/cenas/tessera-hero.jpg') center 46%/cover no-repeat;filter:saturate(.76) contrast(1.08) brightness(.8)}
+.tp-land main>.tp-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#171719 0%,rgba(23,23,25,.97) 15%,rgba(23,23,25,.78) 36%,rgba(23,23,25,.2) 72%,rgba(23,23,25,.06) 100%),linear-gradient(0deg,#171719 0%,transparent 20%,rgba(23,23,25,.06) 85%,#171719 115%)}
+.tp-land .tp-hero-copy{width:min(100%,36rem);align-items:flex-start;margin:0}
+.tp-land .tp-hero-copy::before{display:none}
+.tp-land .tp-news{display:flex;align-items:center;gap:.8rem;max-width:34rem;padding:.35rem 0 .35rem .85rem;border:0;border-left:1px solid var(--tessera-gold);border-radius:0;background:transparent;box-shadow:none;rotate:0;color:#d8c6a8;text-align:left}
+.tp-land .tp-news .tag{display:inline-flex;width:auto;height:auto;padding:.25rem .55rem;border:1px solid var(--tessera-line);border-radius:0;background:transparent;color:var(--tessera-gold);font:500 .65rem var(--ts-font-sans);letter-spacing:.12em;text-transform:uppercase;box-shadow:none}
+.tp-land .tp-news .txt{color:#c8bfb2;font:400 .9rem/1.35 var(--ts-font-sans)}
+.tp-land .tp-news .go{color:#e3cda9;font:400 .8rem var(--ts-font-sans);white-space:nowrap}
+.tp-land .tp-title{max-width:9ch;margin:2rem 0 .7rem;color:#f1e8dc;font:500 clamp(4.5rem,8vw,7.6rem)/.92 var(--ts-font-serif);letter-spacing:-.055em}
+.tp-land .tp-title em{color:#e2cba9;font-weight:400}
+.tp-land .tp-sub{max-width:27rem;margin:.5rem 0 0;color:rgba(238,231,220,.8);font:400 1.05rem/1.65 var(--ts-font-sans)}
+.tp-land main>.tp-hero .tp-cta{margin-top:2rem;justify-content:flex-start}
+.tp-land main>.tp-hero .tp-cta .tp-btn.primary{padding:.9rem 1.4rem;border:1px solid #e4d1b5;border-radius:2px;background:#e4d1b5;color:#211b17;font:500 .95rem var(--ts-font-sans);box-shadow:none}
+.tp-land main>.tp-hero .tp-points{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;justify-content:flex-start;margin-top:1.15rem;color:#bdb2a4;font-size:.78rem}
+.tp-land main>.tp-hero .tp-points li::marker{color:var(--tessera-gold)}
+.tp-land .tp-topbar .tp-nav-links{gap:clamp(1rem,2.5vw,2.5rem)}
+.tp-land .tp-topbar .tp-nav-links button{font:400 .82rem var(--ts-font-sans);letter-spacing:.01em}
+.tp-land .tp-topbar .tp-nav-links button:hover,.tp-land .tp-topbar .tp-nav-links button.cur{color:#e5d1b3}
+.tp-land .tp-section-head h2,.tp-land .tp-closing h2{letter-spacing:-.025em}
+.tp-land .tp-band.slate .tp-feature,.tp-land .tp-band.paper .tp-step,.tp-land .tp-manifesto,.tp-land .tp-closing .panel,.tp-land .tp-faq details{border-radius:2px!important;box-shadow:none}
+.tp-land .tp-band.slate .tp-feature{background:#202023;border-color:var(--tessera-line)}
+.tp-land .tp-closing{background-image:linear-gradient(90deg,rgba(23,23,25,.9),rgba(23,23,25,.55),rgba(23,23,25,.9)),url('/cenas/fechamento.jpg')}
+.tp-dashboard{background:#171719!important}
+.tp-dashboard .tp-home{max-width:92rem;padding-top:2.8rem}
+.tp-dashboard .tp-home-hero{min-height:0;margin:.7rem 0 2.1rem;padding:0 0 1.5rem;border:0;border-bottom:1px solid var(--tessera-line);border-radius:0;background:transparent;box-shadow:none}
+.tp-dashboard .tp-home-hero::after{display:none}
+.tp-dashboard .tp-home-hero .tp-title{max-width:none;font-size:clamp(2.8rem,5vw,4.4rem)}
+.tp-dashboard .tp-grid-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));align-items:stretch;gap:1.1rem}
+.tp-dashboard .tp-camp{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;padding:0 0 1rem;overflow:hidden;border:1px solid rgba(226,207,176,.2);border-radius:2px;background:#202023;box-shadow:0 12px 28px rgba(0,0,0,.22);transition:border-color .22s,transform .22s,box-shadow .22s}
+.tp-dashboard .tp-camp::before{inset:6px;border:1px solid rgba(226,207,176,.1)}
+.tp-dashboard .tp-camp:hover,.tp-dashboard .tp-camp:focus-visible{transform:translateY(-4px);border-color:rgba(226,207,176,.58);box-shadow:0 20px 38px rgba(0,0,0,.36)}
+.tp-dashboard .tp-camp .frame{flex:none;width:100%;height:auto;aspect-ratio:16/9;margin:0;padding:0;overflow:hidden;transform:none!important;border:0;border-bottom:1px solid var(--tessera-line);background:#121214;box-shadow:none}
+.tp-dashboard .tp-camp .tp-camp-scene{display:block;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center;filter:saturate(.86) brightness(.86);transition:transform .45s,filter .45s}
+.tp-dashboard .tp-camp:hover .tp-camp-scene{transform:scale(1.035);filter:saturate(1) brightness(.98)}
+.tp-dashboard .tp-camp .tp-gear{top:.7rem;right:.7rem;border-radius:2px;background:rgba(20,20,22,.86);color:#ead9bd;border:1px solid rgba(226,207,176,.32)}
+.tp-dashboard .tp-camp .cap{min-height:5.2rem;margin:1rem 1rem .15rem;gap:.75rem;align-items:flex-start}
+.tp-dashboard .tp-camp .seal{display:none}
+.tp-dashboard .tp-camp .txt{min-width:0;width:100%}
+.tp-dashboard .tp-camp h2{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-height:2.35em;margin:0;color:#f0e7da;font:500 1.55rem/1.16 var(--ts-font-serif);letter-spacing:-.01em}
+.tp-dashboard .tp-camp .role{margin:.35rem 0 .15rem;font:500 .82rem var(--ts-font-sans);color:#d8bd8f}
+.tp-dashboard .tp-camp .meta{min-height:1.35em;margin:.25rem 0 0;color:#aaa196;font:400 .78rem/1.35 var(--ts-font-sans)}
+.tp-dashboard .tp-camp .blurb{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.8em;margin:.55rem 1rem .9rem;color:#c4baad;font:400 .9rem/1.45 var(--ts-font-serif)}
+.tp-dashboard .tp-camp .blurb.norecap{color:#81796f}
+.tp-dashboard .tp-camp .foot{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin:auto 1rem 0;padding-top:.8rem;border-top:1px solid var(--tessera-line)}
+.tp-dashboard .tp-camp .tp-code{border:0;background:transparent;padding:.25rem 0;color:#cbb58e}
+.tp-dashboard .tp-camp .tp-code span{color:#a79c8d}
+.tp-dashboard .tp-camp .open{color:#e0cba8;font:500 .9rem var(--ts-font-sans)}
+.tp-dashboard .tp-entry{width:min(760px,calc(100vw - 2rem));max-height:min(90vh,900px);overflow-y:auto;border-radius:2px;border:1px solid rgba(226,207,176,.32);background:#1d1d20;box-shadow:0 28px 90px rgba(0,0,0,.65)}
+.tp-dashboard .tp-entry-hero{min-height:14rem;padding:2rem;border-bottom:1px solid var(--tessera-line)}
+.tp-dashboard .tp-entry-body{padding:1.5rem 2rem .5rem}
+.tp-dashboard .tp-entry-foot{justify-content:flex-end;flex-wrap:wrap;padding:1.2rem 2rem 1.6rem;border-top:1px solid var(--tessera-line);margin-top:1rem}
+.tp-dashboard .tp-entry-foot .tp-entry-docs{margin-right:auto}
+@media(max-width:900px){.tp-land main>.tp-hero{min-height:720px;padding:4rem 6vw}.tp-dashboard .tp-grid-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}}
+@media(max-width:600px){.tp-land main>.tp-hero{min-height:660px;padding:3rem 1.2rem}.tp-land main>.tp-hero::after{background:linear-gradient(90deg,rgba(23,23,25,.94),rgba(23,23,25,.56)),linear-gradient(0deg,#171719,transparent 45%)}.tp-land .tp-news{align-items:flex-start;flex-wrap:wrap}.tp-land .tp-news .go{width:100%;padding-left:0}.tp-dashboard .tp-home{padding:1.5rem 1rem 3rem}.tp-dashboard .tp-grid-cards{grid-template-columns:1fr;gap:.9rem}.tp-dashboard .tp-entry-body{padding:1.1rem 1.2rem .4rem}.tp-dashboard .tp-entry-foot{padding:1rem 1.2rem 1.2rem}.tp-dashboard .tp-entry-foot .tp-entry-docs{width:100%;margin:0;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.tp-dashboard .tp-camp,.tp-dashboard .tp-camp-scene{transition:none!important}}

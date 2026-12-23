@@ -51,7 +51,7 @@ export function registerTransferRoutes(app: Express): void {
         await prisma.campaign.delete({ where: { id: campaign.id } });
         throw e;
       }
-      res.status(201).json({ campaign: { id: campaign.id, name: campaign.name, code: campaign.code, role: 'GM', visibility: 'private', theme: imported.theme, memberCount: 1 } });
+      res.status(201).json({ campaign: { id: campaign.id, name: campaign.name, code: campaign.code, role: 'GM', visibility: 'private', theme: imported.theme, memberCount: 1, createdAt: new Date().toISOString() } });
     } catch (e) { next(e); }
   });
 }

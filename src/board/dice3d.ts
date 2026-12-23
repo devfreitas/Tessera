@@ -140,6 +140,7 @@ function faceMaterial(sides: number, faceIdx: number, value: number, look: Look,
   const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.22 });
   matCache.set(key, m); return m;
 }
+
 /** coordenadas de textura (0–1) dos vértices de uma face; o número fica no centro, "para cima" = direção de um vértice */
 function faceUV(sh: Shape, f: Face): [number, number][] {
   const p0 = sh.verts[f.idx[0]].clone().sub(f.c), u = p0.clone().normalize(), w = new THREE.Vector3().crossVectors(f.n, u);

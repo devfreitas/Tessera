@@ -117,7 +117,7 @@ export const DemoShow: React.FC<Props> = () => {
         setGm(g => ({ ...g, x: c + .5, y: 6 }));
         await wait(520);
       }
-      say('Mestre', '#E5B83B', 'Um orc ruge no fundo da sala!');
+      say('Mestre', '#E5B83B', 'Um orc ruge no fundo da sala.');
       await wait(1500); setTurn(3);
 
       // ---- 4. área ----
@@ -142,9 +142,9 @@ export const DemoShow: React.FC<Props> = () => {
 
       // ---- 6. conversa ----
       setCaption('Chat e rolagens para todos na mesa');
-      say('Aria', '#E74C3C', v === 20 ? 'Crítico! Vai doer…' : 'Acertei! Kael, cubra a porta.');
+      say('Aria', '#E74C3C', v === 20 ? 'Crítico. Vai doer…' : 'Acertei. Kael, cubra a porta.');
       await wait(1500); say('Kael', '#3498DB', 'Pode deixar.');
-      await wait(1500); say('Mestre', '#E5B83B', 'O orc avança. Iniciativa!'); setTurn(3);
+      await wait(1500); say('Mestre', '#E5B83B', 'O orc avança. Iniciativa.'); setTurn(3);
       await wait(2000);
 
       // ---- 7. tema ----
@@ -179,11 +179,19 @@ export const DemoShow: React.FC<Props> = () => {
         <div className="tp-show-main">
           <div className="tp-demo-board tp-show-board" aria-hidden="true">
             <svg className="walls" viewBox={`0 0 ${COLS} ${ROWS}`} preserveAspectRatio="none">
+              <defs>
+                <pattern id="demo-grid" width="1" height="1" patternUnits="userSpaceOnUse">
+                  <path d="M 1 0 L 0 0 0 1" fill="none" style={{ stroke: 'var(--d-line)' }} strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                </pattern>
+              </defs>
+              <rect width={COLS} height={ROWS} fill="url(#demo-grid)" style={{ stroke: 'none' }} />
               {ROOMS.map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} />)}
               <line className="door" x1={9} y1={5.1} x2={9} y2={5.9} />
             </svg>
             {pawns.map(p => (
-              <span key={p.id} className={`pawn${p.name === ORDER[turn].n && !p.gone ? ' turn' : ''}${p.gone ? ' gone' : ''}`} style={{ left: pct(p.col, COLS), top: pct(p.row, ROWS), background: p.color }}>{p.name.slice(0, 2)}</span>
+              <span key={p.id} className="pawn-slot" style={{ transform: `translate(${p.col * 100}%, ${p.row * 100}%)` }}>
+                <span className={`pawn${p.name === ORDER[turn].n && !p.gone ? ' turn' : ''}${p.gone ? ' gone' : ''}`} style={{ background: p.color }}>{p.name.slice(0, 2)}</span>
+              </span>
             ))}
             {area && (
               <>
@@ -204,15 +212,19 @@ export const DemoShow: React.FC<Props> = () => {
                 {die.total !== undefined && <b>{die.total}</b>}
               </div>
             )}
-            <span className={`dcur gm${gm.show ? ' on' : ''}`} style={{ left: pct(gm.x, COLS), top: pct(gm.y, ROWS) }}><svg viewBox="0 0 16 20"><path d="M1 1l13 8.5-5.5 1.3L6 17z" /></svg><em>Mestre</em></span>
-            <span className={`dcur pl${pl.show ? ' on' : ''}`} style={{ left: pct(pl.x, COLS), top: pct(pl.y, ROWS) }}><svg viewBox="0 0 16 20"><path d="M1 1l13 8.5-5.5 1.3L6 17z" /></svg><em>Aria</em></span>
+            <span className={`dcur-slot${gm.show ? ' on' : ''}`} style={{ transform: `translate(${gm.x * 100}%, ${gm.y * 100}%)` }}>
+              <span className="dcur gm"><svg viewBox="0 0 16 20"><path d="M1 1l13 8.5-5.5 1.3L6 17z" /></svg><em>Mestre</em></span>
+            </span>
+            <span className={`dcur-slot${pl.show ? ' on' : ''}`} style={{ transform: `translate(${pl.x * 100}%, ${pl.y * 100}%)` }}>
+              <span className="dcur pl"><svg viewBox="0 0 16 20"><path d="M1 1l13 8.5-5.5 1.3L6 17z" /></svg><em>Aria</em></span>
+            </span>
           </div>
 
           <aside className="tp-show-side" aria-hidden="true">
             <h4>Dados</h4>
             <ul className="log">
               {rolls.length === 0 && <li className="none">Sem rolagens ainda</li>}
-              {rolls.map(r => <li key={r.id} className={r.tag}><b>{r.total}</b><span>{r.who} · {r.label} <small>{r.detail}</small></span>{r.tag && <em>{r.tag === 'crit' ? 'Crítico!' : 'Falha'}</em>}</li>)}
+              {rolls.map(r => <li key={r.id} className={r.tag}><b>{r.total}</b><span>{r.who} · {r.label} <small>{r.detail}</small></span>{r.tag && <em>{r.tag === 'crit' ? 'Crítico' : 'Falha'}</em>}</li>)}
             </ul>
             <h4>Chat</h4>
             <ul className="chat">

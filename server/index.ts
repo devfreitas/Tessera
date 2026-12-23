@@ -7,6 +7,7 @@ import type { ClientMsg } from '../src/shared/types';
 import helmet from 'helmet';
 import { getSessionFromCookieHeader, registerAuthRoutes, startSessionCleanup } from './auth';
 import { registerCampaignRoutes } from './campaigns';
+import { registerFeedbackRoutes } from './feedback';
 import { registerTransferRoutes } from './transferRoutes';
 import { prisma } from './db';
 import { DIST_DIR, MAX_ROOMS, PORT } from './config';
@@ -16,6 +17,7 @@ import { recordSessionEnd } from './sessionLog';
 import { sendChatHistory, sendHandoutsTo, sendPlayers } from './social';
 import { allowMessage, hashPid, send, stateMsg } from './net';
 import { normalizeSettings } from '../src/shared/settings';
+import { displayName } from '../src/shared/profile';
 import { type Client, type Role, flush, getRoom, rooms } from './room';
 import { store } from './store';
 
@@ -40,9 +42,14 @@ app.use(helmet({
   },
 }));
 registerTransferRoutes(app);   // antes do json global: a importação tem limite de corpo próprio
+// só as rotas que recebem imagem aceitam corpo grande; o resto da API fica em 32kb
+app.use('/api/campaigns/:id/archive', express.json({ limit: '1.5mb' }));
+app.use('/api/campaigns/:id/avatar', express.json({ limit: '200kb' }));
+app.use('/api/auth/profile', express.json({ limit: '200kb' }));
 app.use(express.json({ limit: '32kb' }));
 registerAuthRoutes(app);
 registerCampaignRoutes(app);
+registerFeedbackRoutes(app);
 app.use('/api', (err: unknown, _req: Request, res: Response, next: NextFunction) => {
   console.error('api', err);
   if (res.headersSent) return next(err);
@@ -77,12 +84,13 @@ wss.on('connection', async (socket, req) => {
     const name: string = campaign.id;                    // a sala é identificada pelo id da partida
     if (!rooms.has(name) && rooms.size >= MAX_ROOMS) { ws.close(1013, 'cheio'); return; }
     ws.userId = session.user.id;
-    ws.displayName = session.user.name;
+    ws.displayName = displayName(session.user);
     ws.role = membership.role as Role;
     ws.pidHash = hashPid(session.user.id);
     const room = getRoom(name);
     await room.ready;
     room.clients.add(ws);
+    if (room.sessionActive) room.sessionUsers?.add(ws.userId);
     room.theme = campaign.theme;
     room.settings = normalizeSettings((campaign as { settings?: unknown }).settings);
     // campanha nova com tamanho padrão escolhido: o primeiro cenário, ainda intocado, já nasce nesse tamanho

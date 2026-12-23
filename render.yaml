@@ -23,3 +23,19 @@ services:
         sync: false
       - key: UPSTASH_REDIS_REST_TOKEN
         sync: false
+      # endereço público do site (usado no link dos e-mails)
+      - key: APP_URL
+        sync: false
+      # EmailJS (ver docs/EMAIL.md). Final 1: fim de partida; final 2: formulário
+      - key: EMAILJS_PUBLIC_KEY
+        sync: false
+      - key: EMAILJS_PRIVATE_KEY
+        sync: false
+      - key: EMAILJS_SERVICE_ID_1
+        sync: false
+      - key: EMAILJS_TEMPLATE_ID_1
+        sync: false
+      - key: EMAILJS_SERVICE_ID_2
+        sync: false
+      - key: EMAILJS_TEMPLATE_ID_2
+        sync: false

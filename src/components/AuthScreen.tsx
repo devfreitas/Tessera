@@ -1,6 +1,5 @@
 import React, { FormEvent, useMemo, useState } from 'react';
-import { ArrowRight, TriangleAlert } from 'lucide';
-import { Icon } from './Icon';
+import { ArrowRightIcon, WarningCircleIcon } from './PhosphorIcons';
 import { FogBackground } from './FogBackground';
 import { TesseraLogo } from './TesseraLogo';
 import './portal.css';
@@ -76,6 +75,8 @@ const PasswordField: React.FC<PasswordFieldProps> = ({ id, label, value, onChang
   );
 };
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export const AuthScreen: React.FC<AuthScreenProps> = ({
   initialMode = 'signin', inviteCode, onBackToLanding, onSubmit, busy, externalError, onClearError,
 }) => {
@@ -85,6 +86,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [localError, setLocalError] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [nameError, setNameError] = useState('');
 
   React.useEffect(() => { setMode(initialMode); }, [initialMode]);
 
@@ -98,19 +101,35 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
   const switchMode = (next: 'signin' | 'signup') => {
     if (next === mode) return;
-    setMode(next); setLocalError(''); onClearError(); setConfirmPassword('');
+    setMode(next); setLocalError(''); setEmailError(''); setNameError(''); onClearError(); setConfirmPassword('');
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setLocalError(''); onClearError();
+    setLocalError(''); setEmailError(''); setNameError(''); onClearError();
     const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    if (mode === 'signup' && (trimmedName.length < 2 || trimmedName.length > 60)) {
+      const msg = 'Informe um nome entre 2 e 60 caracteres.';
+      setNameError(msg);
+      setLocalError(msg);
+      return;
+    }
+    if (!trimmedEmail || !EMAIL_REGEX.test(trimmedEmail)) {
+      const msg = 'Informe um endereço de email válido.';
+      setEmailError(msg);
+      setLocalError(msg);
+      return;
+    }
+    if (!password) {
+      setLocalError('Informe a sua senha para continuar.');
+      return;
+    }
     if (mode === 'signup') {
-      if (trimmedName.length < 2 || trimmedName.length > 60) { setLocalError('Informe um nome entre 2 e 60 caracteres.'); return; }
       if (!checks.length) { setLocalError('A senha precisa ter entre 10 e 128 caracteres.'); return; }
       if (password !== confirmPassword) { setLocalError('As senhas digitadas não coincidem.'); return; }
     }
-    await onSubmit({ mode, name: mode === 'signup' ? trimmedName : undefined, email: email.trim(), password });
+    await onSubmit({ mode, name: mode === 'signup' ? trimmedName : undefined, email: trimmedEmail, password });
   };
 
   const signin = mode === 'signin';
@@ -119,8 +138,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     <div className="tessera-portal tp-root tp-site">
       <FogBackground />
 
-      <header className="tp-nav">
-        <a href="/" onClick={e => { if (onBackToLanding) { e.preventDefault(); onBackToLanding(); } }} aria-label="Tessera — início">
+      <header className="tp-nav tessera-nav">
+        <a href="/" onClick={e => { if (onBackToLanding) { e.preventDefault(); onBackToLanding(); } }} aria-label="Tessera, início">
           <TesseraLogo size="sm" />
         </a>
         {onBackToLanding && (
@@ -137,23 +156,25 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           </div>
 
           <div key={mode} className="tp-form-wrap">
-            <h1 id="tp-auth-title">{signin ? 'Bem-vindo de volta' : 'Crie sua conta'}</h1>
-            <p className="lead">{signin ? 'Entre para continuar suas campanhas.' : 'Leva menos de um minuto. Sem complicação.'}</p>
+            <h1 id="tp-auth-title">{signin ? 'Entre na sua conta' : 'Crie sua conta'}</h1>
+            <p className="lead">{signin ? 'Continue suas campanhas no ponto em que parou.' : 'Leva menos de um minuto. Sem complicação.'}</p>
             {inviteCode && <div className="tp-invite"><span className="tp-eyebrow">Convite · {inviteCode}</span></div>}
 
             <form className="tp-form" onSubmit={handleSubmit} noValidate>
               {!signin && (
                 <div className="tp-field">
                   <label htmlFor="ts-name">Nome</label>
-                  <input id="ts-name" className="tp-input" type="text" value={name} onChange={e => setName(e.target.value)}
-                    placeholder="Como você será chamado na mesa" autoComplete="name" minLength={2} maxLength={60} required disabled={busy} />
+                  <input id="ts-name" className="tp-input" type="text" value={name} onChange={e => { setName(e.target.value); if (nameError) { setNameError(''); setLocalError(''); } }}
+                    placeholder="Como você será chamado na mesa" autoComplete="name" minLength={2} maxLength={60} aria-invalid={Boolean(nameError)} aria-describedby={nameError ? 'ts-name-error' : undefined} required disabled={busy} />
+                  {nameError && <p id="ts-name-error" className="mt-1 text-xs text-[#F2B8B0]">{nameError}</p>}
                 </div>
               )}
 
               <div className="tp-field">
-                <label htmlFor="ts-email">E-mail</label>
-                <input id="ts-email" className="tp-input" type="email" value={email} onChange={e => setEmail(e.target.value)}
-                  placeholder="voce@exemplo.com" autoComplete="email" required disabled={busy} />
+                <label htmlFor="ts-email">Email</label>
+                <input id="ts-email" className="tp-input" type="email" value={email} onChange={e => { setEmail(e.target.value); if (emailError) { setEmailError(''); setLocalError(''); } }}
+                  placeholder="voce@exemplo.com" autoComplete="email" aria-invalid={Boolean(emailError)} aria-describedby={emailError ? 'ts-email-error' : undefined} required disabled={busy} />
+                {emailError && <p id="ts-email-error" className="mt-1 text-xs text-[#F2B8B0]">{emailError}</p>}
               </div>
 
               <PasswordField id="ts-password" label="Senha" value={password} onChange={setPassword} disabled={busy}
@@ -173,7 +194,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
               {displayError && (
                 <div role="alert" className="tp-error" key={displayError}>
-                  <Icon node={TriangleAlert} /><span>{displayError}</span>
+                  <WarningCircleIcon size={18} /><span>{displayError}</span>
                 </div>
               )}
 
@@ -181,7 +202,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 {busy ? (
                   <><span className="tp-spin" /><span>{signin ? 'Entrando…' : 'Criando conta…'}</span></>
                 ) : (
-                  <><span>{signin ? 'Entrar' : 'Criar conta'}</span><Icon node={ArrowRight} className="arr" /></>
+                  <><span>{signin ? 'Entrar' : 'Criar conta'}</span><ArrowRightIcon size={18} className="arr" /></>
                 )}
               </button>
             </form>

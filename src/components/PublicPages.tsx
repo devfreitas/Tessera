@@ -1,49 +1,30 @@
 import React from 'react';
-import { ArrowRight } from 'lucide';
-import { Icon } from './Icon';
+import { ArrowRightIcon } from './PhosphorIcons';
+import { FeedbackForm, type Viewer } from './FeedbackForm';
 import { PageId, SITE, pagePath } from '../siteConfig';
-import { FogBackground } from './FogBackground';
-import { SiteFooter } from './SiteFooter';
-import { TesseraLogo } from './TesseraLogo';
+import { SiteFoot, SiteNav, type SectionId } from './SiteChrome';
 
 interface ShellProps {
   current?: PageId;
-  title: string; lead?: string; wide?: boolean; children: React.ReactNode;
-  isAuthenticated: boolean; onHome: () => void; onGoSignIn: () => void; onGoSignUp: () => void; onGoDashboard: () => void;
-  onOpenPage: (id: PageId) => void; onOpenDemo: () => void; onLanding: () => void;
+  title: string; lead?: string; children: React.ReactNode;
+  isAuthenticated: boolean; onGoSignIn: () => void; onGoSignUp: () => void; onGoDashboard: () => void;
+  onOpenPage: (id: PageId) => void; onOpenSection: (id: SectionId) => void; onLanding: () => void;
 }
 
-/** moldura das páginas públicas: mesma identidade da landing (fundo, barra, rodapé) */
+/** moldura das páginas públicas: a mesma barra e o mesmo rodapé da página inicial */
 const PageShell: React.FC<ShellProps> = (p) => (
-  <div className="tessera-portal tp-root tp-site">
-    <FogBackground />
-    <header className="tp-nav">
-      <a href="/" onClick={(e) => { e.preventDefault(); p.onLanding(); }} aria-label="Tessera — início"><TesseraLogo size="sm" /></a>
-      <nav className="tp-nav-links" aria-label="Principal">
-        <button type="button" onClick={p.onHome}>Início</button>
-        <button type="button" className={p.current === 'sobre' ? 'cur' : ''} onClick={() => p.onOpenPage('sobre')}>Sobre</button>
-        <button type="button" className={p.current === 'contribuir' ? 'cur' : ''} onClick={() => p.onOpenPage('contribuir')}>Como contribuir</button>
-        <button type="button" className={p.current === 'privacidade' ? 'cur' : ''} onClick={() => p.onOpenPage('privacidade')}>Política de privacidade</button>
-        <button type="button" className={p.current === 'termos' ? 'cur' : ''} onClick={() => p.onOpenPage('termos')}>Termos de uso</button>
-      </nav>
-      <div className="actions">
-        {p.isAuthenticated ? (
-          <button type="button" className="tp-btn primary sm" onClick={p.onGoDashboard}>Minhas campanhas <Icon node={ArrowRight} className="arr" /></button>
-        ) : (
-          <>
-            <button type="button" className="tp-btn ghost sm" onClick={p.onGoSignIn}>Entrar</button>
-            <button type="button" className="tp-btn primary sm hide-sm" onClick={p.onGoSignUp}>Criar conta</button>
-          </>
-        )}
+  <div className="tl-page tl-docpage">
+    <a className="tl-skip" href="#conteudo">Pular para o conteúdo</a>
+    <SiteNav solid current={p.current} isAuthenticated={p.isAuthenticated} onBrand={p.onLanding} onSection={p.onOpenSection}
+      onOpenPage={p.onOpenPage} onSignIn={p.onGoSignIn} onSignUp={p.onGoSignUp} onDashboard={p.onGoDashboard} />
+    <main id="conteudo" className="tl-wrap tl-doc">
+      <div className="tl-doc-head">
+        <h1>{p.title}</h1>
+        {p.lead && <p>{p.lead}</p>}
       </div>
-    </header>
-    <main className={`tp-page ${p.wide ? 'wide' : ''}`}>
-      <button type="button" className="tp-backbtn" onClick={p.onHome}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>Voltar ao início</button>
-      <h1 className="tp-page-title">{p.title}</h1>
-      {p.lead && <p className="tp-page-lead">{p.lead}</p>}
       {p.children}
     </main>
-    <SiteFooter onOpenPage={p.onOpenPage} onOpenDemo={p.onOpenDemo} />
+    <SiteFoot onBrand={p.onLanding} onSection={p.onOpenSection} onOpenPage={p.onOpenPage} />
   </div>
 );
 
@@ -53,13 +34,13 @@ const Contact: React.FC = () => SITE.contactEmail
 
 const About: React.FC = () => (
   <>
-    <section className="tp-prose">
+    <section className="tl-prose">
       <h2>O que é</h2>
       <p>Tessera é uma mesa virtual de RPG que roda no navegador. O Mestre monta cenários, posiciona personagens e controla o que cada jogador enxerga; os jogadores entram por um código de convite, sem instalar nada. Tudo acontece em tempo real.</p>
       <h2>No que acreditamos</h2>
       <ul>
         <li><b>Começar deve ser simples.</b> Criar uma campanha leva um minuto, e entrar numa mesa leva um código.</li>
-        <li><b>O Mestre manda na mesa.</b> Peões escondidos e áreas sob neblina nem chegam ao navegador dos jogadores: quem decide o que é visto é o servidor, não a tela.</li>
+        <li><b>O Mestre manda na mesa.</b> Peões escondidos ou sob a neblina nem chegam ao navegador dos jogadores: quem decide quais peões cada um recebe é o servidor. A imagem do cenário é enviada inteira e a neblina a cobre na tela.</li>
         <li><b>Sua campanha é sua.</b> Dá para exportar tudo num arquivo e importar de volta, sem ficar preso a uma conta.</li>
         <li><b>Código aberto.</b> O projeto é licenciado sob MIT. Qualquer pessoa pode ler, hospedar a própria mesa e contribuir.</li>
       </ul>
@@ -73,8 +54,9 @@ const About: React.FC = () => (
   </>
 );
 
-const Contribute: React.FC = () => (
-  <section className="tp-prose">
+const Contribute: React.FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
+  <div className="tl-prose">
+    <FeedbackForm viewer={viewer} />
     <h2>Formas de ajudar</h2>
     <ul>
       <li><b>Jogue e conte o que achou.</b> Usar numa mesa de verdade é a melhor forma de achar problemas.</li>
@@ -97,27 +79,30 @@ npm run dev          # front-end`}</code></pre>
     <p>Esperamos respeito entre todas as pessoas do projeto. As regras estão no <code>CODE_OF_CONDUCT.md</code>.</p>
     <h2>Segurança</h2>
     <p>Achou uma vulnerabilidade? Não abra uma issue pública. Siga as instruções do <code>SECURITY.md</code> para relatar em privado.</p>
-    {SITE.repoUrl && <p><a className="tp-btn primary" href={SITE.repoUrl} target="_blank" rel="noopener noreferrer">Abrir o repositório <Icon node={ArrowRight} className="arr" /></a></p>}
-  </section>
+    {SITE.repoUrl && <p><a className="tl-btn fill" href={SITE.repoUrl} target="_blank" rel="noopener noreferrer">Abrir o repositório <ArrowRightIcon size={16} className="arr" /></a></p>}
+  </div>
 );
 
 const Privacy: React.FC = () => (
-  <section className="tp-prose">
-    <p className="tp-note">Última atualização: {SITE.updated}. Este texto descreve o que o software faz com os seus dados. Quem hospeda uma instância do Tessera é responsável por conferi-lo e adaptá-lo à sua operação.</p>
+  <section className="tl-prose">
+    <p className="tl-note">Última atualização: {SITE.updated}. Este texto descreve o que o software faz com os seus dados. Quem hospeda uma instância do Tessera é responsável por conferi-lo e adaptá-lo à sua operação.</p>
     <h2>Dados que guardamos</h2>
     <ul>
-      <li><b>Conta:</b> nome, e-mail e senha. A senha é guardada apenas como um hash (scrypt); nós não conseguimos ler a sua senha.</li>
+      <li><b>Conta:</b> nome, e-mail e senha, além do apelido e da foto de perfil, se você os adicionar. A senha é guardada apenas como um hash (scrypt); nós não conseguimos ler a sua senha.</li>
       <li><b>Login:</b> um cookie de sessão, usado só para manter você conectado (dura 30 dias ou até você sair). Não usamos cookies de publicidade nem de análise.</li>
-      <li><b>Campanhas:</b> nome, código de convite, tema, quem participa e com qual papel (Mestre ou jogador) e o resumo da última sessão.</li>
+      <li><b>Campanhas:</b> nome, código de convite, tema, quem participa e com qual papel (Mestre ou jogador), o resumo da última sessão e a foto da campanha, quando o Mestre envia uma.</li>
+      <li><b>Feedback:</b> o que você escreve no formulário da página Contribuir (mensagem e, se quiser, nome e e-mail) é enviado por e-mail a quem cuida do Tessera e não é gravado no banco de dados.</li>
       <li><b>Conteúdo da mesa:</b> cenários, imagens, peões, documentos, fichas, notas e macros que você cria. Imagens e textos enviados ficam guardados enquanto a campanha existir.</li>
       <li><b>Chat e histórico de dados:</b> ficam apenas na memória do servidor enquanto a mesa está aberta e não são gravados.</li>
     </ul>
     <h2>Quem vê o quê</h2>
-    <p>Os participantes de uma campanha veem o seu <b>nome</b> e o seu papel. O seu <b>e-mail não é exibido</b> a outros participantes. O Mestre vê o conteúdo da campanha; fichas e macros só são entregues ao dono e, no caso das fichas, ao Mestre.</p>
+    <p>Os participantes de uma campanha veem o seu <b>apelido</b> (ou o nome, se não houver apelido), a sua foto de perfil e o seu papel. O seu <b>e-mail não é exibido</b> a outros participantes. Capítulos da história, perfis de personagens e imagens publicados no arquivo da campanha são compartilhados com todos os seus participantes. Documentos e fichas seguem as permissões próprias da mesa; fichas e macros só são entregues ao dono e, no caso das fichas, ao Mestre.</p>
     <h2>Serviços de terceiros</h2>
     <ul>
       <li><b>Hospedagem:</b> a aplicação, o banco de dados e o estado das mesas rodam em provedores de nuvem. Nesta instância: Render (aplicação), Neon (PostgreSQL) e Upstash (estado do tabuleiro).</li>
+      <li><b>E-mail:</b> usamos o EmailJS para enviar o pedido de feedback quando o Mestre finaliza uma sessão e para entregar as mensagens do formulário. No primeiro caso, ele recebe o seu e-mail, o seu apelido ou nome, o seu papel, o nome da campanha, a data e a duração da sessão.</li>
       <li><b>Fontes:</b> as páginas carregam fontes do Google Fonts. Ao abri-las, o seu navegador se conecta aos servidores do Google, que recebem o seu endereço IP.</li>
+      <li><b>Imagens:</b> a paisagem no fim da página inicial é carregada do Unsplash, que também recebe o seu endereço IP.</li>
     </ul>
     <p>Não vendemos nem cedemos os seus dados para publicidade, e não usamos ferramentas de rastreamento ou análise de uso.</p>
     <h2>Por quanto tempo</h2>
@@ -132,8 +117,8 @@ const Privacy: React.FC = () => (
 );
 
 const Terms: React.FC = () => (
-  <section className="tp-prose">
-    <p className="tp-note">Última atualização: {SITE.updated}. Ao criar uma conta ou usar o Tessera, você concorda com estes termos. Quem hospeda uma instância é responsável por adaptá-los à sua operação.</p>
+  <section className="tl-prose">
+    <p className="tl-note">Última atualização: {SITE.updated}. Ao criar uma conta ou usar o Tessera, você concorda com estes termos. Quem hospeda uma instância é responsável por adaptá-los à sua operação.</p>
     <h2>O serviço</h2>
     <p>O Tessera é uma mesa virtual de RPG oferecida como está, sem garantia de disponibilidade. O serviço pode ficar fora do ar, mudar ou ser encerrado, e recursos podem ser alterados. Recomendamos exportar suas campanhas de tempos em tempos.</p>
     <h2>Sua conta</h2>
@@ -159,19 +144,19 @@ const Terms: React.FC = () => (
   </section>
 );
 
-const COPY: Record<PageId, { title: string; lead: string; body: React.ReactNode }> = {
+const COPY: Record<PageId, { title: string; lead: string; body?: React.ReactNode }> = {
   sobre: { title: 'Sobre o Tessera', lead: 'Uma mesa de RPG simples de começar, justa com o Mestre e aberta para todo mundo.', body: <About /> },
-  contribuir: { title: 'Como contribuir', lead: 'O Tessera é feito por quem joga. Veja como ajudar, de um relato de bug a um Pull Request.', body: <Contribute /> },
+  contribuir: { title: 'Como contribuir', lead: 'O Tessera é feito por quem joga. Veja como ajudar, de um comentário sobre a última partida a um Pull Request.' },
   privacidade: { title: 'Política de privacidade', lead: 'O que guardamos, para quê, e como você controla.', body: <Privacy /> },
   termos: { title: 'Termos de uso', lead: 'As regras de convivência e de uso do serviço.', body: <Terms /> },
 };
 
 export interface PublicPageProps {
-  page: PageId; isAuthenticated: boolean;
-  onHome: () => void; onGoSignIn: () => void; onGoSignUp: () => void; onGoDashboard: () => void; onOpenPage: (id: PageId) => void; onOpenDemo: () => void; onLanding: () => void;
+  page: PageId; isAuthenticated: boolean; viewer?: Viewer | null;
+  onGoSignIn: () => void; onGoSignUp: () => void; onGoDashboard: () => void; onOpenPage: (id: PageId) => void; onOpenSection: (id: SectionId) => void; onLanding: () => void;
 }
 
-export const PublicPage: React.FC<PublicPageProps> = ({ page, ...rest }) => {
+export const PublicPage: React.FC<PublicPageProps> = ({ page, viewer, ...rest }) => {
   const c = COPY[page];
-  return <PageShell {...rest} current={page} title={c.title} lead={c.lead}>{c.body}</PageShell>;
+  return <PageShell {...rest} current={page} title={c.title} lead={c.lead}>{page === 'contribuir' ? <Contribute viewer={viewer} /> : c.body}</PageShell>;
 };

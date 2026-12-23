@@ -69,3 +69,7 @@ O plano gratuito do Render desliga o serviço após 15 min sem tráfego, e o pri
 - O `/healthz` não consulta o banco, então o Neon continua dormindo quando ninguém joga (o que poupa horas de computação gratuitas).
 - O Render pode desaprovar esse uso em planos gratuitos. A alternativa estável é um plano pago do web service.
 - Reinícios e deploys derrubam as conexões WebSocket; o cliente reconecta sozinho.
+
+## E-mails de feedback
+
+Opcional. As variáveis do EmailJS e os dois modelos estão descritos em [EMAIL.md](EMAIL.md).

@@ -19,7 +19,7 @@
   --ts-success: #79B889;
   --ts-success-bg: rgba(121, 184, 137, 0.1);
   --ts-font-serif: 'Cormorant Garamond', Georgia, serif;
-  --ts-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --ts-font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
 }
 
 /* Base visual isolada (não força display:flex para permitir grid no AuthScreen) */

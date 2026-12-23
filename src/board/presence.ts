@@ -1,4 +1,4 @@
-// Quem está na mesa agora: botão com a contagem na barra superior e uma lista ao clicar.
+// Quem está na mesa agora: botão de participantes e lista de pessoas conectadas.
 import type { PlayerInfo } from '../shared/types';
 import { $, esc, toast } from './dom';
 import { S } from './state';
@@ -22,15 +22,14 @@ export function setPresence(players: PlayerInfo[]): void {
 
 function render(): void {
   const n = list.length;
-  $('presenceCount').textContent = String(n);
-  $('presenceBtn').title = n === 1 ? 'Só você está na mesa' : `${n} pessoas na mesa agora`;
+  $('presenceBtn').title = 'Ver participantes online';
   $('presenceList').innerHTML = list.map(p => {
     const mine = S.tokens.find(t => t.owner === p.id && !t.staged)?.name;
     return `<li><span class="pr-av" style="--h:${hue(p.id)}">${esc(initials(p.name))}<i class="pr-dot"></i></span>
       <span class="pr-tx"><b>${esc(p.name)}${p.id === S.me ? ' <em>(você)</em>' : ''}</b>${mine ? `<small>joga com ${esc(mine)}</small>` : ''}</span>
       ${p.role === 'GM' ? '<span class="pr-gm">Mestre</span>' : ''}</li>`;
   }).join('') || '<li class="pr-empty">Ninguém por aqui.</li>';
-  $('presenceHead').textContent = `Na mesa agora · ${n}`;
+  $('presenceHead').textContent = `${n} ${n === 1 ? 'pessoa online' : 'pessoas online'}`;
 }
 /** atualiza a lista quando mudam os personagens (o nome “joga com” vem deles) */
 export const refreshPresence = (): void => { if (known) render(); };
@@ -42,7 +41,17 @@ export function initPresence(): void {
     e.stopPropagation();
     const open = !pop.classList.contains('open');
     pop.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open));
-    if (open) { render(); const r = btn.getBoundingClientRect(); pop.style.top = r.bottom + 8 + 'px'; pop.style.right = Math.max(8, innerWidth - r.right) + 'px'; }
+    if (open) {
+      render();
+      const r = btn.getBoundingClientRect();
+      const margin = 8;
+      const width = pop.offsetWidth;
+      const left = Math.max(margin, Math.min(r.right - width, innerWidth - width - margin));
+      const top = Math.max(margin, Math.min(r.bottom + margin, innerHeight - pop.offsetHeight - margin));
+      pop.style.left = `${left}px`;
+      pop.style.right = 'auto';
+      pop.style.top = `${top}px`;
+    }
   };
   document.addEventListener('click', e => { if (!pop.contains(e.target as Node)) close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });

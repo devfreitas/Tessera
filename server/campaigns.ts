@@ -4,7 +4,10 @@ import { authMiddleware, joinRateLimit } from './auth';
 import { prisma } from './db';
 import { kickUser, purgeCampaignState, rooms, setRoomSettings, setRoomTheme } from './room';
 import { normalizeSettings } from '../src/shared/settings';
+import { applyMapSize } from './resize';
 import { DEFAULT_THEME, isThemeId } from '../src/shared/themes';
+import { parseAvatar } from '../src/shared/avatar';
+import { displayName } from '../src/shared/profile';
 
 const CODE_RE = /^[A-Z0-9]{6,12}$/;
 const newCode = () => crypto.randomBytes(4).toString('hex').toUpperCase();
@@ -37,6 +40,7 @@ export function registerCampaignRoutes(app: Express): void {
           id: m.campaign.id, name: m.campaign.name, code: m.campaign.code, role: m.role,
           visibility: String(m.campaign.visibility).toLowerCase(), theme: m.campaign.theme, memberCount: m.campaign._count.members,
           settings: normalizeSettings((m.campaign as { settings?: unknown }).settings),
+          avatar: m.campaign.avatarData ?? null, createdAt: m.campaign.createdAt.toISOString(),
           recap: m.campaign.recap ?? '', recapAt: m.campaign.recapAt?.toISOString() ?? null,
           lastSessionAt: m.campaign.lastSessionAt?.toISOString() ?? null, lastSessionSecs: m.campaign.lastSessionSecs ?? null,
         })),
@@ -57,7 +61,7 @@ export function registerCampaignRoutes(app: Express): void {
         } catch (e) { if (!isUniqueViolation(e) || attempt === 4) throw e; }
       }
       if (!campaign) throw new Error('Não foi possível gerar o código da partida.');
-      res.status(201).json({ campaign: { id: campaign.id, name: campaign.name, code: campaign.code, role: 'GM', visibility: 'private', theme, memberCount: 1 } });
+      res.status(201).json({ campaign: { id: campaign.id, name: campaign.name, code: campaign.code, role: 'GM', visibility: 'private', theme, memberCount: 1, createdAt: new Date().toISOString() } });
     } catch (error) { next(error); }
   });
 
@@ -92,8 +96,8 @@ export function registerCampaignRoutes(app: Express): void {
     try {
       const campaignId = String(req.params.id);
       if (!await membershipOf(campaignId, req.user!.id)) { res.status(403).json({ message: 'Você não participa desta partida.' }); return; }
-      const members = await prisma.campaignMember.findMany({ where: { campaignId }, include: { user: { select: { id: true, name: true } } } });
-      res.json({ members: members.map(m => ({ id: m.user.id, name: m.user.name, role: m.role })) });
+      const members = await prisma.campaignMember.findMany({ where: { campaignId }, include: { user: { select: { id: true, name: true, nickname: true, avatarData: true } } } });
+      res.json({ members: members.map(m => ({ id: m.user.id, name: displayName(m.user), avatar: m.user.avatarData, role: m.role })) });
     } catch (error) { next(error); }
   });
 
@@ -120,8 +124,25 @@ export function registerCampaignRoutes(app: Express): void {
       if (!await requireGm(req, res, campaignId, 'Apenas o Mestre pode alterar esta campanha.')) return;
       const updated = await prisma.campaign.update({ where: { id: campaignId }, data });
       if (data.theme) setRoomTheme(campaignId, updated.theme);   // atualiza a mesa em tempo real
-      if (data.settings) setRoomSettings(campaignId, normalizeSettings((updated as { settings?: unknown }).settings));
+      if (data.settings) {
+        const saved = normalizeSettings((updated as { settings?: unknown }).settings);
+        setRoomSettings(campaignId, saved);
+        // o Mestre pediu para aplicar o tamanho: vale para todos os cenários, abertos ou não
+        if (req.body?.applyMap === true) await applyMapSize(campaignId, saved.map?.cols ?? 21, saved.map?.rows ?? 12);
+      }
       res.json({ campaign: { id: updated.id, name: updated.name, code: updated.code, theme: updated.theme, recap: updated.recap ?? '', recapAt: updated.recapAt?.toISOString() ?? null, settings: normalizeSettings((updated as { settings?: unknown }).settings) } });
+    } catch (error) { next(error); }
+  });
+
+  /** foto de perfil da campanha (só o Mestre); `avatar: null` remove */
+  app.put('/api/campaigns/:id/avatar', authMiddleware, async (req, res, next) => {
+    try {
+      const campaignId = String(req.params.id);
+      if (!await requireGm(req, res, campaignId, 'Apenas o Mestre pode trocar a foto da campanha.')) return;
+      const avatar = parseAvatar(req.body?.avatar);
+      if (avatar === undefined) { res.status(400).json({ message: 'Use uma imagem JPEG, PNG ou WebP pequena.' }); return; }
+      await prisma.campaign.update({ where: { id: campaignId }, data: { avatarData: avatar } });
+      res.json({ avatar });
     } catch (error) { next(error); }
   });
 
@@ -173,4 +194,109 @@ export function registerCampaignRoutes(app: Express): void {
       res.status(204).end();
     } catch (error) { next(error); }
   });
+
+  // Arquivo compartilhado da campanha: capítulos do Mestre, personagens e galeria.
+  app.get('/api/campaigns/:id/archive', authMiddleware, async (req, res, next) => {
+    try {
+      const campaignId = String(req.params.id);
+      const membership = await membershipOf(campaignId, req.user!.id);
+      if (!membership) { res.status(403).json({ message: 'Você não participa desta campanha.' }); return; }
+      const entries = await prisma.campaignArchiveEntry.findMany({
+        where: { campaignId },
+        include: { author: { select: { id: true, name: true, nickname: true } } },
+        orderBy: [{ createdAt: 'desc' }],
+      });
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ entries: entries.map(entry => ({
+        id: entry.id, kind: entry.kind, title: entry.title, content: entry.content,
+        imageData: entry.imageData, authorId: entry.authorId, authorName: displayName(entry.author),
+        createdAt: entry.createdAt.toISOString(), updatedAt: entry.updatedAt.toISOString(),
+      })) });
+    } catch (error) { next(error); }
+  });
+
+  app.get('/api/campaigns/:id/archive/version', authMiddleware, async (req, res, next) => {
+    try {
+      const campaignId = String(req.params.id);
+      if (!await membershipOf(campaignId, req.user!.id)) { res.status(403).json({ message: 'Você não participa desta campanha.' }); return; }
+      const agg = await prisma.campaignArchiveEntry.aggregate({ where: { campaignId }, _count: { _all: true }, _max: { updatedAt: true } });
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ version: `${agg._count._all}:${agg._max.updatedAt?.getTime() ?? 0}` });
+    } catch (error) { next(error); }
+  });
+
+  app.post('/api/campaigns/:id/archive', authMiddleware, async (req, res, next) => {
+    try {
+      const campaignId = String(req.params.id);
+      const membership = await membershipOf(campaignId, req.user!.id);
+      if (!membership) { res.status(403).json({ message: 'Você não participa desta campanha.' }); return; }
+      const kind = String(req.body?.kind || '').toUpperCase();
+      const title = String(req.body?.title || '').trim();
+      const content = String(req.body?.content || '').trim();
+      const imageData = req.body?.imageData == null ? null : String(req.body.imageData);
+      if (!['STORY', 'CHARACTER', 'PHOTO'].includes(kind)) { res.status(400).json({ message: 'Tipo de conteúdo inválido.' }); return; }
+      if (kind === 'STORY' && membership.role !== 'GM') { res.status(403).json({ message: 'Apenas o Mestre pode escrever a história da campanha.' }); return; }
+      if (title.length < 1 || title.length > 100) { res.status(400).json({ message: 'O título deve ter entre 1 e 100 caracteres.' }); return; }
+      if (content.length > 12000) { res.status(400).json({ message: 'O texto pode ter até 12.000 caracteres.' }); return; }
+      if ((kind === 'STORY' || kind === 'CHARACTER') && !content) { res.status(400).json({ message: 'Escreva um conteúdo antes de salvar.' }); return; }
+      if (imageData && (!/^data:image\/(png|jpeg|webp);base64,/.test(imageData) || imageData.length > 850_000)) {
+        res.status(400).json({ message: 'A imagem precisa ser JPEG, PNG ou WebP e ter até aproximadamente 600 KB.' }); return;
+      }
+      if (kind === 'PHOTO' && !imageData) { res.status(400).json({ message: 'Escolha uma imagem para publicar.' }); return; }
+      const entry = await prisma.campaignArchiveEntry.create({
+        data: { campaignId, authorId: req.user!.id, kind: kind as 'STORY' | 'CHARACTER' | 'PHOTO', title, content, imageData },
+        include: { author: { select: { name: true, nickname: true } } },
+      });
+      res.status(201).json({ entry: {
+        id: entry.id, kind: entry.kind, title: entry.title, content: entry.content, imageData: entry.imageData,
+        authorId: entry.authorId, authorName: displayName(entry.author), createdAt: entry.createdAt.toISOString(), updatedAt: entry.updatedAt.toISOString(),
+      } });
+    } catch (error) { next(error); }
+  });
+
+  app.patch('/api/campaigns/:id/archive/:entryId', authMiddleware, async (req, res, next) => {
+    try {
+      const campaignId = String(req.params.id);
+      const entryId = String(req.params.entryId);
+      const membership = await membershipOf(campaignId, req.user!.id);
+      if (!membership) { res.status(403).json({ message: 'Você não participa desta campanha.' }); return; }
+      const existing = await prisma.campaignArchiveEntry.findFirst({ where: { id: entryId, campaignId } });
+      if (!existing) { res.status(404).json({ message: 'Conteúdo não encontrado.' }); return; }
+      if (existing.authorId !== req.user!.id && membership.role !== 'GM') { res.status(403).json({ message: 'Você só pode editar conteúdos publicados por você.' }); return; }
+      if (existing.kind === 'STORY' && membership.role !== 'GM') { res.status(403).json({ message: 'Apenas o Mestre pode editar capítulos da história.' }); return; }
+      const title = String(req.body?.title ?? existing.title).trim();
+      const content = String(req.body?.content ?? existing.content).trim();
+      const imageData = req.body?.imageData === undefined ? existing.imageData : req.body.imageData == null ? null : String(req.body.imageData);
+      if (title.length < 1 || title.length > 100) { res.status(400).json({ message: 'O título deve ter entre 1 e 100 caracteres.' }); return; }
+      if (content.length > 12000 || (existing.kind !== 'PHOTO' && !content)) { res.status(400).json({ message: 'Revise o conteúdo antes de salvar.' }); return; }
+      if (imageData && (!/^data:image\/(png|jpeg|webp);base64,/.test(imageData) || imageData.length > 850_000)) {
+        res.status(400).json({ message: 'A imagem precisa ser JPEG, PNG ou WebP e ter até aproximadamente 600 KB.' }); return;
+      }
+      if (existing.kind === 'PHOTO' && !imageData) { res.status(400).json({ message: 'Uma publicação da galeria precisa de uma imagem.' }); return; }
+      const entry = await prisma.campaignArchiveEntry.update({
+        where: { id: existing.id }, data: { title, content, imageData },
+        include: { author: { select: { name: true, nickname: true } } },
+      });
+      res.json({ entry: {
+        id: entry.id, kind: entry.kind, title: entry.title, content: entry.content, imageData: entry.imageData,
+        authorId: entry.authorId, authorName: displayName(entry.author), createdAt: entry.createdAt.toISOString(), updatedAt: entry.updatedAt.toISOString(),
+      } });
+    } catch (error) { next(error); }
+  });
+
+  app.delete('/api/campaigns/:id/archive/:entryId', authMiddleware, async (req, res, next) => {
+    try {
+      const campaignId = String(req.params.id);
+      const entryId = String(req.params.entryId);
+      const membership = await membershipOf(campaignId, req.user!.id);
+      if (!membership) { res.status(403).json({ message: 'Você não participa desta campanha.' }); return; }
+      const entry = await prisma.campaignArchiveEntry.findFirst({ where: { id: entryId, campaignId } });
+      if (!entry) { res.status(404).json({ message: 'Conteúdo não encontrado.' }); return; }
+      if (entry.authorId !== req.user!.id && membership.role !== 'GM') { res.status(403).json({ message: 'Você só pode excluir conteúdos publicados por você.' }); return; }
+      if (entry.kind === 'STORY' && membership.role !== 'GM') { res.status(403).json({ message: 'Apenas o Mestre pode excluir capítulos da história.' }); return; }
+      await prisma.campaignArchiveEntry.delete({ where: { id: entry.id } });
+      res.status(204).end();
+    } catch (error) { next(error); }
+  });
+
 }

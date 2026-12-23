@@ -10,6 +10,10 @@ datasource db {
 model User {
   id            String            @id @default(uuid()) @db.Uuid
   name          String            @db.VarChar(60)
+  /** apelido escolhido no perfil; quando existe, aparece no lugar do nome */
+  nickname      String?           @db.VarChar(40)
+  /** foto de perfil (data URL); nulo = iniciais */
+  avatarData    String?           @db.Text
   email         String            @unique @db.VarChar(254)
   passwordHash  String
   emailVerified DateTime?
@@ -17,6 +21,7 @@ model User {
   updatedAt     DateTime          @updatedAt
   sessions      Session[]
   memberships   CampaignMember[]
+  archiveEntries CampaignArchiveEntry[]
   createdCampaigns Campaign[]     @relation("CampaignCreator")
 
   @@map("users")
@@ -46,6 +51,8 @@ model Campaign {
   recapAt     DateTime?
   /** ferramentas disponíveis na mesa desta campanha (ver src/shared/settings.ts); nulo = tudo ligado */
   settings    Json?
+  /** foto de perfil escolhida pelo Mestre (data URL); nulo = monograma no tema */
+  avatarData  String?          @db.Text
   /** fim e duração (s) da última sessão jogada */
   lastSessionAt   DateTime?
   lastSessionSecs Int?
@@ -54,6 +61,7 @@ model Campaign {
   updatedAt   DateTime         @updatedAt
   creator     User             @relation("CampaignCreator", fields: [creatorId], references: [id])
   members     CampaignMember[]
+  archiveEntries CampaignArchiveEntry[]
 
   @@index([creatorId])
   @@map("campaigns")
@@ -80,4 +88,29 @@ enum CampaignRole {
 
 enum CampaignVisibility {
   PRIVATE
+}
+
+
+enum CampaignArchiveKind {
+  STORY
+  CHARACTER
+  PHOTO
+}
+
+model CampaignArchiveEntry {
+  id         String              @id @default(uuid()) @db.Uuid
+  campaignId String              @db.Uuid
+  authorId   String              @db.Uuid
+  kind       CampaignArchiveKind
+  title      String              @db.VarChar(100)
+  content    String              @db.Text
+  imageData  String?             @db.Text
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  campaign   Campaign            @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  author     User                @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, kind, createdAt])
+  @@index([authorId])
+  @@map("campaign_archive_entries")
 }

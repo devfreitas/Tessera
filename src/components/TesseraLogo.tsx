@@ -63,7 +63,7 @@ export const TesseraLogo: React.FC<TesseraLogoProps> = ({
           TESSERA
         </span>
         {showTagline && (
-          <span className="text-[11px] tracking-[0.14em] uppercase text-[#99969A] mt-1">
+          <span className="text-xs tracking-[0.14em] uppercase text-[#99969A] mt-1">
             Virtual Tabletop
           </span>
         )}

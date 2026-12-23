@@ -1,7 +1,6 @@
 import { $, esc, icons, toast } from './dom';
-import { COLS, ROWS, S, send } from './state';
-import { MAP_PRESETS, presetOf } from '../shared/constants';
-import { askChoice, askConfirm, askText } from './dialog';
+import { S, send } from './state';
+import { askConfirm, askText } from './dialog';
 
 function renderImportList(): void {
   const src = S.scenes.find(s => s.id === $<HTMLSelectElement>('impFrom').value);
@@ -25,20 +24,6 @@ export function initScenes(): void {
     if (!s || !S.current) return;
     const n = await askText({ title: 'Renomear cenário', label: 'Novo nome', value: s.name, confirmText: 'Salvar' });
     if (n && n !== s.name) send({ type: 'renameScene', id: S.current, name: n });
-  };
-  $('sSize').onclick = async () => {
-    if (!S.current) return;
-    const cur = presetOf(COLS, ROWS);
-    const v = await askChoice({
-      title: 'Tamanho do mapa',
-      message: cur ? `Este cenário é ${cur.label.toLowerCase()} (${COLS} × ${ROWS}).` : `Este cenário tem tamanho personalizado (${COLS} × ${ROWS}).`,
-      choices: MAP_PRESETS.map(p => ({ label: `${p.label} (${p.cols} × ${p.rows}) - ${p.hint}`, value: p.key, primary: cur?.key === p.key })),
-      cancelText: 'Cancelar',
-    });
-    const p = MAP_PRESETS.find(x => x.key === v);
-    if (!p || (p.cols === COLS && p.rows === ROWS)) return;
-    if ((p.cols < COLS || p.rows < ROWS) && !(await askConfirm({ title: 'Reduzir o mapa', message: 'Personagens, névoa e áreas fora do novo tamanho serão ajustados ou descartados.', confirmText: 'Reduzir', danger: true }))) return;
-    send({ type: 'setGrid', cols: p.cols, rows: p.rows });
   };
   $('sDel').onclick = async () => {
     const s = S.scenes.find(x => x.id === S.current);

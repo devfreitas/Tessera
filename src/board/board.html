@@ -6,7 +6,6 @@
       <span class="tg" role="group" aria-label="Ações do cenário">
         <button id="sAdd" title="Criar um novo cenário"><span data-lucide="plus"></span><em>Novo</em></button>
         <button id="sRen" title="Renomear o cenário atual"><span data-lucide="pencil"></span><em>Renomear</em></button>
-        <button id="sSize" title="Tamanho do mapa deste cenário"><span data-lucide="grid-3x3"></span><em>Tamanho</em></button>
         <button id="sPortals" title="Portais: marque casas que levam a outro cenário (a porta de uma casa, uma escada…)"><span data-lucide="door-open"></span><em>Portais</em></button>
         <button id="sDel" class="del" title="Excluir o cenário atual"><span data-lucide="trash-2"></span><em>Excluir</em></button>
       </span>
@@ -21,7 +20,7 @@
   </span>
   <span class="sep"></span>
   <span class="rt">
-    <button id="presenceBtn" type="button" class="presence" aria-haspopup="true" aria-expanded="false"><span data-lucide="users-round"></span><b id="presenceCount">1</b><i class="pr-live"></i></button>
+    <button id="presenceBtn" type="button" class="presence" aria-label="Ver participantes online" aria-haspopup="dialog" aria-controls="presencePop" aria-expanded="false" title="Ver participantes online"><span data-lucide="users-round"></span></button>
     <button id="roomBadge" type="button" title="Código da sala — clique para copiar"></button>
     <button id="sessionBtn" class="pri"><span data-lucide="play"></span> Iniciar Sessão</button>
     <button id="masterBtn" style="display:none"><span data-lucide="key-round"></span> Mestre</button>
@@ -30,7 +29,7 @@
   <input id="tokFile" type="file" accept="image/*" hidden>
   <input id="tokFile2" type="file" accept="image/*" hidden>
 </div>
-<div id="presencePop" role="dialog" aria-label="Quem está na mesa"><div id="presenceHead" class="pr-head"></div><ul id="presenceList"></ul></div>
+<div id="presencePop" role="dialog" aria-labelledby="presenceHead"><div id="presenceHead" class="pr-head"></div><ul id="presenceList"></ul></div>
 <div id="addPop">
   <div class="row">
     <input id="name" type="text" placeholder="Nome do personagem" maxlength="24">
@@ -192,6 +191,7 @@
 </div>
 <div id="hoPanel" class="spanel">
   <div class="lh"><b><span data-lucide="file-text"></span> Documentos</b><button id="hoX" title="Fechar (Esc)" aria-label="Fechar"><span data-lucide="x"></span></button></div>
+  <button id="hoCampaignArchive" type="button" class="ho-archive-link"><span data-lucide="book-open"></span><span>História, personagens e galeria</span><span aria-hidden="true">↗</span></button>
   <button id="hoNew" class="pri mo"><span data-lucide="plus"></span> Novo documento</button>
   <div id="hoList"></div>
 </div>
