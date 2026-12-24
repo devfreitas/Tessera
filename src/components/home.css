@@ -52,8 +52,8 @@
 .tc-rivet.tl { top: 6px; left: 6px; } .tc-rivet.tr { top: 6px; right: 6px; }
 .tc-rivet.bl { bottom: 6px; left: 6px; } .tc-rivet.br { bottom: 6px; right: 6px; }
 
-.tc-card-crest { display: flex; align-items: center; justify-content: center; height: 2.6rem; color: var(--t-acc); }
-.tc-emblem { width: 100%; max-width: 12rem; height: 1.95rem; }
+.tc-card-crest { display: flex; align-items: center; justify-content: center; height: 3.1rem; color: var(--t-acc); }
+.tc-emblem { width: 100%; max-width: 15rem; height: 2.85rem; }
 .tc-card[data-theme="cyberpunk"] .tc-emblem { filter: drop-shadow(0 0 4px var(--t-acc)); }
 .tc-card.is-live { border-color: var(--t-acc); }
 
@@ -66,7 +66,7 @@
 .tc-card-live { position: absolute; left: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .7rem; border-radius: 3px; background: rgba(16, 20, 16, .92); color: #e9f7ea; font: 600 .8rem/1.3 var(--tc-sans); }
 .tc-card-live i { width: .55rem; height: .55rem; border-radius: 50%; background: #7fd08f; animation: tc-pulse 1.1s ease-in-out infinite alternate; }
 
-.tc-card-head { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr) auto; align-items: center; gap: .9rem; height: 5rem; margin-top: .7rem; }
+.tc-card-head { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr) auto; align-items: center; gap: .9rem; height: 5rem; margin-top: .55rem; }
 .tc-seal { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 3.75rem; height: 3.75rem; overflow: hidden; border-radius: 50%; border: 1px solid var(--t-acc); color: var(--t-ink); background: color-mix(in srgb, var(--t-acc) 8%, transparent); }
 .tc-seal small { font: 700 .6rem/1 var(--tc-sans); text-transform: uppercase; letter-spacing: .08em; }
 .tc-seal b { font-size: 1.4rem; font-weight: 500; line-height: 1.1; }

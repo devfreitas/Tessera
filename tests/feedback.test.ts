@@ -116,7 +116,7 @@ describe('e-mail de fim de sessão', () => {
       to_name: 'Rafa', campaign_name: 'A Torre', role: 'Mestre', session_date: '23/12/2026',
       session_duration: '1 h 30 min', feedback_url: 'https://mesa.exemplo.app/contribuir#feedback',
     });
-    await sendSessionFeedback('c1', ['gm', 'p1'], 5400, now + 60_000);
+    await sendSessionFeedback('c1', ['gm', 'p1'], 5400, now + 10_000);   // clique repetido
     expect(emailjs).toHaveBeenCalledTimes(2);
     await sendSessionFeedback('c1', ['gm', 'p1'], 5400, now + SESSION_MAIL_COOLDOWN_MS);
     expect(emailjs).toHaveBeenCalledTimes(4);
@@ -148,13 +148,16 @@ describe('botão Finalizar Sessão', () => {
     expect(bodies()[0].template_params).toMatchObject({ to_email: 'so@exemplo.com', session_duration: '2 h' });
   }, 10_000);
 
-  it('diz por que não enviou quando a sessão é curta', async () => {
+  it('envia mesmo quando a sessão durou poucos segundos', async () => {
     const { gm, room, notices } = table();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2027, 1, 5, 12));   // outro dia: fora do intervalo do teste anterior
     await handle(room, gm, { type: 'sessionStart' });
+    clock.mockReturnValue(Date.UTC(2027, 1, 5, 12, 0, 8));
     await handle(room, gm, { type: 'sessionEnd' });
-    await vi.waitFor(() => expect(notices()[0]).toContain('menos de 1 minuto'));
-    expect(emailjs).not.toHaveBeenCalled();
-  });
+    clock.mockRestore();
+    await vi.waitFor(() => expect(notices()[0]).toContain('enviado por e-mail'), { timeout: 5000 });
+    expect(bodies()[0].template_params).toMatchObject({ session_duration: '1 min' });
+  }, 10_000);
 
   it('aponta a variável que falta', async () => {
     vi.stubEnv('VITE_EMAILJS_TEMPLATE_ID1', '');

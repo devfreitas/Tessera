@@ -1,3 +1,4 @@
+import { BOARD_READY_EVENT } from '../components/BoardOpening';
 import { applySettings } from './settings';
 import { setMacros } from './macros';
 import { onSheet } from './sheet';
@@ -6,7 +7,7 @@ import { $, esc, toast } from './dom';
 import { notice } from './dialog';
 import { enqueueRoll } from './dice-fx';
 import { logRoll, updateRoll } from './dice-ui';
-import { addLog, clearSessionLog } from './session';
+import { addLog, clearSessionLog, slideStartButton } from './session';
 import { addChat, setChatHistory, setPlayers } from './chat';
 import { setHandouts } from './handouts';
 import { onArchiveChanged } from './archive';
@@ -43,7 +44,10 @@ function onMessage(m: ServerMsg): void {
     }
     case 'areas': setAreas(m.areas); break;
     case 'ruler': showRemoteRuler(m.by, m.who, m.a, m.c); break;
-    case 'session': setSession(m.active); if (!m.active) clearSessionLog(); break;
+    case 'session':
+      if (m.active) slideStartButton(() => setSession(true));
+      else { setSession(false); clearSessionLog(); }
+      break;
     case 'tokens': S.tokens = m.tokens; if (m.init) S.init = m.init; renderTokens(); renderRoster(); renderInit(); break;
     case 'init': S.init = m.init; renderTokens(); renderInit(); break;
     case 'moved': {
@@ -74,7 +78,7 @@ function onMessage(m: ServerMsg): void {
     case 'macros': setMacros(m.macros); break;
     case 'sheet': onSheet(m.id, m.sheet, m.name); break;
     case 'theme': document.documentElement.dataset.theme = m.theme; break;
-    case 'settings': applySettings(m.settings); break;
+    case 'settings': applySettings(m.settings); window.dispatchEvent(new Event(BOARD_READY_EVENT)); break;
     case 'ping': showPing(m); break;
     case 'portalPrompt': void onPortalPrompt(m); break;
     case 'toast': toast(esc(m.msg)); break;

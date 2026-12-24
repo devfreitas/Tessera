@@ -381,3 +381,12 @@ body:has(.board-closing) #legacy-app { filter: brightness(.6) blur(1px); transfo
 .dlg-field small { font-size: 12px; color: var(--muted); }
 .dlg-field textarea { width: 100%; resize: vertical; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--field); color: var(--txt); font: 14px/1.5 Inter, system-ui, sans-serif; }
 .dlg-field textarea:focus { border-color: var(--acc); outline: none; }
+
+/* antes da sessão, o Mestre começa pelo botão no centro; depois ele passa para o canto */
+#sessionGate .gate-gm { display: none; }
+body.master #sessionGate .gate-gm { display: block; }
+body.master #sessionGate .gate-player { display: none; }
+body.master #sessionGate #gateStart { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-width: 15rem; min-height: 3.5rem; margin: .5rem 0; font-size: 1.05rem; font-weight: 700; background: var(--acc); border: 1px solid var(--acc-2); color: var(--acc-ink, #1a1208); cursor: pointer; animation: gate-glow 1.8s ease-in-out infinite alternate; }
+#gateStart:hover { filter: brightness(1.1); }
+@keyframes gate-glow { from { box-shadow: 0 0 0 0 rgba(var(--acc-rgb), .5); } to { box-shadow: 0 0 34px 4px rgba(var(--acc-rgb), .45); } }
+body:not(.session-on) #legacy-app #sessionBtn { visibility: hidden; }

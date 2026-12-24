@@ -11,7 +11,7 @@ import { IMG, store } from './store';
 import { handleChat, handleHandout } from './social';
 import { handleSheet } from './sheet';
 import { handleMacros } from './macros';
-import { recordSessionEnd, sessionSeconds } from './sessionLog';
+import { recordSessionEnd } from './sessionLog';
 import { sendSessionFeedback, sessionMailNotice, sessionParticipants } from './sessionMail';
 
 const tokSize = (t: Token) => t.size || 1;
@@ -60,7 +60,8 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
     case 'sessionEnd':
       if (!master) return;
       if (r.sessionActive) {
-        const secs = sessionSeconds(r.sessionStartedAt);   // antes do registro, que zera o início
+        // o e-mail sai em todo encerramento, mesmo de sessão curta; lido antes do registro, que zera o início
+        const secs = r.sessionStartedAt ? Math.round((Date.now() - r.sessionStartedAt) / 1000) : 0;
         void sendSessionFeedback(r.name, sessionParticipants(r), secs).then(result => {
           const msg = sessionMailNotice(result);
           if (msg) r.clients.forEach(c => { if (isMaster(c)) send(c, { type: 'toast', msg }); });

@@ -4,7 +4,6 @@ import { Icon } from './Icon';
 import { AppNav } from './AppNav';
 import { CampaignAvatar } from './CampaignAvatar';
 import { themeOf, themeStyle } from './themeStyle';
-import { DocumentsDialog } from './DocumentsDialog';
 import { TableMap } from './TableMap';
 import { squareAvatar } from '../utils/image';
 import { fmtDuration } from '../shared/duration';
@@ -18,6 +17,7 @@ interface CampaignDetailScreenProps {
   onAbout: () => void;
   onLogout: () => void;
   onEnterBoard: () => void;
+  onOpenDocuments: () => void;
   onFetchMembers: (id: string) => Promise<CampaignMemberItem[]>;
   onFetchStatus: (id: string) => Promise<{ live: boolean; online: string[] }>;
   onSaveRecap: (id: string, recap: string) => Promise<void>;
@@ -27,7 +27,7 @@ interface CampaignDetailScreenProps {
 const day = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 
 export const CampaignDetailScreen: React.FC<CampaignDetailScreenProps> = ({
-  campaign, user, onBack, onAbout, onLogout, onEnterBoard,
+  campaign, user, onBack, onAbout, onLogout, onEnterBoard, onOpenDocuments,
   onFetchMembers, onFetchStatus, onSaveRecap, onSaveAvatar,
 }) => {
   const [members, setMembers] = useState<CampaignMemberItem[] | null>(null);
@@ -37,7 +37,6 @@ export const CampaignDetailScreen: React.FC<CampaignDetailScreenProps> = ({
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState<'' | 'recap' | 'avatar'>('');
   const [error, setError] = useState('');
-  const [docs, setDocs] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const theme = themeOf(campaign.theme);
@@ -48,7 +47,7 @@ export const CampaignDetailScreen: React.FC<CampaignDetailScreenProps> = ({
 
   useEffect(() => {
     let alive = true;
-    setMembers(null); setStatus(null); setEditing(false); setError(''); setDocs(false);
+    setMembers(null); setStatus(null); setEditing(false); setError('');
     onFetchMembers(campaign.id).then((m) => { if (alive) setMembers(m); }).catch(() => { if (alive) setMembers([]); });
     const readStatus = () => onFetchStatus(campaign.id).then((s) => { if (alive) setStatus(s); }).catch(() => { if (alive) setStatus('error'); });
     void readStatus();
@@ -144,7 +143,7 @@ export const CampaignDetailScreen: React.FC<CampaignDetailScreenProps> = ({
                 </p>
                 <div className="tc-table-actions">
                   <button type="button" className="tc-btn fill" onClick={onEnterBoard}><Icon node={Play} size="16" /> {boardLabel}</button>
-                  <button type="button" className="tc-btn line" onClick={() => setDocs(true)} aria-haspopup="dialog"><Icon node={FileText} size="16" /> Documentos</button>
+                  <button type="button" className="tc-btn line" onClick={onOpenDocuments}><Icon node={FileText} size="16" /> Documentos</button>
                 </div>
               </div>
             </div>
@@ -170,7 +169,6 @@ export const CampaignDetailScreen: React.FC<CampaignDetailScreenProps> = ({
             </aside>
           </section>
       </main>
-      {docs && <DocumentsDialog campaignId={campaign.id} userId={user.id} isGM={isGM} onClose={() => setDocs(false)} />}
     </div>
   );
 };

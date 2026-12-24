@@ -38,9 +38,9 @@ Campo **To Email**: `{{to_email}}`.
 Regras de envio:
 
 - somente quando o Mestre clica em **Finalizar Sessão** (se a mesa fecha sozinha, não há e-mail);
-- sessões com menos de 1 minuto são ignoradas;
+- sessões curtas também enviam (a duração mínima mostrada é `1 min`);
 - recebem os membros que passaram pela sessão;
-- no máximo um e-mail por pessoa a cada 10 minutos e 60 por dia no total (o controle fica na memória e zera quando o servidor reinicia).
+- no máximo um e-mail por pessoa a cada 30 segundos e 60 por dia no total (o controle fica na memória e zera quando o servidor reinicia).
 
 Depois de cada encerramento o Mestre vê um aviso na mesa dizendo se o e-mail saiu e, se não, por quê. O log do servidor registra o mesmo em uma linha que começa com `e-mail de fim de sessão`.
 

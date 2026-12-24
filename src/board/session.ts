@@ -31,7 +31,26 @@ function initRoomBadge(): void {
   icons();
 }
 
+/** o botão do centro "escorrega" até o canto: o botão fixo parte de onde o do centro estava */
+export function slideStartButton(apply: () => void): void {
+  const from = document.getElementById('gateStart')?.getBoundingClientRect();
+  apply();
+  const btn = document.getElementById('sessionBtn');
+  if (!btn || !from?.width || !S.master) return;
+  const to = btn.getBoundingClientRect();
+  if (!to.width) return;
+  const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
+  const bar = btn.closest<HTMLElement>('.bar');
+  if (bar) bar.style.zIndex = '200';
+  btn.animate([
+    { transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+    { transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width * 1.08}, ${from.height / to.height * 1.08})`, offset: .18 },
+    { transform: 'none' },
+  ], { duration: 950, easing: 'cubic-bezier(.6, 0, .2, 1)' }).onfinish = () => { if (bar) bar.style.zIndex = ''; };
+}
+
 export function initSession(): void {
+  $('gateStart').onclick = () => { if (S.master) send({ type: 'sessionStart' }); };
   initRoomBadge();
   $('sessionBtn').onclick = () => {
     if (!RT.sessionActive) {

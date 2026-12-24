@@ -6,6 +6,7 @@ import { PAGE_PATHS, type PageId, pagePath } from './siteConfig';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import boardMarkup from './board/board.html?raw';
+import { BoardOpening } from './components/BoardOpening';
 import './index.css';
 import './components/tessera-refresh.css';
 import './components/redesign-system.css';
@@ -19,6 +20,7 @@ import {
 } from './components/HomeScreen';
 import { LandingScreen } from './components/LandingScreen';
 import { CampaignDetailScreen } from './components/CampaignDetailScreen';
+import { DocumentsScreen } from './components/DocumentsScreen';
 import { NotFoundScreen } from './components/NotFoundScreen';
 import { TesseraMark } from './components/TesseraLogo';
 import { ProfileContext } from './components/profileContext';
@@ -41,13 +43,13 @@ const api = async <T,>(url: string, options: RequestInit = {}): Promise<T> => {
   return data as T;
 };
 
-type ScreenState = 'loading' | 'landing' | 'auth' | 'dashboard' | 'campaign' | 'game' | 'page' | 'notfound';
+type ScreenState = 'loading' | 'landing' | 'auth' | 'dashboard' | 'campaign' | 'documents' | 'game' | 'page' | 'notfound';
 
 const KNOWN_PATHS = new Set(['/', '/inicio', '/entrar', '/login', '/criar-conta', '/cronicas']);
-/** `/documentos` era a antiga página do arquivo (hoje dentro da mesa): o link ainda abre a campanha */
-const parseCampaignRoute = (path: string): { id: string } | null => {
+/** `/cronicas/<id>` é a campanha; com `/documentos`, a página de documentos dela */
+const parseCampaignRoute = (path: string): { id: string; docs: boolean } | null => {
   const match = path.match(/^\/cronicas\/([0-9a-f-]{36})(\/documentos)?$/i);
-  return match ? { id: match[1] } : null;
+  return match ? { id: match[1], docs: Boolean(match[2]) } : null;
 };
 const isKnownPath = (path: string) => KNOWN_PATHS.has(path) || Boolean(PAGE_PATHS[path]) || Boolean(parseCampaignRoute(path));
 
@@ -131,8 +133,7 @@ function App() {
         const found = campaignsRef.current.find((campaign) => campaign.id === campaignRoute.id);
         if (found) {
           setActiveCampaignId(found.id);
-          if (path.endsWith('/documentos')) history.replaceState({}, '', `/cronicas/${found.id}`);
-          setScreen('campaign');
+          setScreen((campaignRoute.docs) ? 'documents' : 'campaign');
           window.scrollTo({ top: 0 });
         } else {
           history.replaceState({}, '', '/cronicas');
@@ -190,6 +191,13 @@ function App() {
     window.scrollTo({ top: 0 });
   };
 
+  const handleOpenDocuments = (campaign: CampaignItem) => {
+    setActiveCampaignId(campaign.id);
+    setScreen('documents');
+    history.pushState({}, '', `/cronicas/${campaign.id}/documentos`);
+    window.scrollTo({ top: 0 });
+  };
+
   useEffect(() => {
     let alive = true;
     const path = location.pathname.toLowerCase();
@@ -213,8 +221,7 @@ function App() {
           const found = list.campaigns.find((campaign) => campaign.id === campaignRoute.id);
           if (found) {
             setActiveCampaignId(found.id);
-            if (path.endsWith('/documentos')) history.replaceState({}, '', `/cronicas/${found.id}`);
-            setScreen('campaign');
+            setScreen((campaignRoute.docs) ? 'documents' : 'campaign');
             return;
           }
           setFeedbackError('Você não participa desta campanha ou ela não existe.');
@@ -321,8 +328,8 @@ function App() {
         if (route && requested) {
           setActiveCampaignId(requested.id);
           setPendingCampaignPath(null);
-          history.replaceState({}, '', `/cronicas/${requested.id}`);
-          setScreen('campaign');
+          history.replaceState({}, '', `/cronicas/${requested.id}${route.docs ? '/documentos' : ''}`);
+          setScreen(route.docs ? 'documents' : 'campaign');
           return;
         }
         setPendingCampaignPath(null);
@@ -590,6 +597,7 @@ function App() {
             <i className="bc-l" /><i className="bc-r" /><b className="bc-seam" /><span className="bc-gem" />
           </div>
         )}
+        <BoardOpening />
         <div
           id="legacy-app"
           className="min-h-screen w-full bg-tera-bg text-tera-text"
@@ -614,6 +622,21 @@ function App() {
 
   const activeCampaign = campaigns.find((campaign) => campaign.id === activeCampaignId) || null;
 
+  if (screen === 'documents' && activeCampaign && user) {
+    return withProfile(
+      <DocumentsScreen
+        campaign={activeCampaign}
+        user={user}
+        onBack={() => navigateToCampaign(activeCampaign)}
+        onCampaigns={navigateToDashboard}
+        onEnterBoard={() => handleEnterCampaign(activeCampaign)}
+        onAbout={() => navigateToPage('sobre')}
+        onLogout={handleLogout}
+      />,
+      user,
+    );
+  }
+
   if (screen === 'campaign' && activeCampaign && user) {
     return withProfile(
       <CampaignDetailScreen
@@ -623,6 +646,7 @@ function App() {
         onAbout={() => navigateToPage('sobre')}
         onLogout={handleLogout}
         onEnterBoard={() => handleEnterCampaign(activeCampaign)}
+        onOpenDocuments={() => handleOpenDocuments(activeCampaign)}
         onFetchMembers={handleFetchMembers}
         onFetchStatus={handleFetchStatus}
         onSaveRecap={handleSaveRecap}
