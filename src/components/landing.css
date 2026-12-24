@@ -842,39 +842,3 @@
   100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) rotate(225deg) scale(0.3); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tp-tilt > .tp-visual-inner,
-  .tp-demo-board .pawn,
-  .tp-demo-board .fogl i,
-  .dcur-slot,
-  .tp-luck-die,
-  .tp-luck-die svg,
-  .tp-luck-die .num,
-  .tp-burst i,
-  .fa-token,
-  .fa-path,
-  .fa-hole,
-  .fa-die,
-  .fa-q,
-  .fa-n,
-  .fa-turn,
-  .fa-msg,
-  .fa-macro,
-  .tp-show-cap .rec i,
-  .tp-demo-board .show-area circle,
-  .tp-demo-board .pawn.turn::after,
-  .show-die svg {
-    animation: none !important;
-    transition: opacity 300ms ease !important;
-    transform: none;
-  }
-  .tp-demo-board .pawn-slot {
-    transition: none !important;
-  }
-  .fa-token { transform: translate(128px, -44px); }
-  .fa-hole { transform: scale(1); }
-  .fa-q { opacity: 0; }
-  .fa-n { opacity: 1; }
-  .fa-turn.t0 { opacity: 1; }
-  .fa-msg { opacity: 1; }
-}

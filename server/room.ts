@@ -152,6 +152,12 @@ export function setRoomSettings(campaignId: string, settings: CampaignSettings):
   for (const c of r.clients) if (c.readyState === 1) c.send(msg);
 }
 
+/** avisa a mesa aberta de que a história, os personagens ou a galeria mudaram */
+export function notifyArchive(campaignId: string): void {
+  const msg = JSON.stringify({ type: 'archiveChanged' });
+  for (const c of rooms.get(campaignId)?.clients ?? []) if (c.readyState === 1) c.send(msg);
+}
+
 export function setRoomTheme(campaignId: string, theme: string): void {
   const r = rooms.get(campaignId);
   if (!r) return;

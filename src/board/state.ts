@@ -18,13 +18,15 @@ export const sala = new URLSearchParams(location.search).get('sala') || '';
 export interface BoardState {
   master: boolean;
   me: string | null;
+  campaignId: string | null;
+  userId: string | null;
   scenes: SceneInfo[];
   current: string | null;
   tokens: Token[];
   init: Initiative;
 }
 /** estado que vem do servidor */
-export const S: BoardState = { master: false, me: null, scenes: [], current: null, tokens: [], init: { list: [], turnId: null, round: 1 } };
+export const S: BoardState = { master: false, me: null, campaignId: null, userId: null, scenes: [], current: null, tokens: [], init: { list: [], turnId: null, round: 1 } };
 
 export type Mode = 'move' | 'ruler' | 'areas' | 'fog' | 'portals';
 export interface LogEntry { time: string; type: string; actor: string; detail: string }

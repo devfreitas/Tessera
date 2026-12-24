@@ -1,4 +1,3 @@
-import { reducedMotion } from '../motion';
 import type { Token } from '../shared/types';
 import { $, esc, icons, toast } from './dom';
 import { COLS, letter, ROWS, RT, S, canControl, setGridSize } from './state';
@@ -16,7 +15,6 @@ const frame = () => $('frame');
 
 // ---------- cabeçalhos da grade e névoa ----------
 const fogCells: HTMLElement[] = [];
-const noMotion = () => reducedMotion();
 export function buildGrid(): void {
   ['colsHdr', 'rowsHdr', 'fog'].forEach(id => { $(id).innerHTML = ''; }); fogCells.length = 0;
   document.getElementById('frame')!.style.setProperty('--cols', String(COLS)); document.getElementById('frame')!.style.setProperty('--rows', String(ROWS));
@@ -92,7 +90,6 @@ function updateFogMask(): void {
 }
 /** a névoa de uma casa se desfaz em fumaça que se espalha */
 function puff(i: number, wave = 0): void {
-  if (noMotion()) return;
   const col = i % COLS, row = Math.floor(i / COLS), p = document.createElement('i');
   p.className = 'fpuff';
   p.style.left = (col / COLS * 100) + '%'; p.style.top = (row / ROWS * 100) + '%';
@@ -221,7 +218,7 @@ export function setFog(arr: number[], animate = false): void {
   if (animate && revealed.length) {
     // revelando o mapa inteiro a fumaça sai em um sorteio de casas, para não pesar
     const pick = revealed.length > 70 ? revealed.filter(() => Math.random() < 70 / revealed.length) : revealed;
-    const big = revealed.length >= 24 && !noMotion();
+    const big = revealed.length >= 24;
     // revelação em massa: a névoa se dispersa em onda, da esquerda para a direita, antes de a máscara ser trocada
     pick.forEach(i => puff(i, big ? (i % COLS) / COLS * 650 : 0));
     if (big) {

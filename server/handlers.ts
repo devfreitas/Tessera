@@ -12,7 +12,7 @@ import { handleChat, handleHandout } from './social';
 import { handleSheet } from './sheet';
 import { handleMacros } from './macros';
 import { recordSessionEnd, sessionSeconds } from './sessionLog';
-import { sendSessionFeedback, sessionParticipants } from './sessionMail';
+import { sendSessionFeedback, sessionMailNotice, sessionParticipants } from './sessionMail';
 
 const tokSize = (t: Token) => t.size || 1;
 
@@ -61,7 +61,10 @@ export async function handle(r: Room, ws: Client, m: ClientMsg): Promise<void> {
       if (!master) return;
       if (r.sessionActive) {
         const secs = sessionSeconds(r.sessionStartedAt);   // antes do registro, que zera o início
-        if (secs !== null) void sendSessionFeedback(r.name, sessionParticipants(r), secs);
+        void sendSessionFeedback(r.name, sessionParticipants(r), secs).then(result => {
+          const msg = sessionMailNotice(result);
+          if (msg) r.clients.forEach(c => { if (isMaster(c)) send(c, { type: 'toast', msg }); });
+        });
         void recordSessionEnd(r);
       }
       r.sessionUsers = undefined;

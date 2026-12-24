@@ -7,8 +7,10 @@ const db = vi.hoisted(() => ({ campaign: { findUnique: vi.fn() }, campaignMember
 vi.mock('../server/db', () => ({ prisma: db }));
 
 import { registerFeedbackRoutes } from '../server/feedback';
+import { registerRatePage } from '../server/ratePage';
 import { mailConfig, sendMail } from '../server/mail';
-import { SESSION_MAIL_COOLDOWN_MS, sendSessionFeedback, sessionParticipants } from '../server/sessionMail';
+import { SESSION_MAIL_COOLDOWN_MS, sendSessionFeedback, sessionMailNotice, sessionParticipants } from '../server/sessionMail';
+import { handle } from '../server/handlers';
 import { parseFeedback } from '../src/shared/feedback';
 
 const realFetch = globalThis.fetch;
@@ -36,7 +38,7 @@ describe('configuração', () => {
   it('fica desligado sem as variáveis', async () => {
     vi.stubEnv('EMAILJS_TEMPLATE_ID_2', '');
     expect(mailConfig('feedback')).toBeNull();
-    expect(await sendMail('feedback', {})).toBe(false);
+    expect((await sendMail('feedback', {})).ok).toBe(false);
     expect(emailjs).not.toHaveBeenCalled();
   });
 });
@@ -53,7 +55,7 @@ describe('parseFeedback', () => {
 describe('POST /api/feedback', () => {
   let server: Server, url = '';
   beforeEach(async () => {
-    const app = express(); app.use(express.json()); registerFeedbackRoutes(app);
+    const app = express(); app.use(express.json()); registerFeedbackRoutes(app); registerRatePage(app);
     await new Promise<void>(resolve => { server = app.listen(0, resolve); });
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/feedback`;
   });
@@ -67,6 +69,17 @@ describe('POST /api/feedback', () => {
     expect(bodies()[0].template_params).toMatchObject({ from_name: 'Ana', reply_to: 'ana@exemplo.com', message: 'Gostei muito da neblina.' });
     expect(bodies()[0].template_params).not.toHaveProperty('to_email');
   }, 10_000);
+  it('aceita só a nota das estrelas e a leva na mensagem', async () => {
+    expect((await post({ rating: 'perfect', message: '' })).status).toBe(204);
+    expect(bodies()[0].template_params).toMatchObject({ message: 'Nota: 5 de 5 (Épico)', title: 'Avaliação 5 de 5 (Épico)' });
+    expect((await post({ rating: 'inventada', message: '' })).status).toBe(400);
+  }, 10_000);
+  it('a página da estrela não envia nada só por ser buscada', async () => {
+    const res = await fetch(new URL('/avaliar?rate=good', url));
+    expect(await res.text()).toContain('Nota 4 de 5 (Bom) registrada');
+    expect(await (await fetch(new URL('/avaliar?rate=<script>', url))).text()).not.toContain('<script>"');
+    expect(emailjs).not.toHaveBeenCalled();
+  });
   it('ignora robôs e recusa mensagem vazia', async () => {
     expect((await post({ message: 'mensagem de robô', website: 'http://spam' })).status).toBe(204);
     expect((await post({ message: '' })).status).toBe(400);
@@ -108,4 +121,44 @@ describe('e-mail de fim de sessão', () => {
     await sendSessionFeedback('c1', ['gm', 'p1'], 5400, now + SESSION_MAIL_COOLDOWN_MS);
     expect(emailjs).toHaveBeenCalledTimes(4);
   }, 20_000);
+});
+
+// o caminho inteiro: o Mestre clica em Iniciar e, mais tarde, em Finalizar
+describe('botão Finalizar Sessão', () => {
+  beforeEach(() => {
+    db.campaign.findUnique.mockResolvedValue({ name: 'A Torre' });
+    db.campaignMember.findMany.mockResolvedValue([{ userId: 'so-gm', role: 'GM', user: { name: 'Rafael', nickname: null, email: 'so@exemplo.com' } }]);
+  });
+  const table = () => {
+    const sent: { type: string; msg?: string }[] = [];
+    const gm = { userId: 'so-gm', role: 'GM', pidHash: 'h', readyState: 1, send: (raw: string) => sent.push(JSON.parse(raw)) };
+    const room = { name: 'c1', clients: new Set([gm]), scenes: [{ id: 's', name: 'S', fog: [], tokens: [] }], current: 's', tokens: [], undo: [], sessionActive: false } as never;
+    const notices = () => sent.filter(m => m.type === 'toast').map(m => m.msg);
+    return { gm: gm as never, room, notices };
+  };
+
+  it('envia o e-mail e avisa o Mestre', async () => {
+    const { gm, room, notices } = table();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2027, 0, 5, 12));
+    await handle(room, gm, { type: 'sessionStart' });
+    clock.mockReturnValue(Date.UTC(2027, 0, 5, 14));
+    await handle(room, gm, { type: 'sessionEnd' });
+    clock.mockRestore();
+    await vi.waitFor(() => expect(notices()).toEqual(['Pedido de feedback enviado por e-mail a 1 pessoa.']), { timeout: 5000 });
+    expect(bodies()[0].template_params).toMatchObject({ to_email: 'so@exemplo.com', session_duration: '2 h' });
+  }, 10_000);
+
+  it('diz por que não enviou quando a sessão é curta', async () => {
+    const { gm, room, notices } = table();
+    await handle(room, gm, { type: 'sessionStart' });
+    await handle(room, gm, { type: 'sessionEnd' });
+    await vi.waitFor(() => expect(notices()[0]).toContain('menos de 1 minuto'));
+    expect(emailjs).not.toHaveBeenCalled();
+  });
+
+  it('aponta a variável que falta', async () => {
+    vi.stubEnv('VITE_EMAILJS_TEMPLATE_ID1', '');
+    const result = await sendSessionFeedback('c1', ['so-gm'], 600);
+    expect(sessionMailNotice(result)).toContain('EMAILJS_TEMPLATE_ID_1');
+  });
 });

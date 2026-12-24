@@ -83,7 +83,7 @@
   <span class="dsep"></span>
   <button id="diceBtn" title="Dados"><span data-lucide="dices"></span> Dados</button>
   <button id="chatBtn" title="Chat da mesa"><span data-lucide="message-square"></span> Chat<i id="chatBadge" class="nbadge" hidden></i></button>
-  <button id="hoBtn" title="Documentos da mesa (handouts)"><span data-lucide="file-text"></span> Documentos<i id="hoBadge" class="nbadge" hidden></i></button>
+  <button id="hoBtn" title="Documentos, história, personagens e galeria"><span data-lucide="file-text"></span> Documentos<i id="hoBadge" class="nbadge" hidden></i></button>
   <button id="logBtn" title="Relatório da sessão"><span data-lucide="scroll-text"></span> Relatório</button>
 </div>
 <div id="rulerTools" class="ts-subdock" style="display:none" role="region" aria-label="Opções da régua">
@@ -133,6 +133,7 @@
     <span data-lucide="lock" style="width:32px;height:32px;opacity:.7"></span>
     <b>Sessão não iniciada</b>
     <span>Aguardando o Mestre iniciar a sessão para liberar o tabuleiro.</span>
+    <span>História, personagens e galeria já estão em Documentos.</span>
   </div>
   <div id="frame">
     <div id="colsHdr"></div>
@@ -191,9 +192,15 @@
 </div>
 <div id="hoPanel" class="spanel">
   <div class="lh"><b><span data-lucide="file-text"></span> Documentos</b><button id="hoX" title="Fechar (Esc)" aria-label="Fechar"><span data-lucide="x"></span></button></div>
-  <button id="hoCampaignArchive" type="button" class="ho-archive-link"><span data-lucide="book-open"></span><span>História, personagens e galeria</span><span aria-hidden="true">↗</span></button>
-  <button id="hoNew" class="pri mo"><span data-lucide="plus"></span> Novo documento</button>
+  <div class="ho-tabs" role="tablist" aria-label="Seções dos documentos">
+    <button type="button" role="tab" data-doc="mesa">Mesa</button>
+    <button type="button" role="tab" data-doc="STORY">História</button>
+    <button type="button" role="tab" data-doc="CHARACTER">Personagens</button>
+    <button type="button" role="tab" data-doc="PHOTO">Galeria</button>
+  </div>
+  <button id="hoNew" type="button" class="pri"><span data-lucide="plus"></span> Criar</button>
   <div id="hoList"></div>
+  <div id="arList" hidden></div>
 </div>
 <div id="logPanel">
   <div class="lh"><b style="display:inline-flex;align-items:center;gap:6px"><span data-lucide="scroll-text"></span> Relatório da Sessão</b><button id="logX" title="Fechar (Esc)" aria-label="Fechar"><span data-lucide="x"></span></button></div>

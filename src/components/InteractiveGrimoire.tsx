@@ -24,9 +24,6 @@ export const InteractiveBoardHero: React.FC = () => {
   const [dieRolling, setDieRolling] = useState(false);
 
   useEffect(() => {
-    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
-
     let rafId = 0;
     const tick = () => {
       const dx = targetRef.current.x - currentRef.current.x;

@@ -3,6 +3,7 @@ import { Check, KeyRound, Plus, Upload } from 'lucide';
 import { Icon } from './Icon';
 import { AppNav, Brand } from './AppNav';
 import { CampaignCard } from './CampaignCard';
+import { FogBackground } from './FogBackground';
 import { ThemePicker } from './ThemePicker';
 import { MAP_PRESETS } from '../shared/constants';
 import { type CampaignSettings, TOOL_INFO, type ToolKey, normalizeSettings } from '../shared/settings';
@@ -62,6 +63,9 @@ interface HomeScreenProps {
   onImportCampaign: (file: File) => Promise<void>;
   onExportCampaign: (campaign: CampaignItem) => Promise<void>;
   onOpenCampaign: (campaign: CampaignItem) => void;
+  onEnterBoard: (campaign: CampaignItem) => void;
+  /** ids das campanhas com sessão aberta agora */
+  onFetchLive: () => Promise<string[]>;
   onRenameCampaign: (campaignId: string, name: string) => Promise<void>;
   onRegenerateCode: (campaignId: string) => Promise<string>;
   onFetchMembers: (campaignId: string) => Promise<CampaignMemberItem[]>;
@@ -90,6 +94,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onImportCampaign,
   onExportCampaign,
   onOpenCampaign,
+  onEnterBoard,
+  onFetchLive,
   onRenameCampaign,
   onChangeTheme,
   onSaveSettings,
@@ -105,6 +111,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   feedbackNotice,
   onClearFeedback,
 }) => {
+  const [liveIds, setLiveIds] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    const read = () => onFetchLive().then((ids) => { if (alive) setLiveIds(ids); }).catch(() => undefined);   // sem resposta, fica como estava
+    void read();
+    const timer = window.setInterval(() => { if (!document.hidden) void read(); }, 20000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [onFetchLive]);
   const [activeActionModal, setActiveActionModal] = useState<'none' | 'create' | 'join'>('none');
   const [editTheme, setEditTheme] = useState<string>(DEFAULT_THEME);
   const [newTheme, setNewTheme] = useState<string>(DEFAULT_THEME);
@@ -359,7 +373,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <div className="tc-app tc-home">
-      <div className="tc-home-bg" aria-hidden="true" />
+      <FogBackground />
       <AppNav user={user} active="campaigns" onCampaigns={() => window.scrollTo({ top: 0, behavior: 'smooth' })} onAbout={onAbout} onLogout={() => void onLogout()} />
 
       <main className="tc-wrap tc-home-main">
@@ -434,7 +448,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   campaign={campaign}
                   seat={campaigns.indexOf(campaign) + 1}
                   copied={copiedCode === campaign.code}
+                  live={liveIds.includes(campaign.id)}
                   onOpen={() => onOpenCampaign(campaign)}
+                  onEnter={() => onEnterBoard(campaign)}
                   onManage={(e) => void openManageModal(e, campaign)}
                   onCopy={(e) => copyInviteCode(e, campaign.code)}
                 />

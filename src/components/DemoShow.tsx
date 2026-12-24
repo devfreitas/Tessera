@@ -1,11 +1,10 @@
-import { reducedMotion } from '../motion';
 import React, { useEffect, useRef, useState } from 'react';
 import { THEMES } from '../shared/themes';
 
 /**
  * Demonstração automática: uma "gravação ao vivo" da mesa que se repete sozinha (só para assistir, sem interação).
  * Dois cursores (Mestre e jogadora) movem peões, medem, abrem a névoa, lançam uma área, rolam um d20 e conversam,
- * e no fim a mesa troca de tema. Tudo roda no navegador; pausa fora da tela e com "reduzir movimento" mostra um quadro fixo.
+ * e no fim a mesa troca de tema. Tudo roda no navegador; pausa fora da tela.
  */
 
 const COLS = 21, ROWS = 12;
@@ -33,9 +32,6 @@ const diag = (a: [number, number], b: [number, number]) => { const dx = Math.abs
 const meters = (d: number) => `${d} ${d === 1 ? 'casa' : 'casas'} · ${(d * 1.5).toFixed(1).replace('.', ',')} m`;
 const STOP = Symbol('stop');
 
-/** estado final, mostrado parado quando o visitante pede "reduzir movimento" */
-const STILL = { fog: (() => { const f = START_FOG(); for (let r = 3; r < 9; r++) for (let c = 15; c < 19; c++) f.delete(r * COLS + c); return f; })() };
-
 interface Props { onGoSignUp?: () => void; isAuthenticated?: boolean; onGoDashboard?: () => void }
 
 export const DemoShow: React.FC<Props> = () => {
@@ -52,18 +48,10 @@ export const DemoShow: React.FC<Props> = () => {
   const [caption, setCaption] = useState('Mesa de exemplo');
   const [gm, setGm] = useState<Cursor>({ x: 8, y: 3, show: false });
   const [pl, setPl] = useState<Cursor>({ x: 4.5, y: 6.5, show: false });
-  const [reduced] = useState(() => reducedMotion());
   const root = useRef<HTMLDivElement>(null);
   const ids = useRef(0);
 
   useEffect(() => {
-    if (reduced) {      // quadro fixo: névoa aberta, peões em posição, uma rolagem no registro
-      setFog(STILL.fog); setPawns(START.map(p => p.id === 'a' ? { ...p, col: 9, row: 5 } : p));
-      setRolls([{ id: 1, who: 'Aria', label: 'Espada longa', total: 22, detail: '[17]+5' }]);
-      setChat([{ id: 1, who: 'Mestre', color: '#E5B83B', text: 'Algo se move na escuridão…' }]);
-      setCaption('Demonstração (movimento reduzido)');
-      return;
-    }
     const ctl = { stop: false, paused: true };
     const wait = async (ms: number) => {
       let left = ms;
@@ -157,7 +145,7 @@ export const DemoShow: React.FC<Props> = () => {
       try { while (!ctl.stop) await play(); } catch (e) { if (e !== STOP) throw e; }
     })();
     return () => { ctl.stop = true; io.disconnect(); document.removeEventListener('visibilitychange', onVis); };
-  }, [reduced]);
+  }, []);
 
   const th = THEMES.find(t => t.id === themeId) ?? THEMES[0];
   const vars = { '--d-bg': th.swatch[0], '--d-panel': th.swatch[1], '--d-acc': th.swatch[2], '--d-acc2': th.swatch[3] } as React.CSSProperties;

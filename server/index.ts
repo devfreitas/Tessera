@@ -8,6 +8,7 @@ import helmet from 'helmet';
 import { getSessionFromCookieHeader, registerAuthRoutes, startSessionCleanup } from './auth';
 import { registerCampaignRoutes } from './campaigns';
 import { registerFeedbackRoutes } from './feedback';
+import { registerRatePage } from './ratePage';
 import { registerTransferRoutes } from './transferRoutes';
 import { prisma } from './db';
 import { DIST_DIR, MAX_ROOMS, PORT } from './config';
@@ -50,6 +51,7 @@ app.use(express.json({ limit: '32kb' }));
 registerAuthRoutes(app);
 registerCampaignRoutes(app);
 registerFeedbackRoutes(app);
+registerRatePage(app);
 app.use('/api', (err: unknown, _req: Request, res: Response, next: NextFunction) => {
   console.error('api', err);
   if (res.headersSent) return next(err);
@@ -99,6 +101,7 @@ wss.on('connection', async (socket, req) => {
       first.cols = room.settings.map.cols; first.rows = room.settings.map.rows;
     }
     send(ws, stateMsg(room, ws));
+    send(ws, { type: 'campaign', id: name, userId: ws.userId });
     send(ws, { type: 'theme', theme: campaign.theme });
     send(ws, { type: 'settings', settings: room.settings });
     sendChatHistory(room, ws); sendHandoutsTo(room, ws); sendMacrosTo(room, ws); sendPlayers(room);
@@ -114,9 +117,12 @@ wss.on('connection', async (socket, req) => {
       room.clients.delete(ws);
       sendPlayers(room);
       if (room.clients.size === 0) {
-        if (room.sessionActive) await recordSessionEnd(room);   // todos saíram sem finalizar: ainda conta como sessão
         await flush(room);
-        if (room.clients.size === 0 && rooms.get(name) === room) rooms.delete(name);
+        if (room.clients.size === 0 && rooms.get(name) === room) {
+          rooms.delete(name);
+          // todos saíram sem finalizar: ainda conta como sessão (só quando a mesa fecha de fato, para quem reconecta não perder o início)
+          if (room.sessionActive) await recordSessionEnd(room);
+        }
       }
     });
   } catch (error) {

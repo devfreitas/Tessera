@@ -1,4 +1,3 @@
-import { reducedMotion } from '../motion';
 import React, { useEffect, useRef, useState } from 'react';
 
 type Phase = 'idle' | 'rolling' | 'done';
@@ -23,16 +22,15 @@ export const LuckyDie: React.FC = () => {
 
   const roll = () => {
     if (phase === 'rolling') return;
-    const reduce = reducedMotion();
     const final = rand20();
     timers.current.forEach(clearTimeout);
     timers.current = [];
     setPhase('rolling');
-    const steps = reduce ? 0 : 10;
+    const steps = 10;
     for (let i = 0; i < steps; i++) {
       timers.current.push(window.setTimeout(() => setValue(rand20()), 60 + i * 55 + i * i * 4));
     }
-    const end = reduce ? 0 : 60 + steps * 55 + steps * steps * 4 + 120;
+    const end = 60 + steps * 55 + steps * steps * 4 + 120;
     timers.current.push(window.setTimeout(() => {
       setValue(final);
       setPhase('done');

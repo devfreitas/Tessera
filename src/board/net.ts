@@ -9,6 +9,7 @@ import { logRoll, updateRoll } from './dice-ui';
 import { addLog, clearSessionLog } from './session';
 import { addChat, setChatHistory, setPlayers } from './chat';
 import { setHandouts } from './handouts';
+import { onArchiveChanged } from './archive';
 import { renderInit } from './initiative';
 import { letter, RT, S, pid, sala } from './state';
 import { clearLocalAreas, setAreas, showPing, showRemoteRuler } from './tools';
@@ -68,6 +69,8 @@ function onMessage(m: ServerMsg): void {
     case 'chatHistory': setChatHistory(m.msgs); break;
     case 'players': setPlayers(m.players); break;
     case 'handouts': setHandouts(m.handouts); break;
+    case 'campaign': S.campaignId = m.id; S.userId = m.userId; onArchiveChanged(); break;
+    case 'archiveChanged': onArchiveChanged(); break;
     case 'macros': setMacros(m.macros); break;
     case 'sheet': onSheet(m.id, m.sheet, m.name); break;
     case 'theme': document.documentElement.dataset.theme = m.theme; break;

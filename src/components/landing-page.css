@@ -225,4 +225,3 @@
   .tl-world-list img { width: 3rem; }
 }
 @media (max-width: 380px) { .tl-page .tc-brand span { display: none; } }
-@media (prefers-reduced-motion: reduce) { .tl-page * { transition: none !important; } }

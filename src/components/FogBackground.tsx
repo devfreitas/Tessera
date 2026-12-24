@@ -1,4 +1,3 @@
-import { reducedMotion } from '../motion';
 import React, { useEffect, useRef } from 'react';
 import { DUNGEON_TILE } from './dungeonMap';
 import './portal.css';
@@ -8,7 +7,7 @@ interface Dust { x: number; y: number; r: number; vy: number; vx: number; a: num
 /**
  * Fundo do portal: uma planta de masmorra em linhas finas, quase invisível, que a luz do cursor revela
  * (como o Mestre abrindo a névoa), com poeira dourada e pequenas tesselas subindo devagar.
- * Sem cursor (toque ou parado) a luz passeia sozinha. Com movimento reduzido fica tudo estático.
+ * Sem cursor (toque ou parado) a luz passeia sozinha. 
  */
 export const FogBackground: React.FC = () => {
   const ref = useRef<HTMLDivElement>(null);
@@ -18,7 +17,6 @@ export const FogBackground: React.FC = () => {
     const el = ref.current;
     const cv = canvasRef.current;
     if (!el || !cv) return;
-    const reduce = reducedMotion();
     const ctx = cv.getContext('2d');
     let w = 0, h = 0, dpr = 1;
     let dust: Dust[] = [];
@@ -39,10 +37,8 @@ export const FogBackground: React.FC = () => {
       if (!ctx) return;
       ctx.clearRect(0, 0, w, h);
       for (const p of dust) {
-        if (!reduce) {
-          p.y -= p.vy * dt; p.x += (p.vx + Math.sin(t / 1800 + p.ph) * 4) * dt;
-          if (p.y < -10 || p.x < -10 || p.x > w + 10) Object.assign(p, spawn(false));
-        }
+        p.y -= p.vy * dt; p.x += (p.vx + Math.sin(t / 1800 + p.ph) * 4) * dt;
+        if (p.y < -10 || p.x < -10 || p.x > w + 10) Object.assign(p, spawn(false));
         const edge = Math.min(1, Math.max(0, Math.min(p.y, h - p.y) / 120)); // some nas bordas
         ctx.globalAlpha = p.a * (0.6 + 0.4 * Math.sin(t / 900 + p.ph)) * (0.4 + 0.6 * edge);
         ctx.fillStyle = p.gem ? '#F0D79C' : '#C5A36A';
@@ -57,12 +53,7 @@ export const FogBackground: React.FC = () => {
 
     resize();
     addEventListener('resize', resize);
-    if (reduce) {
-      draw(0, 0);
-      el.style.setProperty('--mx', '50%'); el.style.setProperty('--my', '38%');
-      return () => removeEventListener('resize', resize);
-    }
-
+    let shown = '';
     let tx = innerWidth / 2, ty = innerHeight * 0.38, x = tx, y = ty, lastMove = 0, raf = 0, prev = performance.now();
     const onMove = (e: PointerEvent) => { tx = e.clientX; ty = e.clientY; lastMove = performance.now(); };
     const tick = (t: number) => {
@@ -72,8 +63,9 @@ export const FogBackground: React.FC = () => {
         ty = innerHeight * (0.4 + 0.2 * Math.sin(t / 2300 + 1));
       }
       x += (tx - x) * 0.08; y += (ty - y) * 0.08;
-      el.style.setProperty('--mx', `${x.toFixed(1)}px`);
-      el.style.setProperty('--my', `${y.toFixed(1)}px`);
+      // só repinta a máscara quando a luz de fato andou
+      const at = `${Math.round(x)} ${Math.round(y)}`;
+      if (at !== shown) { shown = at; el.style.setProperty('--mx', `${Math.round(x)}px`); el.style.setProperty('--my', `${Math.round(y)}px`); }
       draw(t, dt);
       raf = requestAnimationFrame(tick);
     };

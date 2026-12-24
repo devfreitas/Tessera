@@ -1,13 +1,14 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, CalendarDays, Camera, Check, Copy, Crown, FileText, Image as ImageIcon, LockKeyhole, Pencil, Play, Trash2, UserRound, Users } from 'lucide';
+import React, { useEffect, useRef, useState } from 'react';
+import { CalendarDays, Camera, Check, Copy, Crown, FileText, LockKeyhole, Pencil, Play, Trash2, UserRound, Users } from 'lucide';
 import { Icon } from './Icon';
 import { AppNav } from './AppNav';
 import { CampaignAvatar } from './CampaignAvatar';
 import { themeOf, themeStyle } from './themeStyle';
+import { DocumentsDialog } from './DocumentsDialog';
+import { TableMap } from './TableMap';
 import { squareAvatar } from '../utils/image';
 import { fmtDuration } from '../shared/duration';
 import type { CampaignItem, CampaignMemberItem, HomeUser } from './HomeScreen';
-import type { CampaignArchiveEntry } from './CampaignArchiveScreen';
 import './campaign.css';
 
 interface CampaignDetailScreenProps {
@@ -16,33 +17,27 @@ interface CampaignDetailScreenProps {
   onBack: () => void;
   onAbout: () => void;
   onLogout: () => void;
-  onOpenArchive: () => void;
   onEnterBoard: () => void;
   onFetchMembers: (id: string) => Promise<CampaignMemberItem[]>;
   onFetchStatus: (id: string) => Promise<{ live: boolean; online: string[] }>;
-  onFetchEntries: (id: string) => Promise<CampaignArchiveEntry[]>;
   onSaveRecap: (id: string, recap: string) => Promise<void>;
   onSaveAvatar: (id: string, avatar: string | null) => Promise<void>;
 }
 
-const KIND_LABEL = { STORY: 'Capítulo', CHARACTER: 'Personagem', PHOTO: 'Imagem' } as const;
-const KIND_ICON = { STORY: BookOpen, CHARACTER: UserRound, PHOTO: ImageIcon } as const;
 const day = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 
 export const CampaignDetailScreen: React.FC<CampaignDetailScreenProps> = ({
-  campaign, user, onBack, onAbout, onLogout, onOpenArchive, onEnterBoard,
-  onFetchMembers, onFetchStatus, onFetchEntries, onSaveRecap, onSaveAvatar,
+  campaign, user, onBack, onAbout, onLogout, onEnterBoard,
+  onFetchMembers, onFetchStatus, onSaveRecap, onSaveAvatar,
 }) => {
-  const [tab, setTab] = useState<'board' | 'docs'>('board');
   const [members, setMembers] = useState<CampaignMemberItem[] | null>(null);
   const [status, setStatus] = useState<{ live: boolean; online: string[] } | null | 'error'>(null);
-  const [entries, setEntries] = useState<CampaignArchiveEntry[] | null>(null);
-  const [entriesError, setEntriesError] = useState('');
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState<'' | 'recap' | 'avatar'>('');
   const [error, setError] = useState('');
+  const [docs, setDocs] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const theme = themeOf(campaign.theme);
@@ -53,20 +48,13 @@ export const CampaignDetailScreen: React.FC<CampaignDetailScreenProps> = ({
 
   useEffect(() => {
     let alive = true;
-    setMembers(null); setStatus(null); setEntries(null); setTab('board'); setEditing(false); setError('');
+    setMembers(null); setStatus(null); setEditing(false); setError(''); setDocs(false);
     onFetchMembers(campaign.id).then((m) => { if (alive) setMembers(m); }).catch(() => { if (alive) setMembers([]); });
     const readStatus = () => onFetchStatus(campaign.id).then((s) => { if (alive) setStatus(s); }).catch(() => { if (alive) setStatus('error'); });
     void readStatus();
     const timer = window.setInterval(() => { if (!document.hidden) void readStatus(); }, 20000);
     return () => { alive = false; window.clearInterval(timer); };
   }, [campaign.id, onFetchMembers, onFetchStatus]);
-
-  // os documentos (com imagens) só são baixados quando a aba é aberta
-  const loadEntries = useCallback(() => {
-    setEntriesError('');
-    onFetchEntries(campaign.id).then(setEntries).catch((e) => setEntriesError(e instanceof Error ? e.message : 'Não foi possível abrir os documentos.'));
-  }, [campaign.id, onFetchEntries]);
-  useEffect(() => { if (tab === 'docs') loadEntries(); }, [tab, loadEntries]);
 
   const copyInvite = async () => {
     try { await navigator.clipboard.writeText(campaign.code); setCopied(true); window.setTimeout(() => setCopied(false), 1800); }
@@ -98,11 +86,10 @@ export const CampaignDetailScreen: React.FC<CampaignDetailScreenProps> = ({
   const live = status && status !== 'error' ? status.live : null;
   const online = status && status !== 'error' ? status.online : [];
   const liveText = live === true ? 'Sessão em andamento' : live === false ? (isGM ? 'Mesa em repouso' : 'Aguardando o Mestre') : status === 'error' ? 'Situação indisponível' : 'Verificando a mesa';
-  const latest = entries ? [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6) : [];
 
   return (
     <div className="tc-app tc-themed" style={themeStyle(campaign.theme)}>
-      <AppNav user={user} active="campaigns" onCampaigns={onBack} onDocuments={onOpenArchive} onAbout={onAbout} onLogout={onLogout} />
+      <AppNav user={user} active="campaigns" onCampaigns={onBack} onAbout={onAbout} onLogout={onLogout} />
       <div className="tc-banner" style={{ backgroundImage: `url(/temas/${theme.id}.jpg)` }} aria-hidden="true" />
 
       <main className="tc-wrap tc-detail">
@@ -145,19 +132,9 @@ export const CampaignDetailScreen: React.FC<CampaignDetailScreenProps> = ({
           </div>
         )}
 
-        <div className="tc-actions">
-          <button type="button" className="tc-btn fill" onClick={onOpenArchive}><Icon node={FileText} size="17" /> Documentos / História</button>
-          <button type="button" className="tc-btn line" onClick={onEnterBoard}><Icon node={Play} size="16" /> {boardLabel}</button>
-        </div>
-
-        <div className="tc-tabs" role="tablist" aria-label="Conteúdo da campanha">
-          <button type="button" role="tab" id="tab-board" aria-controls="painel-board" aria-selected={tab === 'board'} onClick={() => setTab('board')}>Board</button>
-          <button type="button" role="tab" id="tab-docs" aria-controls="painel-docs" aria-selected={tab === 'docs'} onClick={() => setTab('docs')}>Documentos</button>
-        </div>
-
-        {tab === 'board' ? (
-          <section className="tc-board-panel" role="tabpanel" id="painel-board" aria-labelledby="tab-board">
-            <div className="tc-table" style={{ backgroundImage: `url(/temas/${theme.id}.jpg)` }}>
+        <section className="tc-board-panel" aria-label="Mesa">
+            <div className="tc-table">
+              <TableMap theme={theme.id} />
               <div className="tc-table-info">
                 <p className={`tc-live${live ? ' on' : ''}`} role="status"><i />{liveText}</p>
                 <p className="tc-last">
@@ -165,7 +142,10 @@ export const CampaignDetailScreen: React.FC<CampaignDetailScreenProps> = ({
                     ? <>Última sessão em {new Date(campaign.lastSessionAt).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}{campaign.lastSessionSecs ? `, com ${fmtDuration(campaign.lastSessionSecs)} de duração` : ''}</>
                     : 'Nenhuma sessão jogada ainda.'}
                 </p>
-                <button type="button" className="tc-btn fill sm" onClick={onEnterBoard}><Icon node={Play} size="14" /> {boardLabel}</button>
+                <div className="tc-table-actions">
+                  <button type="button" className="tc-btn fill" onClick={onEnterBoard}><Icon node={Play} size="16" /> {boardLabel}</button>
+                  <button type="button" className="tc-btn line" onClick={() => setDocs(true)} aria-haspopup="dialog"><Icon node={FileText} size="16" /> Documentos</button>
+                </div>
               </div>
             </div>
             <aside className="tc-side">
@@ -189,34 +169,8 @@ export const CampaignDetailScreen: React.FC<CampaignDetailScreenProps> = ({
               </div>
             </aside>
           </section>
-        ) : (
-          <section className="tc-docs-panel" role="tabpanel" id="painel-docs" aria-labelledby="tab-docs">
-            {entriesError ? <p className="tc-error" role="alert">{entriesError} <button type="button" className="tc-link" onClick={loadEntries}>Tentar de novo</button></p>
-              : entries === null ? <p className="tc-muted">Abrindo os documentos…</p>
-              : entries.length === 0 ? (
-                <div className="tc-empty">
-                  <h2>Nada publicado ainda</h2>
-                  <p>{isGM ? 'Escreva o primeiro capítulo da história ou peça que cada jogador apresente o personagem.' : 'Apresente seu personagem ou compartilhe a primeira imagem da campanha.'}</p>
-                  <button type="button" className="tc-btn fill sm" onClick={onOpenArchive}>Abrir documentos</button>
-                </div>
-              ) : (
-                <>
-                  <ul className="tc-recent">
-                    {latest.map((e) => (
-                      <li key={e.id}>
-                        <button type="button" onClick={onOpenArchive}>
-                          {e.imageData ? <img src={e.imageData} alt="" /> : <span className="ph"><Icon node={KIND_ICON[e.kind]} size="20" /></span>}
-                          <span className="tx"><b>{e.title}</b><small>{KIND_LABEL[e.kind]} de {e.authorName}, {day(e.createdAt)}</small></span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  <button type="button" className="tc-link" onClick={onOpenArchive}>Abrir todos os documentos ({entries.length})</button>
-                </>
-              )}
-          </section>
-        )}
       </main>
+      {docs && <DocumentsDialog campaignId={campaign.id} userId={user.id} isGM={isGM} onClose={() => setDocs(false)} />}
     </div>
   );
 };

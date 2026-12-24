@@ -5,7 +5,7 @@ import { closePanel, type PanelId } from './panels';
 import { RT } from './state';
 import { setMode } from './tools';
 
-const PANEL_OF: Partial<Record<ToolKey, PanelId>> = { dice: 'dice', chat: 'chatPanel', handouts: 'hoPanel', log: 'logPanel', notes: 'notes' };
+const PANEL_OF: Partial<Record<ToolKey, PanelId>> = { dice: 'dice', chat: 'chatPanel', log: 'logPanel', notes: 'notes' };
 
 export let SETTINGS: CampaignSettings = { tools: {} };
 

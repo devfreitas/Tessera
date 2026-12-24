@@ -8,7 +8,6 @@ import { ThemeCrest } from './CardOrnament';
 import { themeStyle } from './themeStyle';
 import { THEMES } from '../shared/themes';
 import { SITE, type PageId } from '../siteConfig';
-import { reducedMotion } from '../motion';
 import './landing.css';
 import './landing-page.css';
 
@@ -69,7 +68,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ isAuthenticated, u
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const goTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  const goTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   return (
     <div className="tl-page">

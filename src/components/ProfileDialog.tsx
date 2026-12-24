@@ -3,7 +3,9 @@ import { X } from 'lucide';
 import { Icon } from './Icon';
 import type { HomeUser } from './HomeScreen';
 import { NICKNAME_MAX, NICKNAME_MIN, displayName } from '../shared/profile';
-import { squareAvatar } from '../utils/image';
+import { openPhoto } from '../utils/image';
+import type { Crop } from '../utils/crop';
+import { PhotoCropper } from './PhotoCropper';
 import { initials } from '../utils/initials';
 import './app-shell.css';
 
@@ -20,6 +22,9 @@ export const ProfileDialog: React.FC<Props> = ({ user, onSave, onClose }) => {
   const [avatar, setAvatar] = useState<string | null>(user.avatar ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // a foto escolhida fica guardada enquanto a janela está aberta, para dar para ajustar o enquadramento de novo
+  const [photo, setPhoto] = useState<{ image: HTMLImageElement; crop?: Crop } | null>(null);
+  const [cropping, setCropping] = useState(false);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -35,7 +40,7 @@ export const ProfileDialog: React.FC<Props> = ({ user, onSave, onClose }) => {
   const pick = async (f?: File) => {
     if (!f) return;
     setBusy(true); setError('');
-    try { setAvatar(await squareAvatar(f)); }
+    try { setPhoto({ image: await openPhoto(f) }); setCropping(true); }
     catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível ler essa imagem.'); }
     finally { setBusy(false); }
   };
@@ -54,9 +59,16 @@ export const ProfileDialog: React.FC<Props> = ({ user, onSave, onClose }) => {
   };
 
   return (
-    <dialog ref={ref} className="tc-dialog" aria-labelledby="perfil-titulo" onCancel={(e) => { e.preventDefault(); onClose(); }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <dialog ref={ref} className="tc-dialog" aria-labelledby="perfil-titulo" onCancel={(e) => { e.preventDefault(); if (cropping) setCropping(false); else onClose(); }}
+      onClick={(e) => { if (e.target === e.currentTarget && !cropping) onClose(); }}>
       <form onSubmit={submit}>
+        {cropping && photo ? (
+          <>
+            <div className="tc-dialog-head"><h2 id="perfil-titulo">Ajustar foto</h2></div>
+            <PhotoCropper image={photo.image} initial={photo.crop} onCancel={() => setCropping(false)}
+              onUse={(url, crop) => { setAvatar(url); setPhoto({ image: photo.image, crop }); setCropping(false); }} />
+          </>
+        ) : (<>
         <div className="tc-dialog-head">
           <h2 id="perfil-titulo">Seu perfil</h2>
           <button type="button" onClick={onClose} aria-label="Fechar"><Icon node={X} size="18" /></button>
@@ -66,7 +78,8 @@ export const ProfileDialog: React.FC<Props> = ({ user, onSave, onClose }) => {
           <span className="tc-me-photo">{avatar ? <img src={avatar} alt="Sua foto de perfil" /> : initials(displayName({ name: fullName, nickname }))}</span>
           <div className="tc-me-actions">
             <button type="button" className="tc-btn line sm" onClick={() => file.current?.click()} disabled={busy}>{avatar ? 'Trocar foto' : 'Enviar foto'}</button>
-            {avatar && <button type="button" className="tc-btn line sm" onClick={() => setAvatar(null)} disabled={busy}>Remover</button>}
+            {avatar && photo?.crop && <button type="button" className="tc-btn line sm" onClick={() => setCropping(true)} disabled={busy}>Ajustar</button>}
+            {avatar && <button type="button" className="tc-btn line sm" onClick={() => { setAvatar(null); setPhoto(null); }} disabled={busy}>Remover</button>}
             <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden
               onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
           </div>
@@ -87,6 +100,7 @@ export const ProfileDialog: React.FC<Props> = ({ user, onSave, onClose }) => {
           <button type="button" className="tc-btn line" onClick={onClose}>Cancelar</button>
           <button type="submit" className="tc-btn fill" disabled={busy || tooShort || (!nickChanged && !photoChanged)}>Salvar perfil</button>
         </div>
+        </>)}
       </form>
     </dialog>
   );

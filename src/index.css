@@ -261,20 +261,6 @@
   animation: tsPulseSubtle 1.8s ease-in-out infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ts-animate-enter,
-  .ts-animate-fade,
-  .ts-skeleton,
-  .ts-btn-primary,
-  .ts-btn-secondary,
-  .ts-btn-ghost,
-  .tessera-portal input {
-    animation: none !important;
-    transition: none !important;
-    transform: none !important;
-  }
-}
-
 /* Estética Editorial / Grimório TESSERA */
 .ts-grimoire-bg {
   background-color: #11100F;

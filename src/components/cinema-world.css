@@ -1606,20 +1606,3 @@ body {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  .tp-cinema-art,
-  .tp-cinema-proof,
-  .tp-dashboard .tp-skel {
-    animation: none !important;
-    transform: none !important;
-  }
-
-  .tp-dashboard .tp-camp,
-  .tp-dashboard .tp-camp-scene {
-    transition: none !important;
-  }
-}

@@ -16,15 +16,14 @@ export const Brand: React.FC<{ onClick?: () => void; href?: string; label?: stri
 
 interface AppNavProps {
   user: HomeUser;
-  active: 'campaigns' | 'documents';
+  active: 'campaigns';
   onCampaigns: () => void;
-  onDocuments?: () => void;
   onAbout?: () => void;
   onLogout: () => void;
 }
 
 /** Barra única das telas de campanha: marca, seções e conta. */
-export const AppNav: React.FC<AppNavProps> = ({ user, active, onCampaigns, onDocuments, onAbout, onLogout }) => {
+export const AppNav: React.FC<AppNavProps> = ({ user, active, onCampaigns, onAbout, onLogout }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -43,8 +42,7 @@ export const AppNav: React.FC<AppNavProps> = ({ user, active, onCampaigns, onDoc
         <Brand onClick={onCampaigns} href="/cronicas" label="Tessera, suas campanhas" />
         <nav className="tc-links" aria-label="Principal">
           <button type="button" aria-current={active === 'campaigns' ? 'page' : undefined} onClick={onCampaigns}>Campanhas</button>
-          {onDocuments && <button type="button" aria-current={active === 'documents' ? 'page' : undefined} onClick={onDocuments}>Documentos</button>}
-          {!onDocuments && onAbout && <button type="button" onClick={onAbout}>Sobre</button>}
+          {onAbout && <button type="button" onClick={onAbout}>Sobre</button>}
         </nav>
         <div className="tc-user" ref={ref}>
           <button type="button" className="tc-user-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`Conta de ${user.name}`} onClick={() => setOpen((v) => !v)}>

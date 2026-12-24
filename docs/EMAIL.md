@@ -4,8 +4,8 @@ O envio é opcional e sai sempre do servidor. Sem as variáveis, nada é enviado
 
 ## Painel do EmailJS
 
-1. **Account > Security**: ative **Allow EmailJS API for non-browser applications**. Sem isso a API responde 403.
-2. Na mesma tela, use a **Private Key** (recomendado).
+1. **Account > Security > API Settings**: escolha **Server-side** (ou **Hybrid** com **Require Private Key for server-side requests**) e clique em **Save Changes**. Na opção padrão, **Client-side**, a API responde 403.
+2. Preencha `EMAILJS_PRIVATE_KEY` com a Private Key da conta.
 3. Crie os dois modelos (Email Templates) com as variáveis abaixo.
 
 ## Variáveis de ambiente
@@ -40,7 +40,17 @@ Regras de envio:
 - somente quando o Mestre clica em **Finalizar Sessão** (se a mesa fecha sozinha, não há e-mail);
 - sessões com menos de 1 minuto são ignoradas;
 - recebem os membros que passaram pela sessão;
-- no máximo um e-mail por pessoa a cada 6 horas (o controle fica na memória e zera quando o servidor reinicia).
+- no máximo um e-mail por pessoa a cada 10 minutos e 60 por dia no total (o controle fica na memória e zera quando o servidor reinicia).
+
+Depois de cada encerramento o Mestre vê um aviso na mesa dizendo se o e-mail saiu e, se não, por quê. O log do servidor registra o mesmo em uma linha que começa com `e-mail de fim de sessão`.
+
+## Testar sem jogar
+
+```
+npm run email:teste -- voce@exemplo.com
+```
+
+O comando mostra quais variáveis foram encontradas (nunca os valores), envia um exemplo do modelo 1 e imprime a resposta do EmailJS. Se ele disser que o envio foi aceito e nada chegar, confira o spam e o campo **To Email** do modelo.
 
 ## Modelo 2: formulário do site
 
@@ -52,6 +62,8 @@ Campo **To Email**: o seu endereço, fixo. Em **Reply To**: `{{reply_to}}`.
 | `{{from_email}}` / `{{email}}` / `{{reply_to}}` | e-mail informado (pode vir vazio) |
 | `{{message}}` | o texto escrito |
 | `{{time}}` | data e hora do envio |
+
+A nota das estrelas chega no começo de `{{message}}` (e em `{{rating}}`). No modelo 1, cada estrela aponta para `https://SEU-SITE/avaliar?rate=awful`, `bad`, `fine`, `good` ou `perfect`; abre uma confirmação curta, fora do site, e a nota segue pelo modelo 2. Não envolva o endereço em `{{ }}`.
 
 Para preservar as quebras de linha: `<div style="white-space: pre-wrap">{{message}}</div>`.
 

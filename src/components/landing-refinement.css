@@ -195,11 +195,6 @@
   .tp-land .tp-closing { padding-inline: 1.25rem; }
   .tp-land .tp-closing .panel { padding: 2rem 1.1rem; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .tp-land .tp-topbar *, .tp-land .tp-feature, .tp-land .tp-btn { transition-duration: .01ms !important; animation-duration: .01ms !important; }
-}
-
-
 /* Regras finais para a estrutura React atual da Landing Page. */
 .tp-landing.tp-land { --land-bg: #171719; --land-panel: #202023; --land-paper: #ead9bf; --land-muted: #b9afa2; --land-gold: #c9a879; --land-rule: rgba(226,207,176,.18); background: var(--land-bg) !important; color: #eee7dc; }
 .tp-landing.tp-land > header { position: sticky; top: 0; z-index: 80; background: #171719; border-bottom: 1px solid var(--land-rule); box-shadow: 0 8px 24px rgba(0,0,0,.2); }
@@ -672,13 +667,6 @@
 
   .tp-landing .tp-proof-item {
     padding-inline: .8rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tp-landing .tp-faq-question,
-  .tp-landing .tp-benefit-feature {
-    transition: none !important;
   }
 }
 

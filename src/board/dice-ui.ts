@@ -1,4 +1,3 @@
-import { reducedMotion } from '../motion';
 import { ArrowRight, Eye, Lock } from 'lucide';
 import { iconSvg } from '../iconSvg';
 import type { RollEntry } from '../shared/types';
@@ -47,10 +46,6 @@ export function initDiceUi(): void {
   $('diceX').onclick = () => closePanel('dice');
 
   // animação e som: preferências guardadas no navegador
-  if (reducedMotion()) {
-    const a = $<HTMLInputElement>('danim'); a.checked = false;
-    a.title = 'Os efeitos de animação do seu sistema estão desligados, então a rolagem 3D fica só com os números.';
-  }
   (['danim', 'dsnd'] as const).forEach(id => {
     const v = ls.get(id), el = $<HTMLInputElement>(id);
     if (v !== null) el.checked = v === '1';

@@ -8,7 +8,7 @@ export const TOOL_INFO = [
   { key: 'dice', label: 'Dados', desc: 'Painel de rolagens e macros' },
   { key: 'chat', label: 'Chat', desc: 'Conversa da mesa' },
   { key: 'notes', label: 'Notas', desc: 'Caderno, pistas e quadro da mesa' },
-  { key: 'handouts', label: 'Documentos', desc: 'Cartas, mapas e pistas para os jogadores' },
+  { key: 'handouts', label: 'Documentos da mesa', desc: 'Cartas, mapas e pistas que o Mestre revela' },
   { key: 'log', label: 'Relatório da sessão', desc: 'Registro do que aconteceu' },
 ] as const;
 

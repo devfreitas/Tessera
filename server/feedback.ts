@@ -1,7 +1,7 @@
 /** formulário de feedback do site: a mensagem vai por e-mail para o responsável pela instância */
 import type { Express } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { parseFeedback } from '../src/shared/feedback';
+import { parseFeedback, ratingText } from '../src/shared/feedback';
 import { mailConfig, sendMail } from './mail';
 
 const tooMany = { message: 'Você já enviou várias mensagens. Aguarde um pouco antes de enviar outra.' };
@@ -26,12 +26,15 @@ export function registerFeedbackRoutes(app: Express): void {
       if ('error' in parsed) { res.status(400).json({ message: parsed.error }); return; }
       if (!mailConfig('feedback')) { res.status(503).json({ message: 'O envio de feedback não está configurado nesta instância.' }); return; }
 
-      const { name, email, message } = parsed;
+      const { name, email, rating } = parsed;
+      // a nota vai dentro da mensagem: o modelo 2 não precisa mudar
+      const message = rating ? `Nota: ${ratingText(rating)}${parsed.message ? `\n\n${parsed.message}` : ''}` : parsed.message;
       const from = name || 'Visitante';
-      const sent = await sendMail('feedback', {
+      const { ok: sent } = await sendMail('feedback', {
         from_name: from, name: from,
         from_email: email, email, reply_to: email,
-        message, title: 'Feedback pelo site',
+        message, title: rating ? `Avaliação ${ratingText(rating)}` : 'Feedback pelo site',
+        rating: rating ? ratingText(rating) : '',
         time: new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
       });
       if (!sent) { res.status(502).json({ message: 'Não foi possível enviar agora. Tente novamente em alguns minutos.' }); return; }

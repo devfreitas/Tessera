@@ -147,6 +147,8 @@ export interface StateMsg {
 export type ServerMsg =
   | StateMsg
   | { type: 'session'; active: boolean }
+  | { type: 'campaign'; id: string; userId: string }
+  | { type: 'archiveChanged' }
   | { type: 'tokens'; tokens: Token[]; init: Initiative }
   | { type: 'scenes'; scenes: SceneInfo[]; current: string }
   | { type: 'scene'; scenes: SceneInfo[]; current: string; image: string | null; fog: number[]; areas: Area[]; cols: number; rows: number; tokens: Token[]; init: Initiative }

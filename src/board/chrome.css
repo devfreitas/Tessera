@@ -79,8 +79,6 @@ body.subdock-open #selInfo { bottom: 134px; }
 #legacy-app button:focus-visible, .dlg button:focus-visible { outline: 2px solid var(--acc-2); outline-offset: 2px; }
 .spanel, #logPanel, #dice, #notes, #addPop { animation: chrome-in .18s ease both; }
 @keyframes chrome-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .spanel, #logPanel, #dice, #notes, #addPop { animation: none; } }
-
 /* telas menores: ornamentos mais discretos, sem sobreposição */
 @media (max-width: 760px) {
   #main::before, #main::after { display: none; }
@@ -226,10 +224,6 @@ body.subdock-open #legacy-app .spanel, body.subdock-open #legacy-app #dice, body
   #legacy-app .spanel, #legacy-app #dice, #legacy-app #notes, #legacy-app #logPanel { left: 8px; right: 8px; width: auto; top: calc(var(--main-top, 52px) + 6px); bottom: 76px; transform: translateY(28px); }
   body.subdock-open #legacy-app .spanel, body.subdock-open #legacy-app #dice, body.subdock-open #legacy-app #notes, body.subdock-open #legacy-app #logPanel { bottom: 132px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  #legacy-app .spanel, #legacy-app #dice, #legacy-app #notes, #legacy-app #logPanel, #legacy-app > main#main, #initBar { transition: none !important; }
-}
-
 /* com a barra de opções de Áreas/Neblina aberta, o mapa reserva a faixa dela (nada cobre as letras das colunas) */
 @media (min-width: 761px) {
   body.subdock-open #legacy-app > main#main { padding-bottom: 178px; }
@@ -240,7 +234,7 @@ body.subdock-open #legacy-app .spanel, body.subdock-open #legacy-app #dice, body
 
 /* ferramentas desligadas pelo Mestre nas configurações da campanha */
 body.tool-off-ruler #mRuler, body.tool-off-areas #mAreas, body.tool-off-fog #mFog, body.tool-off-fog .mo:has(> #mFog),
-body.tool-off-notes #notesBtn, body.tool-off-dice #diceBtn, body.tool-off-chat #chatBtn, body.tool-off-handouts #hoBtn, body.tool-off-log #logBtn,
+body.tool-off-notes #notesBtn, body.tool-off-dice #diceBtn, body.tool-off-chat #chatBtn, body.tool-off-handouts [data-doc="mesa"], body.tool-off-log #logBtn,
 body.tool-off-initiative #initBar, body.tool-off-initiative #mInit { display: none !important; }
 
 
@@ -344,34 +338,6 @@ body:has(.board-closing) #legacy-app { filter: brightness(.6) blur(1px); transfo
 #dq button svg path { fill: none; }
 #dq button:hover svg { fill: rgba(var(--acc-rgb), .3); }
 
-/* aviso de animações reduzidas */
-#motionNote { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 16px; background: radial-gradient(circle at 50% 40%, rgba(0,0,0,.55), rgba(0,0,0,.78)); backdrop-filter: blur(2px); animation: chrome-in .2s ease both; }
-#motionNote .mn-card { position: relative; width: min(540px, 100%); max-height: calc(100vh - 32px); overflow: auto; overscroll-behavior: contain; padding: 24px 26px 20px; background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 94%, #fff 6%), var(--panel)); color: var(--txt); border: 1px solid color-mix(in srgb, var(--acc) 50%, var(--line-2)); border-radius: 2px; box-shadow: 0 28px 70px rgba(0,0,0,.65), inset 0 3px 0 var(--acc); }
-#motionNote .mn-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
-#motionNote .mn-ico { display: grid; place-items: center; width: 48px; height: 48px; flex: none; color: var(--acc-2, var(--acc)); border: 1px solid color-mix(in srgb, var(--acc) 55%, var(--line-2)); background: rgba(var(--acc-rgb), .12); border-radius: 2px; }
-#motionNote .mn-head small { display: block; font: 600 11px var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-#motionNote h2 { margin: 2px 0 0; font: 500 24px/1.15 var(--serif); color: var(--txt); }
-#motionNote h3 { margin: 18px 0 8px; font: 600 11px var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-#motionNote p { margin: 0; font: 14px/1.55 var(--ui); color: var(--txt); }
-#motionNote .mn-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 12px 0 0; padding: 0; }
-#motionNote .mn-chips li { padding: 5px 10px; font: 12.5px var(--ui); border: 1px solid var(--line-2); background: var(--field); color: var(--txt); }
-#motionNote .mn-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-#motionNote .mn-steps li { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: baseline; padding: 8px 10px; border: 1px solid var(--line); background: var(--field); font: 13px/1.5 var(--ui); }
-#motionNote .mn-os { font: 600 12px var(--ui); color: var(--acc-2, var(--acc)); }
-#motionNote kbd { padding: 0 5px; font: 11px var(--ui); border: 1px solid var(--line-2); border-bottom-width: 2px; background: var(--panel); color: var(--txt); }
-#motionNote .mn-hint { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
-#motionNote .mn-center { text-align: center; }
-#motionNote .mn-or { display: flex; align-items: center; gap: 10px; margin: 16px 0 12px; color: var(--muted); font: 12px var(--ui); }
-#motionNote .mn-or::before, #motionNote .mn-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
-#motionNote .mn-force { display: block; width: 100%; padding: 12px 16px; font: 600 14px var(--ui); letter-spacing: .02em; border-radius: 2px; cursor: pointer; background: var(--acc); border: 1px solid var(--acc-2, var(--acc)); color: var(--acc-ink, #1a1208); box-shadow: 0 0 22px rgba(var(--acc-rgb), .35); transition: filter .15s, transform .15s; }
-#motionNote .mn-force:hover { filter: brightness(1.1); transform: translateY(-1px); }
-#motionNote .mn-act { display: flex; gap: 8px; justify-content: space-between; margin-top: 14px; flex-wrap: wrap; }
-#motionNote .mn-act button { padding: 7px 12px; font: 12.5px var(--ui); border-radius: 2px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
-#motionNote .mn-act button:hover { color: var(--txt); border-color: var(--line-2); }
-@media (max-width: 520px) { #motionNote .mn-steps li { grid-template-columns: 1fr; gap: 2px; } }
-.motion-back { margin-left: auto; padding: 2px 6px; font: 11.5px var(--ui); color: var(--muted); background: transparent; border: 0; border-bottom: 1px dashed var(--line-2); border-radius: 0; cursor: pointer; }
-.motion-back:hover { color: var(--txt); }
-
 /* barra de ferramentas translúcida: com zoom, dá para enxergar o mapa por trás */
 #legacy-app #dock { background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 62%, transparent), color-mix(in srgb, var(--panel) 52%, transparent)) !important; }
 #legacy-app #dock button { text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
@@ -396,7 +362,22 @@ body:has(.board-closing) #legacy-app { filter: brightness(.6) blur(1px); transfo
 #presenceList .pr-empty { color: var(--muted); font: 13px var(--ui); }
 
 
-/* Atalho para o arquivo externo compartilhado da campanha. */
-#hoCampaignArchive { width: calc(100% - 20px); min-height: 38px; margin: 10px; padding: 0 10px; display: flex; align-items: center; gap: 8px; border: 1px solid rgba(197,163,106,.34); background: rgba(197,163,106,.08); color: var(--soft, #d3c4a8); font: 600 11px var(--ui, system-ui, sans-serif); cursor: pointer; }
-#hoCampaignArchive span:last-child { margin-left: auto; color: var(--acc, #c5a36a); font-size: 15px; }
-#hoCampaignArchive:hover { border-color: var(--acc, #c5a36a); background: rgba(197,163,106,.14); }
+/* ---------- painel Documentos: abas, listas do arquivo e janela de criação ---------- */
+#legacy-app .ho-tabs { display: flex; flex-shrink: 0; border-bottom: 1px solid var(--line-2); }
+#legacy-app .ho-tabs button { flex: 1 1 auto; justify-content: center; padding: 7px 4px; border: 0; border-bottom: 2px solid transparent; border-radius: 0 !important; font-size: 12px; color: var(--muted); }
+#legacy-app .ho-tabs button.on { color: var(--txt); border-bottom-color: var(--acc); }
+#hoNew { flex-shrink: 0; justify-content: center; }
+#hoList, #arList { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+#hoList[hidden], #arList[hidden] { display: none; }
+#arList.ar-grid:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+#arList .ar-num { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid color-mix(in srgb, var(--acc) 45%, var(--line-2)); font: 500 16px var(--serif); color: var(--acc-2); }
+#arList .ar-thumb { flex: none; width: 34px; height: 34px; object-fit: cover; }
+#legacy-app #arList .ar-photo button { flex: 1; min-width: 0; flex-direction: column; align-items: stretch; gap: 5px; padding: 5px; }
+#arList .ar-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+#arList .ar-photo b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; font-size: 12px; }
+.cp-dest { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 6px; }
+.cp-dest button { justify-content: center; min-height: 38px; padding: 4px 8px; text-align: center; }
+.cp-dest button.on { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); font-weight: 600; }
+.dlg-field small { font-size: 12px; color: var(--muted); }
+.dlg-field textarea { width: 100%; resize: vertical; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--field); color: var(--txt); font: 14px/1.5 Inter, system-ui, sans-serif; }
+.dlg-field textarea:focus { border-color: var(--acc); outline: none; }

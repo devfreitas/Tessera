@@ -6,7 +6,6 @@ import { AVATAR_MAX_CHARS, parseAvatar } from '../src/shared/avatar';
 const db = vi.hoisted(() => ({
   campaignMember: { findUnique: vi.fn() },
   campaign: { update: vi.fn() },
-  campaignArchiveEntry: { aggregate: vi.fn() },
 }));
 vi.mock('../server/db', () => ({ prisma: db }));
 vi.mock('../server/auth', () => ({
@@ -32,7 +31,7 @@ describe('parseAvatar', () => {
   });
 });
 
-describe('rotas da foto e da versão do arquivo', () => {
+describe('rota da foto da campanha', () => {
   let base = '';
   let close = () => {};
   beforeAll(async () => {
@@ -68,18 +67,17 @@ describe('rotas da foto e da versão do arquivo', () => {
     for (const body of [{ avatar: 'https://exemplo.com/a.png' }, {}]) expect((await put(body)).status).toBe(400);
     expect(db.campaign.update).not.toHaveBeenCalled();
   });
-  it('a versão muda com a quantidade e a data das publicações', async () => {
-    db.campaignMember.findUnique.mockResolvedValue({ role: 'PLAYER' });
-    db.campaignArchiveEntry.aggregate.mockResolvedValue({ _count: { _all: 3 }, _max: { updatedAt: new Date(1000) } });
-    const res = await fetch(`${base}/api/campaigns/c1/archive/version`);
-    expect(await res.json()).toEqual({ version: '3:1000' });
-    expect(res.headers.get('cache-control')).toBe('no-store');
-    db.campaignArchiveEntry.aggregate.mockResolvedValue({ _count: { _all: 0 }, _max: { updatedAt: null } });
-    expect(await (await fetch(`${base}/api/campaigns/c1/archive/version`)).json()).toEqual({ version: '0:0' });
-  });
-  it('quem não participa não vê a versão', async () => {
-    db.campaignMember.findUnique.mockResolvedValue(null);
-    expect((await fetch(`${base}/api/campaigns/c1/archive/version`)).status).toBe(403);
-    expect(db.campaignArchiveEntry.aggregate).not.toHaveBeenCalled();
+});
+
+describe('aviso de mudança no arquivo', () => {
+  it('chega só a quem está conectado na mesa da campanha', async () => {
+    const { notifyArchive, rooms } = await import('../server/room');
+    const open = { readyState: 1, send: vi.fn() }, gone = { readyState: 3, send: vi.fn() };
+    rooms.set('c9', { clients: new Set([open, gone]) } as never);
+    notifyArchive('c9');
+    notifyArchive('outra');
+    expect(open.send).toHaveBeenCalledExactlyOnceWith(JSON.stringify({ type: 'archiveChanged' }));
+    expect(gone.send).not.toHaveBeenCalled();
+    rooms.delete('c9');
   });
 });

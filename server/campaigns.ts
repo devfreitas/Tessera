@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { Express, Request, Response } from 'express';
 import { authMiddleware, joinRateLimit } from './auth';
 import { prisma } from './db';
-import { kickUser, purgeCampaignState, rooms, setRoomSettings, setRoomTheme } from './room';
+import { kickUser, notifyArchive, purgeCampaignState, rooms, setRoomSettings, setRoomTheme } from './room';
 import { normalizeSettings } from '../src/shared/settings';
 import { applyMapSize } from './resize';
 import { DEFAULT_THEME, isThemeId } from '../src/shared/themes';
@@ -77,6 +77,15 @@ export function registerCampaignRoutes(app: Express): void {
         update: {},
       });
       res.json({ campaign: { id: campaign.id, name: campaign.name, code: campaign.code, role: member.role, visibility: 'private' } });
+    } catch (error) { next(error); }
+  });
+
+  /** em quais das minhas campanhas há sessão aberta agora (selo nos cartões) */
+  app.get('/api/campaigns/live', authMiddleware, async (req, res, next) => {
+    try {
+      const mine = await prisma.campaignMember.findMany({ where: { userId: req.user!.id }, select: { campaignId: true } });
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ live: mine.map(m => m.campaignId).filter(id => rooms.get(id)?.sessionActive) });
     } catch (error) { next(error); }
   });
 
@@ -215,16 +224,6 @@ export function registerCampaignRoutes(app: Express): void {
     } catch (error) { next(error); }
   });
 
-  app.get('/api/campaigns/:id/archive/version', authMiddleware, async (req, res, next) => {
-    try {
-      const campaignId = String(req.params.id);
-      if (!await membershipOf(campaignId, req.user!.id)) { res.status(403).json({ message: 'Você não participa desta campanha.' }); return; }
-      const agg = await prisma.campaignArchiveEntry.aggregate({ where: { campaignId }, _count: { _all: true }, _max: { updatedAt: true } });
-      res.setHeader('Cache-Control', 'no-store');
-      res.json({ version: `${agg._count._all}:${agg._max.updatedAt?.getTime() ?? 0}` });
-    } catch (error) { next(error); }
-  });
-
   app.post('/api/campaigns/:id/archive', authMiddleware, async (req, res, next) => {
     try {
       const campaignId = String(req.params.id);
@@ -247,6 +246,7 @@ export function registerCampaignRoutes(app: Express): void {
         data: { campaignId, authorId: req.user!.id, kind: kind as 'STORY' | 'CHARACTER' | 'PHOTO', title, content, imageData },
         include: { author: { select: { name: true, nickname: true } } },
       });
+      notifyArchive(campaignId);
       res.status(201).json({ entry: {
         id: entry.id, kind: entry.kind, title: entry.title, content: entry.content, imageData: entry.imageData,
         authorId: entry.authorId, authorName: displayName(entry.author), createdAt: entry.createdAt.toISOString(), updatedAt: entry.updatedAt.toISOString(),
@@ -277,6 +277,7 @@ export function registerCampaignRoutes(app: Express): void {
         where: { id: existing.id }, data: { title, content, imageData },
         include: { author: { select: { name: true, nickname: true } } },
       });
+      notifyArchive(campaignId);
       res.json({ entry: {
         id: entry.id, kind: entry.kind, title: entry.title, content: entry.content, imageData: entry.imageData,
         authorId: entry.authorId, authorName: displayName(entry.author), createdAt: entry.createdAt.toISOString(), updatedAt: entry.updatedAt.toISOString(),
@@ -295,6 +296,7 @@ export function registerCampaignRoutes(app: Express): void {
       if (entry.authorId !== req.user!.id && membership.role !== 'GM') { res.status(403).json({ message: 'Você só pode excluir conteúdos publicados por você.' }); return; }
       if (entry.kind === 'STORY' && membership.role !== 'GM') { res.status(403).json({ message: 'Apenas o Mestre pode excluir capítulos da história.' }); return; }
       await prisma.campaignArchiveEntry.delete({ where: { id: entry.id } });
+      notifyArchive(campaignId);
       res.status(204).end();
     } catch (error) { next(error); }
   });

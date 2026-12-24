@@ -149,7 +149,7 @@ body.master #board.fog .fc.on { outline:1px dashed rgba(var(--acc-rgb),.4); outl
 /* sessão */
 body:not(.session-on) .bar > :not(.rt):not(.sep) { display:none !important; }
 body.session-on:not(.master) #sessionBtn { display:none !important; }
-body:not(.session-on) #dock, body:not(.session-on) #toggleAdd, body:not(.session-on) #diceBtn, body:not(.session-on) #roster { opacity:.35; pointer-events:none; }
+body:not(.session-on) #dock > :not(#hoBtn), body:not(.session-on) #toggleAdd, body:not(.session-on) #diceBtn, body:not(.session-on) #roster { opacity:.35; pointer-events:none; }
 #sessionGate { position:absolute; inset:0; z-index:70; background:rgba(var(--scrim),.86); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:20px; color:var(--acc-2); }
 #sessionGate b { font-family:var(--serif); font-weight:400; font-size:24px; color:var(--txt); }
 #sessionGate span:last-child { color:var(--muted); }
@@ -183,8 +183,6 @@ body.session-on #sessionGate { display:none; }
   main { padding:10px 8px 76px; }
   #dice, #notes { width:calc(100vw - 20px); left:10px; right:10px; }
 }
-@media (prefers-reduced-motion:reduce) { .token.turn, .ping { animation:none; } }
-
 /* Caderno de notas avançado TESSERA */
 #notes { width: 490px; max-width: calc(100vw - 28px); max-height: 82vh; gap: 8px; }
 #notes .notes-top-actions { display: inline-flex; align-items: center; gap: 4px; }
@@ -852,8 +850,6 @@ body.session-on #sessionGate { display:none; }
 .dlg-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:4px; }
 .dlg-actions button { height:38px; padding:0 18px; border-radius:10px; font-weight:600; }
 @media (max-width:420px) { .dlg-actions { flex-direction:column-reverse; } .dlg-actions button { width:100%; } }
-@media (prefers-reduced-motion:reduce) { .dlg-back, .dlg { transition:none; } }
-
 /* ---- iniciativa e turnos ---- */
 #initBar { position:absolute; top:10px; left:50%; transform:translateX(-50%); z-index:30; max-width:calc(100% - 24px); display:flex; align-items:center; gap:10px; padding:6px 10px; border-radius:14px; border:1px solid var(--line-2); background:color-mix(in srgb, var(--panel) 92%, transparent); box-shadow:0 12px 30px rgba(0,0,0,.5); }
 #initBar .ilabel { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); white-space:nowrap; }
@@ -875,8 +871,6 @@ body.session-on #sessionGate { display:none; }
 #initBar button svg { width:14px; height:14px; }
 .token.turn { outline:3px solid var(--acc); outline-offset:2px; box-shadow:0 0 18px color-mix(in srgb, var(--acc) 70%, transparent); animation:turnpulse 2s ease-in-out infinite; z-index:6; }
 @media (max-width:760px) { #initBar { top:6px; gap:6px; padding:5px 7px; } #initBar .ilabel { display:none; } #initBar .inm { display:none; } #initBar button:not(.ichipx) { font-size:0; gap:0; } }
-@media (prefers-reduced-motion:reduce) { .ichipx.turn, .token.turn { animation:none; } }
-
 /* ---- condições no menu do token ---- */
 #menu .mcond { display:flex; flex-direction:column; gap:5px; padding:4px 6px 6px; }
 #menu .mcond > span { font-size:11px; color:var(--muted); letter-spacing:.06em; text-transform:uppercase; }
@@ -925,7 +919,8 @@ main:has(#initBar:not([style*="display: none"])) { padding-top:64px; }
 .ho-aud { display:flex; flex-direction:column; gap:7px; } .ho-aud label { display:flex; align-items:center; gap:8px; font-size:13.5px; cursor:pointer; }
 .ho-aud input[type=radio], .ho-aud input[type=checkbox] { width:auto; accent-color:var(--acc); }
 .ho-pick { display:flex; flex-direction:column; gap:5px; margin:0 0 2px 26px; padding:8px 10px; border-radius:10px; border:1px solid var(--line); background:var(--field); max-height:140px; overflow-y:auto; } .ho-pick small { color:var(--muted); }
-.ho-prev { max-width:100%; max-height:160px; border-radius:10px; margin-top:8px; border:1px solid var(--line-2); }
+.ho-prev { display:block; align-self:center; width:auto; height:auto; max-width:100%; max-height:160px; object-fit:contain; border-radius:10px; margin-top:8px; border:1px solid var(--line-2); }
+.ho-prev[hidden] { display:none; }
 .ho-img { max-width:100%; max-height:62vh; border-radius:12px; align-self:center; }
 .ho-text { white-space:pre-wrap; overflow-wrap:anywhere; max-height:58vh; overflow-y:auto; line-height:1.65; font-size:15px; color:var(--soft); padding:14px 16px; border-radius:12px; border:1px solid var(--line); background:var(--field); font-family:var(--serif); }
 @media (max-width:760px) { .spanel { top:48px; width:calc(100% - 16px); right:8px; } }
@@ -1036,8 +1031,6 @@ main:has(#initBar:not([style*="display: none"])) { padding-top:64px; }
 @keyframes cond-fear   { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-.06em); } 75% { transform: translateX(.06em); } }
 @keyframes cond-bound  { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
 @keyframes cond-bless  { 0%,100% { transform: scale(.85) rotate(0); opacity: .75; } 50% { transform: scale(1.2) rotate(18deg); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .cond-ic { animation: none !important; } }
-
 /* ---------- seleção múltipla de peões ---------- */
 .token.sel { outline: .28cqw dashed var(--acc-2); outline-offset: .32cqw; z-index: 22; }
 .token.drag-follow { transition: none; z-index: 24; cursor: grabbing; }
@@ -1048,8 +1041,6 @@ main:has(#initBar:not([style*="display: none"])) { padding-top:64px; }
 #selInfo .si-x { min-height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; }
 
 @media (max-width: 640px) { #selInfo .si-h { display: none; } }
-@media (prefers-reduced-motion: reduce) { .token.drag-follow { transform: none !important; } }
-
 /* resultado no centro da tela quando a animação dos dados está desligada */
 .dtot.center { top: 50%; left: 50%; transform: translate(-50%, -50%) scale(.6); min-width: 150px; padding: 12px 28px 10px; }
 .dtot.center.in { transform: translate(-50%, -50%) scale(1); }
@@ -1065,7 +1056,6 @@ main:has(#initBar:not([style*="display: none"])) { padding-top:64px; }
 @keyframes areaIn { from { opacity: 0; transform: scale(.72); } to { opacity: 1; transform: none; } }
 @keyframes areaOut { to { opacity: 0; } }
 .token.in-area { box-shadow: 0 0 0 .3cqw var(--ac, #fff), 0 0 1.6cqw .5cqw var(--ac, #fff) !important; }
-@media (prefers-reduced-motion: reduce) { #areas .ashape, #areas g { animation: none !important; } }
 .tsd-cols { display: inline-flex; align-items: center; gap: 6px; }
 .acol { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); transition: transform .12s, border-color .12s; }
 .acol:hover { transform: scale(1.12); border-color: #fff; }
@@ -1084,8 +1074,6 @@ main:has(#initBar:not([style*="display: none"])) { padding-top:64px; }
 @keyframes fogDriftB { from { transform: translate3d(20%, 3%, 0); } to { transform: translate3d(-5%, -4%, 0); } }
 .fpuff { position: absolute; z-index: 2; pointer-events: none; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--fog) 25%, #cfcabb) 0%, color-mix(in srgb, var(--fog) 60%, #8d897d) 45%, transparent 72%); opacity: 0; animation: fogPuff 1.15s ease-out forwards; }
 @keyframes fogPuff { 0% { opacity: .9; transform: translate(0, 0) scale(.9); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(var(--s)); } }
-@media (prefers-reduced-motion: reduce) { #fogCloud .fcl { animation: none; } .fc { transition: none; } }
-
 /* ====================== CONDIÇÕES: selos legíveis + aura animada no token ====================== */
 .token .conds { background: none; border: 0; padding: 0; gap: .3cqw; bottom: calc(100% + .45cqw); z-index: 27; align-items: center; }
 .token .conds .cbadge {
@@ -1158,8 +1146,6 @@ main:has(#initBar:not([style*="display: none"])) { padding-top:64px; }
 /* o token com condição também ganha um leve contorno para chamar atenção */
 .token.has-cond:not(.turn):not(.sel) { filter: drop-shadow(0 0 .3cqw rgba(255, 255, 255, .25)); }
 
-@media (prefers-reduced-motion: reduce) { .cfx, .cfx i { animation: none !important; } .cfx i { display: none; } }
-
 /* menu do token: condições com nome + duração */
 #menu { min-width: 250px; }
 #mConds { grid-template-columns: repeat(3, 1fr); gap: 4px; }
@@ -1193,8 +1179,6 @@ main:has(#initBar:not([style*="display: none"])) { padding-top:64px; }
 #fogWisp .fcl.b { opacity: .5; animation: fogDriftB 80s linear infinite; }
 @keyframes fogBreath { 0%, 100% { opacity: .96; } 50% { opacity: .86; } }
 @keyframes fogHalo { 0%, 100% { opacity: .35; transform: scale(1); } 50% { opacity: .65; transform: scale(1.006); } }
-@media (prefers-reduced-motion: reduce) { #fogCloud .fcl, #fogWisp, #fogWisp .fcl { animation: none; } }
-
 /* névoa mais discreta: o mestre enxerga através dela; jogadores ainda têm o mapa encoberto */
 #fogCloud .fcl.base { opacity: .93; }
 body.master #fogCloud .fcl.base { opacity: .62; }
@@ -1219,7 +1203,6 @@ body.master #fogWisp { opacity: .3; }
 .portal svg { width:55%; height:55%; max-width:22px; max-height:22px; }
 .portal em { font-style:normal; font-size:max(8px,.75cqw); line-height:1; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 2px; color:var(--txt); text-shadow:0 1px 2px #000; }
 @keyframes portalGlow { 0%,100% { box-shadow:0 0 8px rgba(var(--acc-rgb),.25); } 50% { box-shadow:0 0 16px rgba(var(--acc-rgb),.55); } }
-@media (prefers-reduced-motion: reduce) { .portal { animation:none; } }
 #board.portals { cursor:crosshair; }
 .dlg-actions.dlg-stack { flex-direction:column; align-items:stretch; }
 

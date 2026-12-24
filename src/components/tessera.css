@@ -213,12 +213,6 @@
 .tp-sitefoot { position: relative; max-width: none !important; margin: 0 !important; padding: 3.2rem max(1.5rem, calc((100% - var(--maxw, 72rem)) / 2 + 1.5rem)) 2.6rem !important; background: #1a1411 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 .9  0 0 0 0 .75  0 0 0 0 .5  0 0 0 .06 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>"); border-top: 1px solid var(--c-line, rgba(182,154,99,.38)); }
 .tp-ui .tp-sitefoot a, .tp-ui .tp-sitefoot button { font-family: var(--f-text); font-size: 1.05rem; }
 
-@media (prefers-reduced-motion: reduce) {
-  .lx-hero-bg, .lx-tome svg, .lx-scroll svg, .lx-feat { animation: none; }
-  .lx-rise { opacity: 1; transform: none; animation: none; }
-  .lx-card, .lx-hex, .lx-btn { transition: none; }
-}
-
 /* ==========================================================================
    Home autenticada (hm-*)
    ========================================================================== */
@@ -310,8 +304,6 @@
   .hm .tp-grid-cards { grid-template-columns: 1fr; }
   .hm .lx-nav-in { padding-inline: 1.1rem; }
 }
-@media (prefers-reduced-motion: reduce) { .hm-camp, .hm-door, .hm-resume { transition: none; } .hm-camp .cover i { transition: none; } }
-
 /* botões legados (modais, estados vazios) no mesmo idioma visual */
 .tp-ui .tp-btn { border-radius: var(--r); font-family: var(--f-ui); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: .76rem; }
 .tp-ui .tp-btn.primary { background: var(--c-ivory); color: #1d1511; border: 1px solid var(--c-ivory); box-shadow: 0 10px 24px -12px rgba(0,0,0,.9); }

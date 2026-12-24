@@ -1,4 +1,3 @@
-import { applyMotionPreference, reducedMotion } from './motion';
 import { PublicPage } from './components/PublicPages';
 import type { SectionId } from './components/SiteChrome';
 import { viewTransition } from './transition';
@@ -20,7 +19,6 @@ import {
 } from './components/HomeScreen';
 import { LandingScreen } from './components/LandingScreen';
 import { CampaignDetailScreen } from './components/CampaignDetailScreen';
-import { CampaignArchiveScreen, type ArchiveEntryInput, type CampaignArchiveEntry } from './components/CampaignArchiveScreen';
 import { NotFoundScreen } from './components/NotFoundScreen';
 import { TesseraMark } from './components/TesseraLogo';
 import { ProfileContext } from './components/profileContext';
@@ -43,12 +41,13 @@ const api = async <T,>(url: string, options: RequestInit = {}): Promise<T> => {
   return data as T;
 };
 
-type ScreenState = 'loading' | 'landing' | 'auth' | 'dashboard' | 'campaign' | 'archive' | 'game' | 'page' | 'notfound';
+type ScreenState = 'loading' | 'landing' | 'auth' | 'dashboard' | 'campaign' | 'game' | 'page' | 'notfound';
 
 const KNOWN_PATHS = new Set(['/', '/inicio', '/entrar', '/login', '/criar-conta', '/cronicas']);
-const parseCampaignRoute = (path: string): { id: string; archive: boolean } | null => {
+/** `/documentos` era a antiga página do arquivo (hoje dentro da mesa): o link ainda abre a campanha */
+const parseCampaignRoute = (path: string): { id: string } | null => {
   const match = path.match(/^\/cronicas\/([0-9a-f-]{36})(\/documentos)?$/i);
-  return match ? { id: match[1], archive: Boolean(match[2]) } : null;
+  return match ? { id: match[1] } : null;
 };
 const isKnownPath = (path: string) => KNOWN_PATHS.has(path) || Boolean(PAGE_PATHS[path]) || Boolean(parseCampaignRoute(path));
 
@@ -132,7 +131,8 @@ function App() {
         const found = campaignsRef.current.find((campaign) => campaign.id === campaignRoute.id);
         if (found) {
           setActiveCampaignId(found.id);
-          setScreen(campaignRoute.archive ? 'archive' : 'campaign');
+          if (path.endsWith('/documentos')) history.replaceState({}, '', `/cronicas/${found.id}`);
+          setScreen('campaign');
           window.scrollTo({ top: 0 });
         } else {
           history.replaceState({}, '', '/cronicas');
@@ -190,20 +190,6 @@ function App() {
     window.scrollTo({ top: 0 });
   };
 
-  const navigateToArchive = (campaign: CampaignItem) => {
-    setActiveCampaignId(campaign.id);
-    setScreen('archive');
-    const target = `/cronicas/${campaign.id}/documentos`;
-    if (location.pathname !== target) history.pushState({}, '', target);
-    window.scrollTo({ top: 0 });
-  };
-
-  const returnToCampaign = () => {
-    const campaign = campaigns.find((item) => item.id === activeCampaignId);
-    if (campaign) navigateToCampaign(campaign);
-    else navigateToDashboard();
-  };
-
   useEffect(() => {
     let alive = true;
     const path = location.pathname.toLowerCase();
@@ -227,7 +213,8 @@ function App() {
           const found = list.campaigns.find((campaign) => campaign.id === campaignRoute.id);
           if (found) {
             setActiveCampaignId(found.id);
-            setScreen(campaignRoute.archive ? 'archive' : 'campaign');
+            if (path.endsWith('/documentos')) history.replaceState({}, '', `/cronicas/${found.id}`);
+            setScreen('campaign');
             return;
           }
           setFeedbackError('Você não participa desta campanha ou ela não existe.');
@@ -293,12 +280,6 @@ function App() {
   useEffect(() => {
     if (screen !== 'game') return;
     let cancelled = false;
-    const openCampaignArchive = () => {
-      const code = new URLSearchParams(location.search).get('sala')?.toUpperCase();
-      const campaign = campaignsRef.current.find((item) => item.code.toUpperCase() === code);
-      if (campaign) location.assign(`/cronicas/${campaign.id}/documentos`);
-    };
-    window.addEventListener('tessera:open-campaign-archive', openCampaignArchive);
     import('./board/index')
       .then((m) => {
         if (!cancelled) m.startBoard();
@@ -313,10 +294,7 @@ function App() {
           navigateToDashboard();
         }
       });
-    return () => {
-      cancelled = true;
-      window.removeEventListener('tessera:open-campaign-archive', openCampaignArchive);
-    };
+    return () => { cancelled = true; };
   }, [screen]);
 
   const handleAuthSubmit = async (payload: AuthPayload) => {
@@ -343,8 +321,8 @@ function App() {
         if (route && requested) {
           setActiveCampaignId(requested.id);
           setPendingCampaignPath(null);
-          history.replaceState({}, '', pendingCampaignPath);
-          setScreen(route.archive ? 'archive' : 'campaign');
+          history.replaceState({}, '', `/cronicas/${requested.id}`);
+          setScreen('campaign');
           return;
         }
         setPendingCampaignPath(null);
@@ -497,6 +475,8 @@ function App() {
   const handleFetchStatus = useCallback((campaignId: string) =>
     api<{ live: boolean; online: string[] }>(`/api/campaigns/${encodeURIComponent(campaignId)}/status`), []);
 
+  const handleFetchLive = useCallback(async () => (await api<{ live: string[] }>('/api/campaigns/live')).live, []);
+
   const handleSaveRecap = async (campaignId: string, recap: string) => {
     const r = await api<{ campaign: { recap: string; recapAt: string | null } }>(`/api/campaigns/${encodeURIComponent(campaignId)}`, {
       method: 'PATCH',
@@ -504,28 +484,6 @@ function App() {
     });
     setCampaigns((prev) => prev.map((c) => (c.id === campaignId ? { ...c, recap: r.campaign.recap, recapAt: r.campaign.recapAt } : c)));
   };
-
-  const handleFetchArchiveEntries = useCallback(async (campaignId: string) => {
-    const result = await api<{ entries: CampaignArchiveEntry[] }>(`/api/campaigns/${encodeURIComponent(campaignId)}/archive`);
-    return result.entries;
-  }, []);
-
-  const handleCreateArchiveEntry = useCallback(async (campaignId: string, input: ArchiveEntryInput) => {
-    const result = await api<{ entry: CampaignArchiveEntry }>(`/api/campaigns/${encodeURIComponent(campaignId)}/archive`, { method: 'POST', body: JSON.stringify(input) });
-    return result.entry;
-  }, []);
-
-  const handleUpdateArchiveEntry = useCallback(async (campaignId: string, entryId: string, input: ArchiveEntryInput) => {
-    const result = await api<{ entry: CampaignArchiveEntry }>(`/api/campaigns/${encodeURIComponent(campaignId)}/archive/${encodeURIComponent(entryId)}`, { method: 'PATCH', body: JSON.stringify(input) });
-    return result.entry;
-  }, []);
-
-  const handleDeleteArchiveEntry = useCallback(async (campaignId: string, entryId: string) => {
-    await api(`/api/campaigns/${encodeURIComponent(campaignId)}/archive/${encodeURIComponent(entryId)}`, { method: 'DELETE' });
-  }, []);
-
-  const handleFetchArchiveVersion = useCallback(async (campaignId: string) =>
-    (await api<{ version: string }>(`/api/campaigns/${encodeURIComponent(campaignId)}/archive/version`)).version, []);
 
   const handleSaveAvatar = async (campaignId: string, avatar: string | null) => {
     const r = await api<{ avatar: string | null }>(`/api/campaigns/${encodeURIComponent(campaignId)}/avatar`, { method: 'PUT', body: JSON.stringify({ avatar }) });
@@ -621,8 +579,6 @@ function App() {
           disabled={leaving}
           onClick={() => {
             if (leaving) return;
-            const calm = reducedMotion();
-            if (calm) { location.href = '/cronicas'; return; }
             setLeaving(true);
             window.setTimeout(() => { location.href = '/cronicas'; }, 820);
           }}
@@ -658,40 +614,19 @@ function App() {
 
   const activeCampaign = campaigns.find((campaign) => campaign.id === activeCampaignId) || null;
 
-  if ((screen === 'campaign' || screen === 'archive') && activeCampaign && user) {
-    if (screen === 'campaign') {
-      return withProfile(
-        <CampaignDetailScreen
-          campaign={activeCampaign}
-          user={user}
-          onBack={navigateToDashboard}
-          onAbout={() => navigateToPage('sobre')}
-          onLogout={handleLogout}
-          onOpenArchive={() => navigateToArchive(activeCampaign)}
-          onEnterBoard={() => handleEnterCampaign(activeCampaign)}
-          onFetchMembers={handleFetchMembers}
-          onFetchStatus={handleFetchStatus}
-          onFetchEntries={handleFetchArchiveEntries}
-          onSaveRecap={handleSaveRecap}
-          onSaveAvatar={handleSaveAvatar}
-        />,
-        user,
-      );
-    }
+  if (screen === 'campaign' && activeCampaign && user) {
     return withProfile(
-      <CampaignArchiveScreen
+      <CampaignDetailScreen
         campaign={activeCampaign}
         user={user}
-        onBack={returnToCampaign}
-        onCampaigns={navigateToDashboard}
+        onBack={navigateToDashboard}
         onAbout={() => navigateToPage('sobre')}
         onLogout={handleLogout}
-        onFetchVersion={handleFetchArchiveVersion}
         onEnterBoard={() => handleEnterCampaign(activeCampaign)}
-        onFetchEntries={handleFetchArchiveEntries}
-        onCreateEntry={handleCreateArchiveEntry}
-        onUpdateEntry={handleUpdateArchiveEntry}
-        onDeleteEntry={handleDeleteArchiveEntry}
+        onFetchMembers={handleFetchMembers}
+        onFetchStatus={handleFetchStatus}
+        onSaveRecap={handleSaveRecap}
+        onSaveAvatar={handleSaveAvatar}
       />,
       user,
     );
@@ -742,6 +677,8 @@ function App() {
   return withProfile(
     <HomeScreen
       user={user}
+      onEnterBoard={handleEnterCampaign}
+      onFetchLive={handleFetchLive}
       onOpenLanding={openLanding}
       onAbout={() => navigateToPage('sobre')}
       campaigns={campaigns}
@@ -777,5 +714,4 @@ function App() {
   );
 }
 
-applyMotionPreference();
 createRoot(document.getElementById('root')!).render(<App />);

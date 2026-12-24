@@ -96,7 +96,7 @@ const Privacy: React.FC = () => (
       <li><b>Chat e histórico de dados:</b> ficam apenas na memória do servidor enquanto a mesa está aberta e não são gravados.</li>
     </ul>
     <h2>Quem vê o quê</h2>
-    <p>Os participantes de uma campanha veem o seu <b>apelido</b> (ou o nome, se não houver apelido), a sua foto de perfil e o seu papel. O seu <b>e-mail não é exibido</b> a outros participantes. Capítulos da história, perfis de personagens e imagens publicados no arquivo da campanha são compartilhados com todos os seus participantes. Documentos e fichas seguem as permissões próprias da mesa; fichas e macros só são entregues ao dono e, no caso das fichas, ao Mestre.</p>
+    <p>Os participantes de uma campanha veem o seu <b>apelido</b> (ou o nome, se não houver apelido), a sua foto de perfil e o seu papel. O seu <b>e-mail não é exibido</b> a outros participantes. Capítulos da história, perfis de personagens e imagens publicados em Documentos, na mesa, são compartilhados com todos os seus participantes. Documentos e fichas seguem as permissões próprias da mesa; fichas e macros só são entregues ao dono e, no caso das fichas, ao Mestre.</p>
     <h2>Serviços de terceiros</h2>
     <ul>
       <li><b>Hospedagem:</b> a aplicação, o banco de dados e o estado das mesas rodam em provedores de nuvem. Nesta instância: Render (aplicação), Neon (PostgreSQL) e Upstash (estado do tabuleiro).</li>

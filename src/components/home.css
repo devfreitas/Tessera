@@ -1,6 +1,9 @@
 /* Suas campanhas: grade compacta com os temas em cada cartão. Depende de app-shell.css. */
 
-.tc-home-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(105deg, rgba(19, 19, 21, .96), rgba(19, 19, 21, .92) 45%, rgba(19, 19, 21, .82)), url('/cenas/hero.jpg') center / cover; }
+/* fundo vivo: a planta de masmorra que o cursor revela (FogBackground) */
+.tc-home .tp-bg { --ts-bg: var(--tc-bg); }
+.tc-home .tp-grid { opacity: .09; }
+.tc-home .tp-grid.lit { opacity: .62; }
 .tc-home { background: transparent; }
 .tc-home::before { content: ''; position: fixed; inset: 0; z-index: -2; background: var(--tc-bg); }
 .tc-home-main { padding-block: clamp(1.75rem, 4vw, 3rem) 3.5rem; }
@@ -49,40 +52,46 @@
 .tc-rivet.tl { top: 6px; left: 6px; } .tc-rivet.tr { top: 6px; right: 6px; }
 .tc-rivet.bl { bottom: 6px; left: 6px; } .tc-rivet.br { bottom: 6px; right: 6px; }
 
-.tc-card-crest { display: flex; align-items: center; justify-content: center; height: 3.1rem; color: var(--t-acc); }
-.tc-emblem { width: 100%; max-width: 12rem; height: 2.25rem; }
+.tc-card-crest { display: flex; align-items: center; justify-content: center; height: 2.6rem; color: var(--t-acc); }
+.tc-emblem { width: 100%; max-width: 12rem; height: 1.95rem; }
 .tc-card[data-theme="cyberpunk"] .tc-emblem { filter: drop-shadow(0 0 4px var(--t-acc)); }
+.tc-card.is-live { border-color: var(--t-acc); }
 
 /* foto com moldura de papel, sempre reta */
-.tc-card-photo { position: relative; padding: 8px; background: #ece2ca; box-shadow: 0 8px 18px -8px #000; }
-.tc-card-photo .tp-camp-scene { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
-.tc-card-gear { position: absolute; z-index: 2; top: 16px; right: 16px; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 3px; background: rgba(26, 22, 20, .84) !important; color: #f1ebe2; }
+.tc-card-photo { position: relative; padding: 7px; background: #ece2ca; box-shadow: 0 8px 18px -8px #000; }
+.tc-card-photo .tp-camp-scene { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; transition: filter .18s; }
+.tc-card:hover .tp-camp-scene { filter: brightness(1.07) saturate(1.08); }
+.tc-card-gear { position: absolute; z-index: 2; top: 14px; right: 14px; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 3px; background: rgba(26, 22, 20, .84) !important; color: #f1ebe2; }
 .tc-card-gear:hover { background: #111 !important; }
+.tc-card-live { position: absolute; left: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .7rem; border-radius: 3px; background: rgba(16, 20, 16, .92); color: #e9f7ea; font: 600 .8rem/1.3 var(--tc-sans); }
+.tc-card-live i { width: .55rem; height: .55rem; border-radius: 50%; background: #7fd08f; animation: tc-pulse 1.1s ease-in-out infinite alternate; }
 
-.tc-card-head { display: grid; grid-template-columns: 4rem minmax(0, 1fr); align-items: center; gap: 1rem; margin-top: 1.15rem; }
-.tc-seal { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 4rem; height: 4rem; overflow: hidden; border-radius: 50%; border: 1px solid var(--t-acc); color: var(--t-ink); background: color-mix(in srgb, var(--t-acc) 8%, transparent); }
+.tc-card-head { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr) auto; align-items: center; gap: .9rem; height: 5rem; margin-top: .7rem; }
+.tc-seal { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 3.75rem; height: 3.75rem; overflow: hidden; border-radius: 50%; border: 1px solid var(--t-acc); color: var(--t-ink); background: color-mix(in srgb, var(--t-acc) 8%, transparent); }
 .tc-seal small { font: 700 .6rem/1 var(--tc-sans); text-transform: uppercase; letter-spacing: .08em; }
-.tc-seal b { font-size: 1.45rem; font-weight: 500; line-height: 1.1; }
+.tc-seal b { font-size: 1.4rem; font-weight: 500; line-height: 1.1; }
 .tc-seal img { width: 100%; height: 100%; object-fit: cover; }
-.tc-card h2 { display: flex; align-items: flex-end; height: 3.9rem; }
-.tc-card-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; text-align: left; font-size: 1.7rem; font-weight: 600; line-height: 1.14; color: #f8f1e4; }
+.tc-card-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; text-align: left; font-size: 1.55rem; font-weight: 600; line-height: 1.14; color: #f8f1e4; }
 .tc-card-title::after { content: ''; position: absolute; inset: 0; z-index: 1; }   /* o cartão inteiro abre a campanha */
 .tc-card-title:focus-visible { outline: none; }
-.tc-card-role { font-size: 1.05rem; font-weight: 700; line-height: 1.35; color: var(--t-ink); }
-.tc-card-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem 1rem; margin-top: 1.1rem; padding-block: .85rem; border-block: 1px solid color-mix(in srgb, var(--t-acc) 26%, transparent); }
+.tc-card-role { font-size: 1rem; font-weight: 700; line-height: 1.35; color: var(--t-ink); }
+.tc-card-go { display: flex; color: color-mix(in srgb, var(--t-ink) 65%, transparent); transition: transform .18s, color .18s; }
+.tc-card:hover .tc-card-go, .tc-card:focus-within .tc-card-go { color: var(--t-ink); transform: translateX(3px); }
+.tc-card-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin-top: .6rem; padding-block: .6rem; border-block: 1px solid color-mix(in srgb, var(--t-acc) 26%, transparent); }
 .tc-card-facts > div { min-width: 0; }
-.tc-card-facts dt { font: 500 .74rem/1.3 var(--tc-sans); color: var(--tc-muted); }
-.tc-card-facts dd { margin: .15rem 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.1rem; line-height: 1.3; color: #f3ead9; }
-.tc-card-recap { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; height: 4.2em; margin-top: .9rem; font-size: 1.08rem; line-height: 1.4; overflow-wrap: anywhere; color: #efe6d6; }
+.tc-card-facts dt { font: 500 .72rem/1.3 var(--tc-sans); color: var(--tc-muted); }
+.tc-card-facts dd { margin: .1rem 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.05rem; line-height: 1.3; color: #f3ead9; }
+.tc-card-recap { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; height: 2.7em; margin-top: .65rem; font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; color: #efe6d6; }
 .tc-card-recap.none { color: #9d9383; }
-.tc-card-foot { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-top: 1.1rem; }
-.tc-card-code { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: .6rem; min-width: 0; min-height: 2.4rem; padding: 0 .75rem; border: 1px dashed color-mix(in srgb, var(--t-acc) 60%, transparent) !important; border-radius: 3px; }
-.tc-card-code code { font-size: .85rem; letter-spacing: .06em; color: var(--t-ink); }
-.tc-card-code span { display: inline-flex; align-items: center; gap: .2rem; font: 500 .75rem var(--tc-sans); color: var(--tc-muted); }
-.tc-card-code:hover span { color: var(--tc-text); }
-.tc-card-open { display: inline-flex; align-items: center; gap: .35rem; flex: none; font-size: 1.15rem; font-weight: 700; color: var(--t-ink); }
+.tc-card-foot { display: flex; align-items: stretch; gap: .6rem; margin-top: auto; padding-top: .8rem; }
+.tc-card-play, .tc-card-code { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.6rem; border-radius: 3px; white-space: nowrap; }
+.tc-card-play { flex: 1; min-width: 0; padding: 0 .9rem; background: var(--t-acc) !important; color: var(--t-on-acc); font: 700 .9rem var(--tc-sans); }
+.tc-card-play:hover { background: color-mix(in srgb, var(--t-acc) 84%, #fff) !important; }
+.tc-card-code { flex: none; min-width: 8rem; padding: 0 .7rem; border: 1px dashed color-mix(in srgb, var(--t-acc) 60%, transparent) !important; color: var(--t-ink); font: 600 .8rem var(--tc-sans); }
+.tc-card-code code { font-size: .83rem; letter-spacing: .05em; }
+.tc-card-code:hover { background: color-mix(in srgb, var(--t-acc) 12%, transparent) !important; }
 
-.tc-card.skeleton { min-height: 38rem; border-color: var(--tc-line); background: rgba(255, 255, 255, .04); animation: tc-pulse 1.4s ease-in-out infinite alternate; }
+.tc-card.skeleton { min-height: 32rem; border-color: var(--tc-line); background: rgba(255, 255, 255, .04); animation: tc-pulse 1.4s ease-in-out infinite alternate; }
 @keyframes tc-pulse { from { opacity: .55; } to { opacity: 1; } }
 .tc-home-empty { margin-top: 1.5rem; }
 .tc-home-empty .tc-home-cta { justify-content: center; margin-top: .5rem; }
@@ -96,6 +105,7 @@
   .tc-filters button { flex: 1; justify-content: center; padding: 0 .4rem; font-size: .76rem; }
   .tc-toolbar .tc-input { width: 100%; }
   .tc-card { padding-inline: 1rem; }
-  .tc-card-title { font-size: 1.45rem; }
+  .tc-card-title { font-size: 1.35rem; }
+  .tc-card-head { gap: .7rem; }
+  .tc-card-code { min-width: 7.25rem; }
 }
-@media (prefers-reduced-motion: reduce) { .tc-card.skeleton { animation: none; } }

@@ -14,15 +14,19 @@ const SUFFIX: Record<MailKind, '1' | '2'> = { session: '1', feedback: '2' };
 
 interface MailConfig { serviceId: string; templateId: string; publicKey: string; privateKey: string }
 
-/** primeira variável preenchida; aceita com ou sem o prefixo VITE_ e com `_1` ou `1` no final */
-function readEnv(name: string, suffix: string): string {
+/** nome da primeira variável preenchida; aceita com ou sem o prefixo VITE_ e com `_1` ou `1` no final */
+function findEnv(name: string, suffix: string): string | undefined {
   const bases = [`EMAILJS_${name}`, `VITE_EMAILJS_${name}`];
-  for (const key of [...bases.flatMap(b => [`${b}_${suffix}`, `${b}${suffix}`]), ...bases]) {
-    const value = process.env[key]?.trim();
-    if (value) return value;
-  }
-  return '';
+  return [...bases.flatMap(b => [`${b}_${suffix}`, `${b}${suffix}`]), ...bases].find(key => process.env[key]?.trim());
 }
+const readEnv = (name: string, suffix: string): string => process.env[findEnv(name, suffix) ?? '']?.trim() ?? '';
+
+/** quais nomes de variável foram encontrados (nunca os valores), para diagnóstico */
+export const mailEnvNames = (kind: MailKind) =>
+  (['SERVICE_ID', 'TEMPLATE_ID', 'PUBLIC_KEY'] as const).map(name => ({ name, found: findEnv(name, SUFFIX[kind]) }));
+
+/** há alguma chave do EmailJS nesta instância? (distingue "não usa e-mail" de "faltou uma variável") */
+export const mailInUse = (): boolean => Boolean(readEnv('PUBLIC_KEY', '1') || readEnv('PUBLIC_KEY', '2'));
 
 /** null quando falta alguma variável obrigatória (o recurso fica desligado) */
 export function mailConfig(kind: MailKind): MailConfig | null {
@@ -34,11 +38,13 @@ export function mailConfig(kind: MailKind): MailConfig | null {
   return { serviceId, templateId, publicKey, privateKey };
 }
 
+export type MailResult = { ok: true } | { ok: false; error: string };
+
 let queue: Promise<unknown> = Promise.resolve();
 let lastSentAt = 0;
 let pending = 0;
 
-async function post(kind: MailKind, c: MailConfig, params: Record<string, string>): Promise<boolean> {
+async function post(kind: MailKind, c: MailConfig, params: Record<string, string>): Promise<MailResult> {
   const wait = lastSentAt + MAIL_GAP_MS - Date.now();
   if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
   lastSentAt = Date.now();
@@ -53,18 +59,21 @@ async function post(kind: MailKind, c: MailConfig, params: Record<string, string
       }),
       signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) console.error(`e-mail (${kind}): EmailJS respondeu ${res.status} ${(await res.text()).slice(0, 200)}`);
-    return res.ok;
+    if (res.ok) return { ok: true };
+    const error = `EmailJS respondeu ${res.status} ${(await res.text()).slice(0, 200)}`;
+    console.error(`e-mail (${kind}): ${error}`);
+    return { ok: false, error };
   } catch (e) {
     console.error(`e-mail (${kind}):`, (e as Error).message);
-    return false;
+    return { ok: false, error: (e as Error).message };
   }
 }
 
-/** entra na fila de envio. Nunca lança: devolve false se não estiver configurado ou se o envio falhar. */
-export function sendMail(kind: MailKind, params: Record<string, string>): Promise<boolean> {
+/** entra na fila de envio. Nunca lança: o resultado diz se saiu e, se não, por quê. */
+export function sendMail(kind: MailKind, params: Record<string, string>): Promise<MailResult> {
   const config = mailConfig(kind);
-  if (!config || pending >= MAX_PENDING) return Promise.resolve(false);
+  if (!config) return Promise.resolve({ ok: false, error: `modelo ${SUFFIX[kind]} não configurado` });
+  if (pending >= MAX_PENDING) return Promise.resolve({ ok: false, error: 'fila de envio cheia' });
   pending++;
   const result = queue.then(() => post(kind, config, params)).finally(() => { pending--; });
   queue = result;

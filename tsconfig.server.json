@@ -16,6 +16,7 @@
     ]
   },
   "include": [
+    "scripts",
     "server",
     "src/shared",
     "tests"
