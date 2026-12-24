@@ -50,7 +50,7 @@
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "globals": "^15.15.0",
-    "postcss": "^8.4.49",
+    "postcss": "^8.5.35",
     "prettier": "^3.10.2",
     "prisma": "^6.2.1",
     "tailwindcss": "^3.4.17",
