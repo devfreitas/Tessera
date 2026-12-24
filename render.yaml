@@ -11,22 +11,18 @@ services:
         value: 20
       - key: NODE_ENV
         value: production
-      # Neon: URL direta (sem -pooler) com ?sslmode=require. Ver docs/HOSTING.md
       - key: DATABASE_URL
         sync: false
       - key: SESSION_SECRET
         generateValue: true
-      # Ao migrar de banco, mantenha o MESMO valor, ou as senhas existentes deixam de funcionar
       - key: PASSWORD_PEPPER
         sync: false
       - key: UPSTASH_REDIS_REST_URL
         sync: false
       - key: UPSTASH_REDIS_REST_TOKEN
         sync: false
-      # endereço público do site (usado no link dos e-mails)
       - key: APP_URL
         sync: false
-      # EmailJS (ver docs/EMAIL.md). Final 1: fim de partida; final 2: formulário
       - key: EMAILJS_PUBLIC_KEY
         sync: false
       - key: EMAILJS_PRIVATE_KEY

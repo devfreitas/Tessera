@@ -1,2 +1,2 @@
--- Foto de perfil da campanha (data URL pequena, redimensionada no navegador)
+-- Foto de perfil da campanha
 ALTER TABLE "campaigns" ADD COLUMN "avatarData" TEXT;

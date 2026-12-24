@@ -1,5 +1,6 @@
 /**
- * Testa o e-mail de fim de partida sem precisar jogar:  npm run email:teste -- voce@exemplo.com
+ * Testa o e-mail de fim de partida sem precisar jogar:
+ * npm run email:teste -- voce@exemplo.com
  * Mostra quais variáveis foram encontradas (nunca os valores) e a resposta do EmailJS.
  */
 import 'dotenv/config';

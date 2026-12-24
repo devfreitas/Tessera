@@ -14,19 +14,18 @@ if (process.env.NODE_ENV === 'production' && (!SESSION_SECRET || SESSION_SECRET.
 }
 
 export interface AuthUser { id: string; name: string; nickname: string | null; email: string; emailVerified: Date | null; passwordHash: string }
-/** `name` é o nome exibido (apelido, se houver); `fullName` é o do cadastro */
 interface PublicUser { id: string; name: string; fullName: string; nickname: string; avatar: string | null; email: string; emailVerified: boolean }
 
 declare module 'express-serve-static-core' {
   interface Request { user?: AuthUser; sessionId?: string }
 }
 
-// ---------- limite de tentativas ----------
+//  limite de tentativas
 const tooMany = { message: 'Muitas tentativas. Aguarde alguns minutos e tente novamente.' };
 
-/** login e cadastro: 12 falhas por IP a cada 15 min (acertos não contam) */
+/** login e cadastro: 12 falhas por IP a cada 15 min*/
 const authRateLimit = rateLimit({
-  windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: 'draft-7', legacyHeaders: false,
+  windowMs: 15 * 60 * 1000, limit: 15, standardHeaders: 'draft-7', legacyHeaders: false,
   skipSuccessfulRequests: true, message: tooMany,
 });
 
@@ -35,7 +34,7 @@ export const joinRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false, message: tooMany,
 });
 
-// ---------- senhas e sessões ----------
+// senhas e sessões
 const derivePassword = (password: string, salt: string) => new Promise<string>((resolve, reject) =>
   crypto.scrypt(password, salt + (process.env.PASSWORD_PEPPER || ''), 64, (e, key) => (e ? reject(e) : resolve(key.toString('hex')))));
 
@@ -110,7 +109,7 @@ const safeUser = async (user: AuthUser): Promise<PublicUser> => {
   };
 };
 
-// ---------- rotas ----------
+// rotas
 export function registerAuthRoutes(app: Express): void {
   app.post('/api/auth/signup', authRateLimit, async (req, res, next) => {
     try {
@@ -119,7 +118,7 @@ export function registerAuthRoutes(app: Express): void {
       const password = String(req.body?.password || '');
       if (name.length < 2 || name.length > 60) { res.status(400).json({ message: 'O nome deve ter entre 2 e 60 caracteres.' }); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) { res.status(400).json({ message: 'Informe um e-mail válido.' }); return; }
-      if (password.length < 10 || password.length > 128) { res.status(400).json({ message: 'A senha deve ter entre 10 e 128 caracteres.' }); return; }
+      if (password.length < 10 || password.length > 64) { res.status(400).json({ message: 'A senha deve ter entre 10 e 64 caracteres.' }); return; }
       if (await prisma.user.findUnique({ where: { email } })) { res.status(409).json({ message: 'Este e-mail já está cadastrado.' }); return; }
       const user = await prisma.user.create({ data: { name, email, passwordHash: await makePasswordHash(password) } }) as AuthUser;
       await createSession(user.id, res);
