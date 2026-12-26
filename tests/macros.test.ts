@@ -1,9 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { rollDice } from '../server/dice';
-import { sanitizeMacros } from '../server/macros';
+import { rollDice } from '../server/table/dice';
+import { sanitizeMacros } from '../server/table/macros';
 import { MACRO_LIMITS, bumpExpr, isValidExpr } from '../src/shared/macro';
 
-const SAMPLES = ['1d20+5', '2d6+3', '2d20kh1', '4d6kl3-1', 'd20', '1d20 + 5', '5', '', 'abc', '1d1', '1d20++5', '51d6', '2d6kh3', '1d20+', '1d2000', '+5', '1d20-1d4', '1d20+1d20+1d20+1d20+1d20+1d20+1d20+1d20+1d20+1d20+1d20', 'x'.repeat(61), '2d6 3'];
+const SAMPLES = [
+  '1d20+5',
+  '2d6+3',
+  '2d20kh1',
+  '4d6kl3-1',
+  'd20',
+  '1d20 + 5',
+  '5',
+  '',
+  'abc',
+  '1d1',
+  '1d20++5',
+  '51d6',
+  '2d6kh3',
+  '1d20+',
+  '1d2000',
+  '+5',
+  '1d20-1d4',
+  '1d20+1d20+1d20+1d20+1d20+1d20+1d20+1d20+1d20+1d20+1d20',
+  'x'.repeat(61),
+  '2d6 3',
+];
 let n = 0;
 const ids = () => `gen${++n}`;
 
@@ -36,14 +57,27 @@ describe('bumpExpr', () => {
 describe('sanitizeMacros', () => {
   it('descarta lixo e fórmulas inválidas', () => {
     expect(sanitizeMacros('x', ids)).toEqual([]);
-    const l = sanitizeMacros([null, 5, { name: '', expr: '1d20' }, { name: 'Ruim', expr: 'abc' }, { name: 'Ok', expr: ' 1d20 + 5 ', id: 'a1' }], ids);
+    const l = sanitizeMacros(
+      [
+        null,
+        5,
+        { name: '', expr: '1d20' },
+        { name: 'Ruim', expr: 'abc' },
+        { name: 'Ok', expr: ' 1d20 + 5 ', id: 'a1' },
+      ],
+      ids,
+    );
     expect(l).toEqual([{ id: 'a1', name: 'Ok', expr: '1d20+5' }]);
   });
   it('limita quantidade, nome e repete ids só uma vez', () => {
-    const many = Array.from({ length: 80 }, (_, i) => ({ id: 'dup', name: 'n'.repeat(99), expr: '1d6' + (i ? '+1' : '') }));
+    const many = Array.from({ length: 80 }, (_, i) => ({
+      id: 'dup',
+      name: 'n'.repeat(99),
+      expr: '1d6' + (i ? '+1' : ''),
+    }));
     const l = sanitizeMacros(many, ids);
     expect(l.length).toBe(MACRO_LIMITS.count);
     expect(l[0].name.length).toBe(MACRO_LIMITS.name);
-    expect(new Set(l.map(m => m.id)).size).toBe(l.length);
+    expect(new Set(l.map((m) => m.id)).size).toBe(l.length);
   });
 });

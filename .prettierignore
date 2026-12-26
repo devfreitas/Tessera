@@ -4,3 +4,5 @@ node_modules
 package-lock.json
 prisma/migrations
 public
+src/board/board.html
+docs/email

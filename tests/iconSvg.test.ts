@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide';
 import { describe, expect, it } from 'vitest';
-import { iconSvg } from '../src/iconSvg';
+import { iconSvg } from '../src/utils/iconSvg';
 
 describe('iconSvg', () => {
   it('renders the child SVG elements from a Lucide icon node', () => {

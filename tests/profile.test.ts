@@ -7,11 +7,18 @@ const db = vi.hoisted(() => ({
   session: { findUnique: vi.fn() },
   user: { findUnique: vi.fn(), update: vi.fn() },
 }));
-vi.mock('../server/db', () => ({ prisma: db }));
-const { registerAuthRoutes } = await import('../server/auth');
+vi.mock('../server/core/db', () => ({ prisma: db }));
+const { registerAuthRoutes } = await import('../server/accounts/auth');
 
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';
-const user = { id: 'u1', name: 'Rafael de Freitas', nickname: null as string | null, email: 'r@exemplo.com', emailVerified: null, passwordHash: 'x:y' };
+const user = {
+  id: 'u1',
+  name: 'Rafael de Freitas',
+  nickname: null as string | null,
+  email: 'r@exemplo.com',
+  emailVerified: null,
+  passwordHash: 'x:y',
+};
 
 describe('apelido', () => {
   it('vale no lugar do nome quando existe', () => {
@@ -34,9 +41,11 @@ describe('rota do perfil', () => {
     app.use(express.json({ limit: '200kb' }));
     registerAuthRoutes(app);
     const server = app.listen(0);
-    await new Promise<void>(resolve => server.once('listening', () => resolve()));
+    await new Promise<void>((resolve) => server.once('listening', () => resolve()));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    close = () => { server.close(); };
+    close = () => {
+      server.close();
+    };
   });
   afterAll(() => close());
   beforeEach(() => {
@@ -45,15 +54,18 @@ describe('rota do perfil', () => {
     db.user.findUnique.mockResolvedValue({ avatarData: null });
   });
 
-  const patch = (body: unknown, cookie = 'rpg_session=t') => fetch(`${base}/api/auth/profile`, {
-    method: 'PATCH', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify(body),
-  });
+  const patch = (body: unknown, cookie = 'rpg_session=t') =>
+    fetch(`${base}/api/auth/profile`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', cookie },
+      body: JSON.stringify(body),
+    });
 
   it('salva apelido e foto apenas na própria conta, mesmo que o pedido tente outra', async () => {
     const res = await patch({ nickname: 'Rafa', avatar: PNG, id: 'outro', email: 'x@y.com' });
     expect(res.status).toBe(200);
     expect(db.user.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { nickname: 'Rafa', avatarData: PNG } });
-    const body = await res.json() as { user: Record<string, unknown> };
+    const body = (await res.json()) as { user: Record<string, unknown> };
     expect(body.user).toMatchObject({ name: 'Rafa', fullName: 'Rafael de Freitas', nickname: 'Rafa' });
     expect(body.user.passwordHash).toBeUndefined();
   });
@@ -62,7 +74,8 @@ describe('rota do perfil', () => {
     expect(db.user.update).not.toHaveBeenCalled();
   });
   it('recusa apelido ou imagem inválidos e pedido vazio', async () => {
-    for (const body of [{ nickname: 'a' }, { avatar: 'https://exemplo.com/a.png' }, {}]) expect((await patch(body)).status).toBe(400);
+    for (const body of [{ nickname: 'a' }, { avatar: 'https://exemplo.com/a.png' }, {}])
+      expect((await patch(body)).status).toBe(400);
     expect(db.user.update).not.toHaveBeenCalled();
   });
 });

@@ -4,11 +4,15 @@ export const MACRO_LIMITS = { count: 30, name: 30, expr: 60 } as const;
 
 const TERM = /([+-]?)(?:(\d*)d(\d+)(?:k([hl])(\d+))?|(\d+))/y;
 
-/** espelha a gramática de server/dice.ts (rollDice) sem rolar nada; o servidor continua sendo quem decide */
+/** espelha a gramática de server/table/dice.ts (rollDice) sem rolar nada; o servidor continua sendo quem decide */
 export function isValidExpr(raw: string): boolean {
-  const s = String(raw ?? '').toLowerCase().replace(/\s+/g, '');
+  const s = String(raw ?? '')
+    .toLowerCase()
+    .replace(/\s+/g, '');
   if (!s || s.length > MACRO_LIMITS.expr) return false;
-  let i = 0, terms = 0, parts = 0;
+  let i = 0,
+    terms = 0,
+    parts = 0;
   while (i < s.length) {
     TERM.lastIndex = i;
     const m = TERM.exec(s);
@@ -17,7 +21,8 @@ export function isValidExpr(raw: string): boolean {
     if (++terms > 10 || (parts && !m[1])) return false;
     parts++;
     if (m[3]) {
-      const n = m[2] === '' ? 1 : +m[2], sides = +m[3];
+      const n = m[2] === '' ? 1 : +m[2],
+        sides = +m[3];
       if (n < 1 || n > 50 || sides < 2 || sides > 1000) return false;
       if (m[4] && (+m[5] < 1 || +m[5] > n)) return false;
     }

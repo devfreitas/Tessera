@@ -1,18 +1,33 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RollEntry, ServerMsg } from '../src/shared/types';
-import type { Client, Room } from '../server/room';
-import { cancelReveal, revealRoll, scheduleReveal } from '../server/reveal';
+import type { Client, Room } from '../server/table/room';
+import { cancelReveal, revealRoll, scheduleReveal } from '../server/table/reveal';
 
 const client = (role: 'GM' | 'PLAYER') => {
   const got: ServerMsg[] = [];
-  const ws = { role, readyState: 1, send: (raw: string) => got.push(JSON.parse(raw) as ServerMsg) } as unknown as Client;
+  const ws = {
+    role,
+    readyState: 1,
+    send: (raw: string) => got.push(JSON.parse(raw) as ServerMsg),
+  } as unknown as Client;
   return { ws, got };
 };
-const roll = (over: Partial<RollEntry> = {}): RollEntry =>
-  ({ id: 'r1', who: 'Mestre', expr: '1d20', detail: '1d20[17]', total: 17, dice: [], mod: 0, secret: true, ts: 0, ...over });
+const roll = (over: Partial<RollEntry> = {}): RollEntry => ({
+  id: 'r1',
+  who: 'Mestre',
+  expr: '1d20',
+  detail: '1d20[17]',
+  total: 17,
+  dice: [],
+  mod: 0,
+  secret: true,
+  ts: 0,
+  ...over,
+});
 
 function setup(entry = roll()) {
-  const gm = client('GM'), p1 = client('PLAYER');
+  const gm = client('GM'),
+    p1 = client('PLAYER');
   const room = { rolls: [entry], clients: new Set([gm.ws, p1.ws]) } as unknown as Room;
   return { room, gm, p1, entry };
 }
@@ -34,12 +49,12 @@ describe('revelar rolagem secreta', () => {
     scheduleReveal(room, 'r1', 10);
     expect(entry.secret).toBe(true);
     expect(entry.revealAt).toBeGreaterThan(Date.now());
-    expect(gm.got.map(m => m.type)).toEqual(['rollUpdate']);
+    expect(gm.got.map((m) => m.type)).toEqual(['rollUpdate']);
     expect(p1.got).toEqual([]);
     vi.advanceTimersByTime(9_999);
     expect(p1.got).toEqual([]);
     vi.advanceTimersByTime(1);
-    expect(p1.got.map(m => m.type)).toEqual(['rollReveal']);
+    expect(p1.got.map((m) => m.type)).toEqual(['rollReveal']);
     expect(entry.revealAt).toBeUndefined();
   });
 
@@ -60,7 +75,7 @@ describe('revelar rolagem secreta', () => {
     vi.advanceTimersByTime(5_000);
     expect(p1.got).toEqual([]);
     vi.advanceTimersByTime(25_000);
-    expect(p1.got.filter(m => m.type === 'rollReveal')).toHaveLength(1);
+    expect(p1.got.filter((m) => m.type === 'rollReveal')).toHaveLength(1);
   });
 
   it('o atraso é limitado a 5 minutos e valores inválidos viram "agora"', () => {

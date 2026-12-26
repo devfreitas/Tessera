@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rollDice } from '../server/dice';
+import { rollDice } from '../server/table/dice';
 
 describe('rollDice', () => {
   it('rola 1d20 dentro do intervalo', () => {
@@ -45,11 +45,19 @@ describe('rollDice', () => {
   });
 
   it.each([
-    ['', 'vazia'], ['abc', 'texto'], ['1d', 'sem faces'], ['0d6', 'zero dados'], ['51d6', 'dados demais'],
-    ['1d1', 'dado de 1 face'], ['1d1001', 'faces demais'], ['2d6kh3', 'manter mais que rolou'],
-    ['1d6 1d6', 'termos sem operador'], ['1+1+1+1+1+1+1+1+1+1+1', 'termos demais'], ['1d6+', 'operador solto'],
+    ['', 'vazia'],
+    ['abc', 'texto'],
+    ['1d', 'sem faces'],
+    ['0d6', 'zero dados'],
+    ['51d6', 'dados demais'],
+    ['1d1', 'dado de 1 face'],
+    ['1d1001', 'faces demais'],
+    ['2d6kh3', 'manter mais que rolou'],
+    ['1d6 1d6', 'termos sem operador'],
+    ['1+1+1+1+1+1+1+1+1+1+1', 'termos demais'],
+    ['1d6+', 'operador solto'],
     ['x'.repeat(61), 'expressão longa'],
-  ])('rejeita expressão inválida: %s (%s)', expr => {
+  ])('rejeita expressão inválida: %s (%s)', (expr) => {
     expect(rollDice(expr)).toBeNull();
   });
 

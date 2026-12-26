@@ -1,0 +1,163 @@
+<style>
+  .star-btn {
+    transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .star-btn:hover {
+    transform: translateY(-3px) scale(1.06);
+    background-color: #292112 !important;
+    border-color: #fbbf24 !important;
+    color: #fbbf24 !important;
+    box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+  }
+  .cta-btn {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .cta-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45) !important;
+  }
+
+  @media only screen and (max-width: 480px) {
+    .email-wrapper {
+      padding: 16px 8px !important;
+    }
+    .email-header {
+      padding: 24px 14px 20px 14px !important;
+    }
+    .logo-pill {
+      padding: 6px 12px !important;
+    }
+    .logo-text {
+      font-size: 20px !important;
+      letter-spacing: 0.14em !important;
+    }
+    .logo-sub {
+      font-size: 10px !important;
+      letter-spacing: 0.14em !important;
+    }
+    .email-body {
+      padding: 26px 14px 24px 14px !important;
+    }
+    .email-title {
+      font-size: 21px !important;
+    }
+    .email-text {
+      font-size: 14px !important;
+      margin-bottom: 22px !important;
+    }
+    .stars-box {
+      padding: 16px 6px 14px 6px !important;
+    }
+    .star-cell {
+      padding: 0 2px !important;
+    }
+    .star-btn {
+      height: 38px !important;
+      line-height: 38px !important;
+      font-size: 20px !important;
+      border-radius: 8px !important;
+    }
+    .cta-btn {
+      padding: 12px 20px !important;
+      font-size: 13px !important;
+    }
+  }
+</style>
+
+<div class="email-wrapper" style="background-color: #070a12; padding: 32px 10px; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: #e2e8f0; box-sizing: border-box;">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" width="100%" style="max-width: 600px; width: 100%; margin: 0 auto; background-color: #0f1626; border-radius: 20px; overflow: hidden; border: 1px solid #26314d; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);">
+    
+    <!-- Barra de brilho superior -->
+    <tr>
+      <td style="height: 4px; background-color: #f59e0b; background-image: linear-gradient(90deg, #6366f1 0%, #f59e0b 50%, #6366f1 100%); font-size: 0; line-height: 0;">&nbsp;</td>
+    </tr>
+
+    <!-- Header com Logo tipográfica "Tessera" -->
+    <tr>
+      <td class="email-header" align="center" style="background-color: #11192c; background-image: radial-gradient(circle at top, #1e294a 0%, #0f1626 75%); padding: 30px 16px 24px 16px; border-bottom: 1px solid #1e293b;">
+        <a href="https://SEU-ENDERECO/inicio" target="_blank" rel="noopener" style="text-decoration: none; display: inline-block; max-width: 100%;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center">
+            <tr>
+              <td class="logo-pill" align="center" style="padding: 6px 16px; border: 1px solid #334155; border-radius: 999px; background-color: #0b101d;">
+                <span class="logo-text" style="font-family: Georgia, 'Times New Roman', serif; font-size: 23px; font-weight: 700; letter-spacing: 0.16em; color: #f8fafc; text-transform: uppercase; vertical-align: middle; margin: 0 6px;">
+                  Tessera
+                </span>
+              </td>
+            </tr>
+          </table>
+        </a>
+        <div class="logo-sub" style="margin-top: 10px; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #94a3b8;">
+          Virtual Tabletop - VTT
+        </div>
+      </td>
+    </tr>
+
+    <!-- Corpo principal -->
+    <tr>
+      <td class="email-body" style="padding: 34px 20px 30px 20px;">
+        <div align="center" style="margin-bottom: 10px;">
+          <span style="display: inline-block; padding: 4px 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #fbbf24; background-color: #271e10; border: 1px solid #78350f; border-radius: 999px;">
+            Relato de Sessão
+          </span>
+        </div>
+
+        <h1 class="email-title" align="center" style="margin: 0 0 14px 0; font-size: 25px; line-height: 1.25; font-weight: 800; color: #ffffff;">
+          Como foi sua experiência na mesa?
+        </h1>
+
+        <p class="email-text" align="center" style="margin: 0 auto 26px auto; max-width: 460px; font-size: 15px; line-height: 1.6; color: #94a3b8;">
+          Sua opinião ajuda a forjar os próximos recursos do <strong style="color: #f8fafc;">Tessera</strong>. Escolha uma nota abaixo:
+        </p>
+
+        <!-- Bloco das 5 estrelas fluidas lado a lado -->
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin: 0 0 26px 0; background-color: #0b101d; border: 1px solid #24304a; border-radius: 16px;">
+          <tr>
+            <td class="stars-box" align="center" style="padding: 20px 10px 16px 10px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" width="100%" style="max-width: 260px; margin: 0 auto; table-layout: fixed;">
+                <tr>
+                  <td class="star-cell" width="20%" align="center" style="padding: 0 3px;">
+                    <a class="star-btn" href="https://SEU-ENDERECO/avaliar?rate=awful" target="_blank" rel="noopener" title="1 - Péssimo" style="display: block; width: 100%; max-width: 42px; height: 42px; line-height: 42px; margin: 0 auto; text-align: center; text-decoration: none; font-size: 22px; color: #94a3b8; background-color: #141c30; border: 1px solid #2d3b59; border-radius: 10px;">&#9733;</a>
+                  </td>
+                  <td class="star-cell" width="20%" align="center" style="padding: 0 3px;">
+                    <a class="star-btn" href="https://SEU-ENDERECO/avaliar?rate=bad" target="_blank" rel="noopener" title="2 - Ruim" style="display: block; width: 100%; max-width: 42px; height: 42px; line-height: 42px; margin: 0 auto; text-align: center; text-decoration: none; font-size: 22px; color: #94a3b8; background-color: #141c30; border: 1px solid #2d3b59; border-radius: 10px;">&#9733;</a>
+                  </td>
+                  <td class="star-cell" width="20%" align="center" style="padding: 0 3px;">
+                    <a class="star-btn" href="https://SEU-ENDERECO/avaliar?rate=fine" target="_blank" rel="noopener" title="3 - Ok" style="display: block; width: 100%; max-width: 42px; height: 42px; line-height: 42px; margin: 0 auto; text-align: center; text-decoration: none; font-size: 22px; color: #cbd5e1; background-color: #141c30; border: 1px solid #2d3b59; border-radius: 10px;">&#9733;</a>
+                  </td>
+                  <td class="star-cell" width="20%" align="center" style="padding: 0 3px;">
+                    <a class="star-btn" href="https://SEU-ENDERECO/avaliar?rate=good" target="_blank" rel="noopener" title="4 - Bom" style="display: block; width: 100%; max-width: 42px; height: 42px; line-height: 42px; margin: 0 auto; text-align: center; text-decoration: none; font-size: 22px; color: #fcd34d; background-color: #1a1d2e; border: 1px solid #4c4228; border-radius: 10px;">&#9733;</a>
+                  </td>
+                  <td class="star-cell" width="20%" align="center" style="padding: 0 3px;">
+                    <a class="star-btn" href="https://SEU-ENDERECO/avaliar?rate=perfect" target="_blank" rel="noopener" title="5 - Épico" style="display: block; width: 100%; max-width: 42px; height: 42px; line-height: 42px; margin: 0 auto; text-align: center; text-decoration: none; font-size: 22px; color: #fbbf24; background-color: #261e12; border: 1px solid #b45309; border-radius: 10px;">&#9733;</a>
+                  </td>
+                </tr>
+              </table>
+
+              <div style="margin-top: 12px; font-size: 12px; color: #64748b;">
+                1 = Péssimo &nbsp;&bull;&nbsp; 3 = Ok &nbsp;&bull;&nbsp; 5 = Épico
+              </div>
+            </td>
+          </tr>
+        </table>
+
+        <!-- Botão de destaque -->
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="max-width: 100%;">
+          <tr>
+            <td align="center" style="border-radius: 12px; background-color: #f59e0b; background-image: linear-gradient(135deg, #fbbf24 0%, #d97706 100%); box-shadow: 0 4px 16px rgba(245, 158, 11, 0.3);">
+              <a class="cta-btn" href="{{feedback_url}}" target="_blank" rel="noopener" style="display: inline-block; padding: 13px 26px; font-size: 14px; font-weight: 800; letter-spacing: 0.03em; color: #090d16; text-decoration: none;">
+                Deixar feedback completo &rarr;
+              </a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+    <!-- Rodapé livre para você personalizar -->
+    <tr>
+      <td align="center" style="background-color: #090d16; padding: 20px 14px; border-top: 1px solid #1e293b; font-size: 12px; color: #64748b;">
+        Você recebeu este e-mail porque participou de uma sessão no Tessera.
+      </td>
+    </tr>
+  </table>
+</div>

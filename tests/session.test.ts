@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('../server/db', () => ({ prisma: {} }));
+vi.mock('../server/core/db', () => ({ prisma: {} }));
 import { fmtDuration } from '../src/shared/duration';
-import { MIN_SESSION_SECS, sessionSeconds } from '../server/sessionLog';
+import { MIN_SESSION_SECS, sessionSeconds } from '../server/campaigns/sessionLog';
 
 describe('sessionSeconds', () => {
   const t0 = 1_000_000_000;

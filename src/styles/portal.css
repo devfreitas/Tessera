@@ -1,0 +1,1966 @@
+/* Login e cadastro, componentes tp- (botões, janelas, campos) e fundo com névoa. */
+.tp-dashboard > .tp-nav {
+  background: #171719 !important;
+  border-bottom: 1px solid var(--tessera-line) !important;
+  box-shadow: none !important;
+}
+.tp-dashboard .tp-btn {
+  border-radius: 2px !important;
+}
+
+/* Tessera — identidade editorial unificada, baseada na direção visual aprovada */
+:root {
+  --tessera-line: rgba(224, 205, 174, 0.2);
+  --rd-bg: #111112;
+  --rd-paper: #e6d2b6;
+  --rd-ivory: #f1e9dd;
+  --rd-line: rgba(226, 207, 176, 0.2);
+  --rd-gold: #c8a879;
+  --rd-serif: var(--ts-font-serif, Georgia, serif);
+  --rd-sans: var(--ts-font-sans, Arial, sans-serif);
+}
+.tessera-portal.tp-root {
+  background: var(--rd-bg) !important;
+  color: var(--rd-ivory) !important;
+  font-family: var(--rd-sans);
+}
+.tessera-portal .tp-btn,
+.tessera-portal button,
+.tessera-portal input,
+.tessera-portal textarea,
+.tessera-portal select {
+  border-radius: 2px !important;
+}
+.tessera-portal .tp-btn.primary {
+  background: var(--rd-paper) !important;
+  border: 1px solid var(--rd-paper) !important;
+  color: #191613 !important;
+  box-shadow: none !important;
+  font-weight: 600;
+}
+.tessera-portal .tp-btn.ghost {
+  background: transparent !important;
+  border: 1px solid rgba(230, 210, 182, 0.42) !important;
+  color: var(--rd-ivory) !important;
+  box-shadow: none !important;
+}
+.tessera-portal .tp-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.tessera-portal > .tp-nav {
+  height: 72px;
+  min-height: 72px;
+  background: rgba(17, 17, 18, 0.97) !important;
+  border-bottom: 1px solid var(--rd-line) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  max-width: 92rem;
+  padding-inline: clamp(1.1rem, 4vw, 4rem);
+}
+/* Landing: imagem de fantasia cinematográfica, composição editorial */
+/* Seções da landing */
+/* Páginas Sobre, Contribuir, Privacidade e Termos */
+.tp-site .tp-backbtn {
+  border-radius: 0 !important;
+}
+/* Autenticação: composição sóbria, sem cartão flutuante SaaS */
+.tp-site:has(.tp-auth-wrap) {
+  background:
+    linear-gradient(90deg, rgba(17, 17, 18, 0.96) 0%, rgba(17, 17, 18, 0.9) 50%, rgba(17, 17, 18, 0.72) 100%),
+    url('/cenas/tessera-hero.jpg') center/cover fixed !important;
+}
+.tp-card {
+  border: 1px solid var(--rd-line) !important;
+  border-radius: 2px !important;
+  background: rgba(22, 22, 23, 0.94) !important;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45) !important;
+}
+.tp-card .lead {
+  font: 400 1rem/1.6 var(--rd-serif);
+}
+.tessera-portal .tp-input {
+  border-radius: 2px !important;
+  background: #111112 !important;
+  border-color: rgba(230, 210, 182, 0.25) !important;
+}
+/* Home: moldura editorial e grade com cartões de mesma altura */
+.tp-dashboard > .tp-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+/* Detalhes da campanha e modais de gerenciamento */
+.tp-dashboard .tp-modal {
+  border-radius: 2px !important;
+  border: 1px solid rgba(230, 210, 182, 0.34) !important;
+  background: #1a1a1c !important;
+  box-shadow: 0 30px 100px rgba(0, 0, 0, 0.72) !important;
+}
+.tp-dashboard .tp-modal-body {
+  color: #c9c0b5;
+}
+.tp-dashboard .tp-banner {
+  border-radius: 2px !important;
+}
+/* Rodapé compartilhado */
+
+/* Tessera — acabamento editorial da Landing Page */
+
+/* Hero e ritmo geral */
+
+/* Significado do nome: faixa editorial */
+
+/* Recursos e etapas */
+
+/* Manifesto, roadmap, dado, demo, FAQ e encerramento */
+/* Regras finais para a estrutura React atual da Landing Page. */
+
+/* Shared masthead treatment across the public, account, campaign, and landing surfaces. */
+.tp-landing > header.tessera-nav,
+.tessera-portal.tp-root.tp-site > header.tessera-nav,
+.tessera-portal.tp-root.tp-dashboard > header.tessera-nav {
+  position: sticky !important;
+  top: 0;
+  z-index: 80 !important;
+  width: 100%;
+  max-width: none !important;
+  height: 72px !important;
+  min-height: 72px !important;
+  margin: 0 !important;
+  padding: 0 clamp(1.25rem, 4vw, 4rem) !important;
+  color: #eee7dc !important;
+  background: #171719 !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(226, 207, 176, 0.18) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+.tessera-portal.tp-root.tp-site > header.tessera-nav .tp-backbtn {
+  color: #c9c0b4;
+  font: 500 0.82rem/1.2 var(--ts-font-sans);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.tessera-portal.tp-root.tp-site > header.tessera-nav .tp-backbtn:hover {
+  color: #ead9bf;
+}
+
+.tp-landing > header.tessera-nav .tp-btn,
+.tessera-portal.tp-root.tp-site > header.tessera-nav .tp-btn {
+  min-height: 2.35rem;
+  height: 2.35rem;
+  padding-inline: 1rem;
+  border-radius: 2px !important;
+  font: 500 0.78rem/1 var(--ts-font-sans);
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+.tp-landing > header.tessera-nav .tp-btn.primary,
+.tessera-portal.tp-root.tp-site > header.tessera-nav .tp-btn.primary {
+  color: #211b17 !important;
+  background: #ead9bf !important;
+  border: 1px solid #ead9bf !important;
+}
+
+.tp-landing > header.tessera-nav .tp-btn.ghost,
+.tessera-portal.tp-root.tp-site > header.tessera-nav .tp-btn.ghost {
+  color: #eee7dc !important;
+  background: transparent !important;
+  border: 1px solid rgba(235, 223, 205, 0.35) !important;
+}
+
+@media (max-width: 760px) {
+  .tp-landing > header.tessera-nav,
+  .tessera-portal.tp-root.tp-site > header.tessera-nav,
+  .tessera-portal.tp-root.tp-dashboard > header.tessera-nav {
+    padding-inline: 1.25rem !important;
+  }
+}
+
+/* The landing's lower sections use an editorial rhythm rather than a stack of generic cards. */
+
+/* Portal (landing + autenticação) — visual minimalista.
+   Tudo aqui usa o prefixo `tp-` para não colidir com o resto do app (HomeScreen usa as classes `ts-*`). */
+
+.tp-root {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+  isolation: isolate;
+}
+
+.tp-skip-link {
+  font: 600 14px var(--ts-font-sans);
+}
+
+/* ---------- fundo: grade de tabuleiro + "névoa de guerra" que acompanha o cursor ---------- */
+.tp-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  --mx: 50%;
+  --my: 38%;
+}
+.tp-grid {
+  position: absolute;
+  inset: 0;
+  background-image: var(--dungeon);
+  background-size: var(--tile-w) var(--tile-h);
+  background-position: center top;
+  opacity: 0.07;
+}
+.tp-grid.lit {
+  opacity: 0.5;
+  -webkit-mask-image: radial-gradient(
+    circle 280px at var(--mx) var(--my),
+    #000 0%,
+    rgba(0, 0, 0, 0.4) 55%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(circle 280px at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.4) 55%, transparent 100%);
+}
+.tp-dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tp-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle 420px at var(--mx) var(--my), rgba(197, 163, 106, 0.1), transparent 70%);
+}
+.tp-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 90% 70% at 50% 40%, transparent 40%, var(--ts-bg) 100%);
+}
+
+/* ---------- botões ---------- */
+.tp-btn {
+  --h: 44px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  height: var(--h);
+  padding: 0 1.4rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font: 600 0.9rem/1 var(--ts-font-sans);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.25s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+.tp-btn:focus-visible {
+  outline: 2px solid var(--ts-gold-hover);
+  outline-offset: 3px;
+}
+.tp-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.tp-btn.sm {
+  --h: 36px;
+}
+.tp-btn.lg {
+  --h: 52px;
+  padding: 0 1.9rem;
+  font-size: 1rem;
+}
+.tp-btn.block {
+  width: 100%;
+}
+
+.tp-btn.primary {
+  color: var(--ts-ink-dark);
+  overflow: hidden;
+  background: linear-gradient(180deg, #d8bb86 0%, var(--ts-gold) 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 8px 24px -8px rgba(197, 163, 106, 0.55);
+}
+.tp-btn.primary::after {
+  /* brilho que cruza o botão no hover */
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%);
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transition: transform 0.7s ease;
+}
+.tp-btn.primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 12px 30px -8px rgba(197, 163, 106, 0.7);
+}
+.tp-btn.primary:hover:not(:disabled)::after {
+  transform: translateX(120%);
+}
+.tp-btn.primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.tp-btn.ghost {
+  color: var(--ts-text);
+  background: rgba(240, 236, 229, 0.03);
+  border-color: rgba(240, 236, 229, 0.16);
+}
+.tp-btn.ghost:hover:not(:disabled) {
+  border-color: var(--ts-gold);
+  color: var(--ts-gold-hover);
+  background: var(--ts-gold-soft);
+  transform: translateY(-1px);
+}
+.tp-btn.ghost:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.tp-btn .arr {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+.tp-btn:hover:not(:disabled) .arr {
+  transform: translateX(3px);
+}
+
+/* ---------- topo ---------- */
+.tp-nav {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem;
+}
+.tp-nav .actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+/* barra de navegação em pergaminho: papel envelhecido, tinta e selo de cera (sem vidro) */
+/* borda inferior irregular, como papel rasgado */
+
+/* ---------- hero ---------- */
+.tp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ts-gold-hover);
+  font: 600 0.72rem var(--ts-font-sans);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+.tp-eyebrow i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #f0d79c, #a8844a);
+}
+.tp-eyebrow::after {
+  content: '';
+  width: 2.6rem;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(197, 163, 106, 0.55), transparent);
+}
+
+/* entrada em cascata */
+.tp-rise {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: tp-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+
+/* ---------- prévia animada do tabuleiro ---------- */
+
+/* ---------- recursos ---------- */
+
+/* aparece ao rolar a página */
+
+/* ---------- autenticação ---------- */
+.tp-auth-wrap {
+  min-height: calc(100dvh - 5.5rem);
+  display: grid;
+  place-items: center;
+  padding: 1rem 1.25rem 3rem;
+}
+.tp-card {
+  width: 100%;
+  max-width: 27rem;
+  padding: 1.5rem 2rem 2rem;
+}
+.tp-card h1 {
+  letter-spacing: -0.035em;
+  margin: 1.4rem 0 0;
+  text-align: center;
+  font: 500 2rem/1.15 var(--ts-font-serif);
+  color: #f7f2e9;
+}
+.tp-card .lead {
+  margin: 0.5rem 0 0;
+  text-align: center;
+  color: var(--ts-text-muted);
+  font-size: 0.9rem;
+}
+
+/* alternador Entrar / Criar conta com indicador deslizante */
+.tp-seg {
+  border-radius: 2px !important;
+  background: #101011 !important;
+  border: 1px solid var(--rd-line) !important;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 1.5rem;
+  padding: 4px;
+}
+.tp-seg::before {
+  border-radius: 1px !important;
+  background: var(--rd-paper) !important;
+  box-shadow: none !important;
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  transition: transform 0.35s cubic-bezier(0.4, 1.3, 0.5, 1);
+}
+.tp-seg[data-mode='signup']::before {
+  transform: translateX(100%);
+}
+.tp-seg button {
+  position: relative;
+  z-index: 1;
+  height: 38px;
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  font: 600 0.85rem var(--ts-font-sans);
+  color: var(--ts-text-muted);
+  cursor: pointer;
+  transition: color 0.25s;
+}
+.tp-seg button[aria-pressed='true'] {
+  color: var(--ts-ink-dark);
+}
+.tp-seg button:not([aria-pressed='true']):hover:not(:disabled) {
+  color: var(--ts-text);
+}
+.tp-seg button:focus-visible {
+  outline: 2px solid var(--ts-gold-hover);
+  outline-offset: 2px;
+}
+
+.tp-form-wrap {
+  animation: tp-swap 0.4s ease both;
+}
+.tp-form {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 1rem;
+}
+.tp-field label {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: var(--ts-text-muted);
+  font: 500 0.78rem var(--ts-font-sans);
+  letter-spacing: 0.03em;
+}
+.tessera-portal .tp-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 1rem;
+  border: 1px solid rgba(240, 236, 229, 0.12);
+  color: var(--ts-text);
+  font-size: 0.95rem;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    background 0.2s;
+}
+.tessera-portal .tp-input:hover:not(:disabled) {
+  border-color: rgba(197, 163, 106, 0.4);
+}
+.tessera-portal .tp-input:focus {
+  border-color: var(--rd-gold) !important;
+  box-shadow: 0 0 0 2px rgba(200, 168, 121, 0.12) !important;
+  outline: none;
+  background: rgba(10, 10, 12, 0.65);
+}
+.tp-pw {
+  position: relative;
+}
+.tessera-portal .tp-pw .tp-input {
+  padding-right: 2.9rem;
+}
+.tp-eye {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--ts-text-muted);
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.tp-eye:hover {
+  color: var(--ts-text);
+  background: rgba(240, 236, 229, 0.06);
+}
+
+.tp-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.5rem;
+}
+.tp-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  color: var(--ts-text-muted);
+  border: 1px solid rgba(240, 236, 229, 0.1);
+  transition:
+    color 0.25s,
+    border-color 0.25s,
+    background 0.25s;
+}
+.tp-check.ok {
+  color: #8fd0a0;
+  border-color: rgba(121, 184, 137, 0.45);
+  background: var(--ts-success-bg);
+}
+.tp-check .d {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.tp-error {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  color: #f2b8b0;
+  background: var(--ts-danger-bg);
+  border: 1px solid rgba(217, 107, 94, 0.4);
+  animation: tp-shake 0.4s ease;
+}
+
+.tp-spin {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(21, 20, 18, 0.3);
+  border-top-color: var(--ts-ink-dark);
+  animation: tp-rot 0.7s linear infinite;
+}
+.tp-invite {
+  margin-top: 1rem;
+  display: flex;
+  justify-content: center;
+}
+
+/* ---------- animações ---------- */
+@keyframes tp-rise {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tp-swap {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tp-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+@keyframes tp-rot {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* peões andando: 10 s por ciclo */
+/* ping na célula do peão A, depois do movimento */
+/* o Mestre "abre" a névoa */
+/* dado: gira, assenta, brilha e mostra o 20 */
+@keyframes tp-glow {
+  0%,
+  76% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  82% {
+    opacity: 0.85;
+    transform: scale(1.6);
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+/* ---------- toque de assinatura: inclinação 3D do palco + d20 clicável ---------- */
+.tp-luck-die {
+  -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 12px 26px rgba(197, 163, 106, 0.22));
+}
+.tp-luck-die:hover {
+  filter: drop-shadow(0 16px 34px rgba(197, 163, 106, 0.38));
+}
+.tp-luck-die .num {
+  font: 600 22px var(--ts-font-serif);
+}
+.tp-luck-die.crit {
+  filter: drop-shadow(0 0 34px rgba(240, 215, 156, 0.7));
+}
+.tp-luck-die.fail {
+  filter: drop-shadow(0 0 22px rgba(201, 112, 106, 0.4));
+}
+@keyframes tp-tumble {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes tp-untumble {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes tp-settle {
+  0% {
+    transform: scale(0.82) rotate(-14deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes tp-shake {
+  20%,
+  60% {
+    translate: -7px 0;
+  }
+  40%,
+  80% {
+    translate: 7px 0;
+  }
+}
+@keyframes tp-spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(0) rotate(45deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) rotate(225deg) scale(0.3);
+  }
+}
+
+/* ---------- Home (logado) ---------- */
+.tp-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #d3b47e, #a8844a);
+  color: #1a1408;
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex: none;
+}
+.tp-avatar.sm {
+  width: 28px;
+  height: 28px;
+  font-size: 0.68rem;
+}
+@keyframes tp-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+.tp-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  margin: 0 0 1.25rem;
+  border: 1px solid;
+  animation: tp-menu-in 0.2s ease;
+}
+.tp-banner.err {
+  background: rgba(217, 107, 94, 0.1);
+  border-color: rgba(217, 107, 94, 0.4);
+  color: #f2b8b0;
+}
+.tp-banner.ok {
+  background: rgba(121, 184, 137, 0.1);
+  border-color: rgba(121, 184, 137, 0.4);
+  color: #c3e6cb;
+}
+.tp-banner button {
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.tp-badge {
+  display: inline-block;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  border: 1px solid rgba(240, 236, 229, 0.16);
+  color: var(--ts-text-muted);
+}
+.tp-badge.gm {
+  color: var(--ts-gold-hover);
+  border-color: rgba(197, 163, 106, 0.45);
+  background: var(--ts-gold-soft);
+}
+.tp-skel {
+  background: linear-gradient(
+    100deg,
+    rgba(240, 236, 229, 0.04) 30%,
+    rgba(240, 236, 229, 0.09) 50%,
+    rgba(240, 236, 229, 0.04) 70%
+  );
+  background-size: 200% 100%;
+  animation: tp-shimmer 1.4s linear infinite;
+}
+.tp-skel.row {
+  height: 44px;
+  border-radius: 10px;
+  margin-bottom: 6px;
+}
+@keyframes tp-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* modais */
+.tp-modal-back {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(6, 6, 8, 0.72);
+  animation: tp-fade 0.18s ease;
+}
+@keyframes tp-fade {
+  from {
+    opacity: 0;
+  }
+}
+.tp-modal {
+  width: 100%;
+  max-width: 27rem;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 1.6rem;
+  border-radius: 22px;
+  border: 1px solid rgba(240, 236, 229, 0.1);
+  background: linear-gradient(180deg, rgba(34, 35, 41, 0.97), rgba(24, 25, 30, 0.98));
+  box-shadow: 0 40px 90px -30px #000;
+  animation: tp-modal-in 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+.tp-modal.wide {
+  max-width: min(48rem, 100%);
+}
+@keyframes tp-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+.tp-modal .hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.tp-modal .hd h2 {
+  margin: 0.35rem 0 0;
+  font: 500 1.9rem/1.15 var(--ts-font-serif);
+  color: #f7f2e9;
+}
+.tp-modal .hd > button {
+  background: none;
+  border: 0;
+  color: var(--ts-text-muted);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.tp-modal .hd > button:hover {
+  color: var(--ts-text);
+}
+.tp-modal .lead {
+  margin: 0.5rem 0 1.2rem;
+  color: var(--ts-text-muted);
+  font-size: 0.92rem;
+}
+.tp-modal .tp-field {
+  display: block;
+}
+.tp-modal .tp-field > span {
+  display: block;
+  margin: 0 0 0.4rem;
+  font-size: 0.78rem;
+  color: var(--ts-text-muted);
+  font-weight: 500;
+}
+.tp-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  margin-top: 1.3rem;
+}
+.tessera-portal .tp-code-input {
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  font-family: ui-monospace, monospace;
+}
+.tp-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  margin-top: 1.2rem;
+}
+.tp-inline {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.tp-inline .tp-input {
+  flex: 1;
+  min-width: 10rem;
+}
+.tp-invite-box {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(240, 236, 229, 0.1);
+  background: rgba(10, 10, 12, 0.35);
+}
+.tp-invite-box .k {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--ts-text-muted);
+}
+.tp-invite-box .v {
+  margin: 0.15rem 0 0;
+  font:
+    600 1.15rem ui-monospace,
+    monospace;
+  letter-spacing: 0.2em;
+  color: #f7f2e9;
+}
+.tp-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid rgba(240, 236, 229, 0.08);
+  background: rgba(10, 10, 12, 0.3);
+  overflow: hidden;
+}
+.tp-members li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.85rem;
+}
+.tp-members li + li {
+  border-top: 1px solid rgba(240, 236, 229, 0.06);
+}
+.tp-members .nm {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+.tp-danger-link {
+  background: none;
+  border: 0;
+  color: #e28a7e;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.tp-danger-link:hover {
+  text-decoration: underline;
+}
+.tp-danger-zone {
+  padding-top: 1rem;
+  border-top: 1px solid rgba(240, 236, 229, 0.08);
+}
+.tp-danger-zone .box {
+  padding: 1rem;
+  border-radius: 14px;
+  background: rgba(217, 107, 94, 0.08);
+  border: 1px solid rgba(217, 107, 94, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.tp-danger-zone .box p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #f2b8b0;
+}
+.tp-btn.danger {
+  background: #d96b5e;
+  color: #1a0d0b;
+}
+.tp-btn.danger:hover:not(:disabled) {
+  background: #e58074;
+  transform: translateY(-1px);
+}
+/* ---------- hero em duas colunas ---------- */
+/* ---------- recursos e fechamento (v2) ---------- */
+/* ---------- seletor de tema ---------- */
+.tp-themepick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.tp-modal.wide .tp-themepick {
+  grid-template-columns: repeat(3, 1fr);
+}
+@media (max-width: 760px) {
+  .tp-modal.wide .tp-themepick {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.tp-theme {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  text-align: left;
+  padding: 0.55rem;
+  border: 1px solid rgba(240, 236, 229, 0.1);
+  background: rgba(10, 10, 12, 0.3);
+  color: var(--ts-text);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    transform 0.2s,
+    background 0.2s;
+}
+.tp-theme:hover:not(:disabled) {
+  border-color: rgba(197, 163, 106, 0.45);
+  transform: translateY(-1px);
+}
+.tp-theme.sel {
+  border-color: var(--ts-gold);
+  background: var(--ts-gold-soft);
+  box-shadow: 0 0 0 1px rgba(197, 163, 106, 0.4) inset;
+}
+.tp-theme:focus-visible {
+  outline: 2px solid var(--ts-gold-hover);
+  outline-offset: 2px;
+}
+.tp-theme .pv {
+  position: relative;
+  width: 100%;
+  flex: none;
+  border: 1px solid;
+  overflow: hidden;
+  display: block;
+}
+.tp-theme .pv i {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  right: 6px;
+  height: 14px;
+  border-radius: 4px;
+}
+.tp-theme .pv b {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  width: 34px;
+  height: 12px;
+  border-radius: 4px;
+}
+.tp-theme .pv u {
+  position: absolute;
+  left: 46px;
+  bottom: 6px;
+  width: 16px;
+  height: 12px;
+  border-radius: 4px;
+}
+.tp-theme .tx {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0 0.15rem 0.1rem;
+}
+.tp-theme strong {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.tp-theme small {
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--ts-text-muted);
+}
+@media (max-width: 460px) {
+  .tp-themepick {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tp-theme small {
+    display: none;
+  }
+}
+.tp-modal .tp-field + .tp-field,
+.tp-modal .tp-field + .tp-modal-actions {
+  margin-top: 1.1rem;
+}
+
+.tp-hint {
+  line-height: 1.5;
+}
+
+/* painel de entrada na campanha */
+
+/* status da sessão, resumo e presença */
+.tp-avatar {
+  position: relative;
+}
+.tp-recap-in {
+  width: 100%;
+  resize: vertical;
+  padding: 0.65rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid rgba(240, 236, 229, 0.14);
+  background: rgba(10, 10, 12, 0.4);
+  color: var(--ts-text);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.tp-btn.sm {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.8rem;
+}
+
+/* ---------- páginas públicas ---------- */
+
+/* rodapé do site */
+
+/* ---------- demo ---------- */
+.tp-demo-stage {
+  box-shadow:
+    0 0 40px -12px color-mix(in srgb, var(--d-acc) 40%, transparent),
+    0 30px 70px -30px #000;
+}
+.tp-demo-board {
+  background: var(--d-bg);
+  user-select: none;
+  touch-action: none;
+  background-image:
+    linear-gradient(to right, var(--d-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--d-line) 1px, transparent 1px);
+  background-size: calc(100% / 21) calc(100% / 12);
+}
+.tp-demo-board .pawn {
+  position: absolute;
+  z-index: 2;
+  aspect-ratio: 1;
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--d-acc) 50%, transparent),
+    0 3px 8px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 0 3px #000;
+  pointer-events: none;
+}
+
+/* ---------- redesign da landing ---------- */
+/* novidade em destaque no hero */
+/* botão voltar visível */
+.tp-backbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 1.05rem 0.5rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(197, 163, 106, 0.45);
+  background: rgba(24, 25, 30, 0.78);
+  color: #f0ece5;
+  font: 600 0.86rem var(--ts-font-sans);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s,
+    color 0.2s;
+}
+.tp-backbtn svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--ts-gold-hover);
+  transition: transform 0.2s;
+}
+.tp-backbtn:hover:not(:disabled) {
+  background: rgba(197, 163, 106, 0.18);
+  border-color: var(--ts-gold-hover);
+}
+.tp-backbtn:hover:not(:disabled) svg {
+  transform: translateX(-3px);
+}
+.tp-backbtn:focus-visible {
+  outline: 2px solid var(--ts-gold-hover);
+  outline-offset: 3px;
+}
+.tp-backbtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* demo: mesa mais próxima da real */
+.tp-demo-top b {
+  font: 600 1.05rem var(--ts-font-serif);
+}
+.tp-demo-top em {
+  margin-left: auto;
+}
+.tp-demo-top em i {
+  box-shadow: 0 0 8px #7fd99a;
+}
+.tp-demo-init span b {
+  font: 600 0.75rem var(--ts-font-serif);
+}
+.tp-demo-init span.cur {
+  box-shadow: 0 0 14px -4px var(--d-acc);
+}
+.tp-demo-init > button {
+  margin-left: auto;
+  padding: 0.35rem 0.85rem;
+  border-radius: 9px;
+  border: 1px solid var(--d-acc);
+  background: transparent;
+  color: var(--d-acc2);
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+.tp-demo-init > button:hover {
+  background: color-mix(in srgb, var(--d-acc) 20%, transparent);
+}
+.tp-demo-board .pawn.turn {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--d-acc2) 80%, transparent),
+    0 0 18px var(--d-acc2);
+}
+html {
+  scroll-padding-top: 4.5rem;
+}
+
+/* ===== landing em tomo: papel, tinta e couro ===== */
+
+/* faixas de seção com borda rasgada */
+
+/* títulos com divisor de losango */
+
+/* passos: folhas de papel com tinta */
+
+/* recursos: cartões emoldurados com rebites */
+
+/* botões da página: etiqueta de papel com ornamentos */
+
+/* manifesto e fechamento: couro escuro, filete de papel */
+
+/* aba ativa da barra vira marcador de livro (fita) */
+
+/* ===== pergaminho antigo e cartas ===== */
+
+/* papel envelhecido: bordas queimadas, manchas, dobras */
+
+/* cartas (recursos) */
+
+/* passos: selo de cera */
+
+/* hero: bilhete de papel, moldura de couro e etiquetas */
+/* ========================================================================
+   TESSERA — CINEMATIC EDITORIAL REDESIGN
+   Escopo: Landing Page (.tp-land) e Home autenticada (.tp-dashboard).
+   O Board não importa este arquivo e não recebe estas regras.
+   ======================================================================== */
+
+.tp-site,
+.tp-dashboard {
+  --ts-bg: #211b18;
+  --ts-gold: #c6a873;
+  --ts-gold-hover: #dec28d;
+  --ts-text: #eee5d3;
+  --ts-text-muted: #b5a996;
+  --ts-border: rgba(213, 190, 148, 0.22);
+  --ts-font-serif: 'Cormorant Garamond', Georgia, serif;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(139, 105, 66, 0.18), transparent 48%),
+    linear-gradient(180deg, #211b18 0%, #1b1919 52%, #20242e 100%);
+  color: #eee5d3;
+  font-family: var(--ts-font-sans);
+}
+
+.tp-site .tp-bg,
+.tp-dashboard .tp-bg {
+  opacity: 0.32;
+}
+.tp-site .tp-grid,
+.tp-dashboard .tp-grid {
+  opacity: 0.12;
+}
+
+/* Landing navigation: dark, restrained, editorial */
+
+/* Cinematic hero */
+
+/* Sections: a unified dark editorial rhythm */
+
+/* Authenticated Home: personal campaign archive */
+.tp-dashboard > .tp-nav {
+  max-width: none;
+  padding: 0.85rem max(1.3rem, calc((100vw - 80rem) / 2));
+}
+.tp-dashboard .tp-avatar {
+  border-radius: 2px;
+  background: #9a493b;
+  color: #f5e9d2;
+}
+.tp-dashboard .tp-btn.primary {
+  border-radius: 3px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  font-weight: 600;
+}
+.tp-dashboard .tp-btn.primary:hover {
+  background: #f2e8d1;
+  transform: translateY(-2px);
+}
+.tp-dashboard .tp-btn.ghost {
+  border: 1px solid rgba(230, 213, 181, 0.38);
+  border-radius: 3px;
+}
+.tp-dashboard .tp-btn.ghost:hover {
+  border-color: #d2b77f;
+  background: rgba(255, 255, 255, 0.06);
+}
+.tp-dashboard .tp-badge {
+  border-radius: 2px;
+  background: rgba(215, 194, 153, 0.12);
+  color: #e0c995;
+  border: 1px solid rgba(215, 194, 153, 0.25);
+}
+.tp-dashboard .tp-badge.gm {
+  color: #f0d5a5;
+  background: rgba(142, 57, 45, 0.22);
+  border-color: rgba(191, 112, 90, 0.4);
+}
+
+/* Keep modals readable and coherent without changing their behavior */
+.tp-dashboard .tp-modal .hd h2,
+.tp-dashboard .tp-modal h2 {
+  font-family: var(--ts-font-serif);
+}
+.tp-dashboard .tp-modal .tp-btn {
+  border-radius: 3px;
+}
+@media (max-width: 700px) {
+  .tp-dashboard .tp-nav {
+    padding: 0.75rem 1rem;
+  }
+}
+/* ── Seções integradas da apresentação (O Tessera + demonstração) ── */
+
+/* ========================================================================
+   PÁGINAS INTERNAS (.tp-site): Entrar, Criar conta, Sobre, Contribuir,
+   Privacidade e Termos. Mesma linguagem da landing: barra escura, botões
+   retangulares marfim, títulos serifados, filete dourado e rodapé couro.
+   ======================================================================== */
+.tp-site .tp-nav {
+  max-width: none;
+  margin: 0;
+  padding: 0 clamp(1.25rem, 4vw, 3.5rem);
+  min-height: 76px;
+  background: rgba(29, 25, 23, 0.92);
+  border-bottom: 1px solid rgba(214, 190, 145, 0.22);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.tp-site .tp-nav .actions .tp-btn.primary,
+.tp-site .tp-btn.primary {
+  background: #e7dbc0;
+  color: #2c211b;
+  border: 1px solid #f0e5ce;
+  border-radius: 4px;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.2);
+  text-shadow: none;
+  font: 600 0.92rem var(--ts-font-sans);
+}
+.tp-site .tp-btn.primary:hover:not(:disabled) {
+  background: #f2e8d0;
+}
+.tp-site .tp-btn.ghost {
+  color: #eee5d3;
+  border: 1px solid rgba(238, 229, 211, 0.35);
+  border-radius: 4px;
+  background: transparent;
+}
+.tp-site .tp-btn.ghost:hover:not(:disabled) {
+  background: rgba(238, 229, 211, 0.08);
+}
+.tp-site .tp-backbtn {
+  background: transparent;
+  border-color: rgba(238, 229, 211, 0.35);
+  color: #eee5d3;
+  font: 500 0.95rem var(--ts-font-serif);
+  letter-spacing: 0.03em;
+}
+.tp-site .tp-backbtn:hover:not(:disabled) {
+  background: rgba(238, 229, 211, 0.08);
+  border-color: #c6a873;
+}
+.tp-site .tp-nav .tp-backbtn {
+  padding: 0.55rem 1rem 0.55rem 0.8rem;
+}
+
+/* título com filete em losango, como nas seções da landing */
+
+/* autenticação: cartão retangular, abas em linha */
+.tp-site .tp-card {
+  border-radius: 4px;
+  max-width: 28rem;
+  background: linear-gradient(180deg, #30271f, #261f1b);
+  border: 1px solid var(--ts-border);
+  box-shadow:
+    0 0 0 5px rgba(33, 27, 24, 0.9),
+    0 0 0 6px rgba(214, 190, 145, 0.22),
+    0 28px 70px rgba(0, 0, 0, 0.5);
+}
+.tp-site .tp-card h1 {
+  color: #f3ebd8;
+  font-weight: 500;
+}
+.tp-site .tp-seg {
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.3);
+  border-color: var(--ts-border);
+}
+.tp-site .tp-seg::before {
+  border-radius: 2px;
+  background: #e7dbc0;
+  box-shadow: none;
+}
+.tp-site .tp-seg button {
+  border-radius: 2px;
+}
+.tp-site .tp-seg button[aria-pressed='true'] {
+  color: #2c211b;
+}
+.tp-site .tp-input {
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.28);
+  border-color: var(--ts-border);
+}
+.tp-site .tp-input:focus {
+  border-color: #c6a873;
+}
+.tp-site .tp-check {
+  border-radius: 3px;
+}
+.tp-site .tp-error {
+  border-radius: 3px;
+}
+
+/* rodapé couro (landing + internas) */
+.tp-site main {
+  flex: 1 0 auto;
+}
+@media (max-width: 560px) {
+  .tp-site .tp-card {
+    padding: 1.25rem 1.25rem 1.6rem;
+  }
+  .tp-site .tp-nav {
+    min-height: 64px;
+  }
+}
+
+/* base.css zera o padding de todo <main> do portal (para isolar o board); as páginas internas precisam do próprio */
+
+/* Cartões de campanha: foto emoldurada com fita, selo numerado e legenda, como um álbum de viagem */
+
+/* Cartões escuros: couro/pergaminho envelhecido, na paleta da landing */
+
+.tp-theme {
+  border-radius: 4px;
+}
+.tp-theme .pv {
+  height: 56px;
+  border-radius: 3px;
+}
+.tp-dashboard .tp-modal.wide .tp-modal-body {
+  gap: 1.6rem;
+}
+.tp-dashboard .tp-modal.wide {
+  max-width: min(58rem, 100%);
+}
+.tp-dashboard .tp-modal.wide .tp-campaign-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1.5rem 1.75rem;
+}
+.tp-campaign-settings > .tp-settings-notice,
+.tp-settings-wide {
+  grid-column: 1 / -1;
+}
+.tp-settings-profile {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  min-width: 0;
+}
+.tp-settings-section {
+  min-width: 0;
+}
+.tp-settings-title {
+  margin: 0 0 0.75rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid rgba(218, 194, 151, 0.2);
+  color: #e8dfd0;
+  font: 600 0.95rem/1.35 var(--ts-font-sans);
+}
+.tp-settings-label {
+  display: block;
+  margin: 0 0 0.4rem;
+  color: #b9ad9d;
+  font-size: 0.8rem;
+}
+.tp-settings-field {
+  margin: 0;
+}
+.tp-settings-field .tp-hint {
+  margin: 0.55rem 0 0;
+}
+.tp-settings-action {
+  margin-top: 0.65rem;
+}
+.tp-settings-recap-actions {
+  justify-content: space-between;
+  margin-top: 0.45rem;
+}
+.tp-settings-recap-actions .tp-hint {
+  margin: 0;
+}
+.tp-settings-section .tp-tools-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tp-settings-section .tp-tool {
+  min-width: 0;
+}
+.tp-settings-section .tp-tool .tx {
+  min-width: 0;
+}
+.tp-settings-section .tp-invite-box {
+  height: 100%;
+}
+.tp-campaign-settings .tp-danger-zone {
+  padding-top: 1rem;
+  border-top: 1px solid rgba(217, 107, 94, 0.22);
+}
+@media (max-width: 560px) {
+  .tp-modal {
+    padding: 1.2rem;
+  }
+  .tp-modal-back {
+    padding: 0.5rem;
+  }
+}
+@media (max-width: 900px) {
+  .tp-dashboard .tp-modal.wide .tp-campaign-settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.2rem;
+  }
+  .tp-campaign-settings > .tp-settings-notice,
+  .tp-settings-wide {
+    grid-column: auto;
+  }
+}
+@media (max-width: 760px) {
+  .tp-settings-section .tp-tools-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .tp-settings-section .tp-tools-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Molduras por tema: cada campanha ganha o seu enfeite, na cor de destaque do tema */
+/* cyberpunk */
+/* ficção científica */
+/* barra das páginas internas: logo | links centralizados | ações, como na landing */
+.tp-site .tp-nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 1rem;
+}
+.tp-site .tp-nav .actions {
+  justify-self: end;
+}
+.tp-site .tp-nav > a {
+  justify-self: start;
+}
+@media (max-width: 980px) {
+  .tp-site .tp-nav {
+    display: flex;
+    justify-content: space-between;
+  }
+}
+
+/* ---------- O Tessera: tabuleiro parado (só o tema muda) ---------- */
+
+/* ---------- Demonstração automática (só assistir) ---------- */
+/* abertura da landing: inverso direto do fechamento da board */
+.tp-show {
+  animation: tp-demo-enter 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes tp-demo-enter {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tp-show-cap {
+  margin-bottom: 0.1rem;
+}
+.tp-show-cap .rec i {
+  box-shadow: 0 0 0 0 rgba(229, 88, 74, 0.6);
+}
+@keyframes tp-rec {
+  70% {
+    box-shadow: 0 0 0 7px rgba(229, 88, 74, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(229, 88, 74, 0);
+  }
+}
+.tp-show-cap b {
+  font: 500 1.05rem var(--ts-font-serif);
+  animation: tp-fade 0.45s ease;
+}
+.tp-show .tp-demo-top .who {
+  margin-right: 0.6rem;
+}
+.tp-show .tp-demo-top .who i {
+  margin-left: 0.4rem;
+}
+.tp-show .tp-demo-top em {
+  margin-left: 0;
+}
+.tp-show-board {
+  cursor: default;
+}
+.tp-show-board::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, transparent 48%, rgba(5, 6, 10, 0.38) 100%);
+}
+.tp-show .pawn {
+  transition:
+    left 0.7s cubic-bezier(0.4, 0, 0.2, 1),
+    top 0.7s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.6s,
+    transform 0.6s,
+    background-color 0.8s;
+}
+.tp-show .pawn.turn::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 50%;
+  animation: tp-pawn-turn 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes tp-pawn-turn {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.72);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+.tp-show .pawn.gone {
+  opacity: 0;
+  transform: scale(0.2) rotate(40deg);
+}
+.tp-show .fogl i {
+  transition:
+    opacity 0.9s ease,
+    transform 0.9s ease;
+}
+.tp-show .fogl i:not(.on) {
+  transform: scale(1.7);
+}
+.tp-show .tp-demo-board,
+.tp-show .walls rect,
+.tp-show .tp-demo-stage {
+  transition:
+    background-color 0.8s,
+    border-color 0.8s,
+    fill 0.8s,
+    stroke 0.8s;
+}
+@keyframes areaMarch {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+.tp-show .show-area circle {
+  fill: color-mix(in srgb, #ff6a3c 32%, transparent);
+  stroke: #ff8a5c;
+  stroke-width: 0.07;
+  stroke-dasharray: 0.3 0.2;
+  animation: areaMarch 1.2s linear infinite;
+  transition: r 0.35s ease-out;
+}
+.tp-show .show-area circle.o {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 0.03;
+  animation: none;
+}
+.tp-show .show-area {
+  z-index: 3;
+}
+.tp-show .rlabel {
+  z-index: 6;
+}
+.show-die svg {
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6));
+}
+.show-die text {
+  font: 700 26px var(--ts-font-sans);
+}
+.show-die b {
+  font: 700 clamp(1.6rem, 4vw, 2.4rem) var(--ts-font-serif);
+  animation: tp-fade 0.3s ease;
+}
+.show-die.crit b {
+  text-shadow: 0 0 14px #ffd54a;
+}
+@keyframes showTumble {
+  to {
+    transform: rotate(360deg) scale(1.08);
+  }
+}
+@keyframes showLand {
+  from {
+    transform: rotate(-30deg) scale(1.3);
+  }
+  to {
+    transform: none;
+  }
+}
+.dcur {
+  position: absolute;
+  z-index: 9;
+  opacity: 0;
+  transition:
+    left 0.9s cubic-bezier(0.4, 0, 0.2, 1),
+    top 0.9s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.4s;
+}
+.dcur.on {
+  opacity: 1;
+}
+.dcur svg {
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
+}
+.dcur em {
+  font: 700 0.68rem var(--ts-font-sans);
+  letter-spacing: 0.02em;
+  color: #1b1405;
+}
+.tp-show-side h4 {
+  font: 700 0.68rem var(--ts-font-sans);
+}
+.tp-show-side .log li {
+  animation: tp-fade 0.3s ease;
+}
+.tp-show-side .log li b {
+  min-width: 1.7rem;
+  font: 600 1.05rem var(--ts-font-serif);
+}
+.tp-show-side .log li em {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tp-show-side .chat li {
+  animation: tp-fade 0.35s ease;
+}
+@media (max-width: 900px) {
+  .tp-show-side h4 {
+    grid-column: auto;
+  }
+}
+@media (max-width: 560px) {
+  .tp-demo-top .who {
+    display: none !important;
+  }
+}
+/* ---------- transição entre páginas (landing ⇄ Sobre ⇄ …) ---------- */
+.tp-nav {
+  max-width: 72rem;
+  view-transition-name: tp-bar;
+}
+::view-transition-old(root) {
+  animation: tpOut 0.26s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(root) {
+  animation: tpIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes tpOut {
+  to {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.993);
+    filter: blur(3px);
+  }
+}
+@keyframes tpIn {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.995);
+    filter: blur(5px);
+  }
+}
+::view-transition-group(tp-bar) {
+  animation-duration: 0.4s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* sem suporte a View Transitions, o conteúdo da página ainda entra com um leve deslize */
+/* ---------- ajustes finais da landing ---------- */
+
+/* ornamentos de seção */
+
+/* Como funciona: carvão e couro escuro em vez de pergaminho claro */
+
+/* ---------- Home: logo igual à da landing, link "Sobre", legibilidade ---------- */
+.tp-dashboard .tp-nav svg path[fill='#C5A36A'] {
+  fill: #eee5d3;
+}
+.tp-dashboard .tp-nav svg path[stroke='#C5A36A'] {
+  stroke: #eee5d3;
+}
+.tp-dashboard .tp-nav a span {
+  color: #eee5d3;
+}
+.tp-dashboard .tp-nav .actions {
+  gap: 1.6rem;
+}
+
+/* cards: texto com mais contraste e sem versalete */
+
+/* molduras: a linha interna não atravessa mais o escudo/estrela do topo */
+
+/* animação própria de cada tema */
+/* interação comum: realce do tema e aproximação da ilustração */
+/* configurações da campanha: interruptores das ferramentas */
+.tp-hint {
+  margin: 0.15rem 0 0.7rem;
+  color: #b9ad9d;
+  font-size: 0.92rem;
+}
+.tp-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.5rem;
+}
+.tp-tool:hover {
+  border-color: rgba(214, 190, 145, 0.55);
+}
+.tp-tool input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.tp-tool .sw {
+  flex: none;
+  width: 34px;
+  height: 18px;
+  border-radius: 99px;
+  background: #3a332b;
+  border: 1px solid rgba(214, 190, 145, 0.3);
+  position: relative;
+  transition: background 0.2s;
+}
+.tp-tool .sw::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #b9ad9d;
+  transition:
+    transform 0.2s,
+    background 0.2s;
+}
+.tp-tool.on {
+  border-color: rgba(214, 190, 145, 0.5);
+  background: rgba(197, 163, 106, 0.09);
+}
+.tp-tool.on .sw::after {
+  transform: translateX(16px);
+  background: #f3e3bd;
+}
+.tp-tool input:focus-visible ~ .sw {
+  outline: 2px solid #e5c88e;
+  outline-offset: 2px;
+}
+.tp-tool b {
+  color: #efe5d2;
+  font: 600 0.98rem var(--ts-font-serif);
+}
+.tp-tool small {
+  color: #b3a793;
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+/* modais: o scroll fica dentro deles */
+.tp-modal-back {
+  overscroll-behavior: contain;
+}
+.tp-modal {
+  overscroll-behavior: contain;
+}
+/* ferramentas da mesa: texto à esquerda, interruptor à direita; desativada = caixa apagada */
+.tp-tool {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid rgba(214, 190, 145, 0.25);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+  justify-content: space-between;
+}
+.tp-tool .tx {
+  display: grid;
+  gap: 0.1rem;
+  flex: 1;
+  min-width: 0;
+}
+.tp-tool:not(.on) {
+  opacity: 0.5;
+  border-style: dashed;
+  background: transparent;
+  filter: saturate(0.3);
+}
+.tp-tool:not(.on):hover {
+  opacity: 0.8;
+}
+.tp-tool.on .sw {
+  background: #a9843f;
+}

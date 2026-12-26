@@ -13,18 +13,25 @@ export const TOOL_INFO = [
 ] as const;
 
 export type ToolKey = (typeof TOOL_INFO)[number]['key'];
-export interface CampaignSettings { tools: Partial<Record<ToolKey, boolean>>; /** tamanho dos cenários novos */ map?: { cols: number; rows: number } }
+export interface CampaignSettings {
+  tools: Partial<Record<ToolKey, boolean>>;
+  /** tamanho dos cenários novos */ map?: { cols: number; rows: number };
+}
 
-const KEYS: readonly string[] = TOOL_INFO.map(t => t.key);
+const KEYS: readonly string[] = TOOL_INFO.map((t) => t.key);
 
 /** aceita qualquer valor vindo de fora e devolve só chaves conhecidas com booleanos (guarda apenas o que está desligado) */
 export function normalizeSettings(v: unknown): CampaignSettings {
   const tools: Partial<Record<ToolKey, boolean>> = {};
   const src = (v && typeof v === 'object' ? (v as { tools?: unknown }).tools : null) as Record<string, unknown> | null;
   if (src && typeof src === 'object') for (const k of KEYS) if (src[k] === false) tools[k as ToolKey] = false;
-  const m = (v && typeof v === 'object' ? (v as { map?: unknown }).map : null) as { cols?: unknown; rows?: unknown } | null;
+  const m = (v && typeof v === 'object' ? (v as { map?: unknown }).map : null) as {
+    cols?: unknown;
+    rows?: unknown;
+  } | null;
   const out: CampaignSettings = { tools };
-  if (m && Number.isFinite(Number(m.cols)) && Number.isFinite(Number(m.rows))) out.map = { cols: clampDim(m.cols), rows: clampDim(m.rows) };
+  if (m && Number.isFinite(Number(m.cols)) && Number.isFinite(Number(m.rows)))
+    out.map = { cols: clampDim(m.cols), rows: clampDim(m.rows) };
   return out;
 }
 

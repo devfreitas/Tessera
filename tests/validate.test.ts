@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clamp, clean, okColor, okImg } from '../server/validate';
+import { clamp, clean, okColor, okImg } from '../server/core/validate';
 
 describe('clamp', () => {
   it('limita ao intervalo e arredonda para baixo', () => {

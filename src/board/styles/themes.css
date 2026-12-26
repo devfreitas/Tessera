@@ -1,0 +1,235 @@
+/* Temas de campanha. Cada tema redefine as variáveis do tabuleiro (ver :root em board.css)
+   e pode somar detalhes próprios. A lista de temas está em src/shared/themes.ts. */
+
+[data-theme] #legacy-app {
+  background:
+    radial-gradient(1100px 600px at 50% -10%, var(--glow, rgba(197, 163, 106, 0.07)), transparent 60%), var(--bg);
+}
+[data-theme] .leave-game,
+[data-theme] .dlg {
+  font-family: var(--ui, Inter, system-ui, sans-serif);
+}
+[data-theme] #legacy-app,
+[data-theme] .dlg-back {
+  font-family: var(--ui, Inter, system-ui, sans-serif);
+}
+[data-theme] button,
+[data-theme] input,
+[data-theme] select {
+  border-radius: var(--r, 8px);
+}
+
+/* ---------- Medieval ---------- */
+[data-theme='medieval'] {
+  --bg: #1b1612;
+  --panel: #2a211a;
+  --panel-2: #33281f;
+  --field: #1b1612;
+  --line: #4a3b2c;
+  --line-2: #5c4a37;
+  --txt: #f2e8d5;
+  --muted: #a39580;
+  --soft: #ddcfb4;
+  --acc: #c98b3c;
+  --acc-2: #e0a957;
+  --acc-ink: #1a1109;
+  --danger: #c2503f;
+  --serif: 'Cinzel', Georgia, serif;
+  --glow: rgba(201, 139, 60, 0.1);
+  --r: 6px;
+  --acc-rgb: 201, 139, 60;
+  --board-bg: #1d1710;
+  --board-line: rgba(242, 232, 213, 0.2);
+  --fog: #0c0906;
+  --scrim: 27, 22, 18;
+}
+[data-theme='medieval'] .dlg h3,
+[data-theme='medieval'] .bar select {
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Cyberpunk ---------- */
+[data-theme='cyberpunk'] {
+  --bg: #0a0b14;
+  --panel: #12142a;
+  --panel-2: #181b38;
+  --field: #0a0b14;
+  --line: #232650;
+  --line-2: #323770;
+  --txt: #e8f6ff;
+  --muted: #7f88b8;
+  --soft: #bcc8f0;
+  --acc: #19f0e3;
+  --acc-2: #ff2e9a;
+  --acc-ink: #04141a;
+  --danger: #ff4d6d;
+  --serif: 'Rajdhani', system-ui, sans-serif;
+  --ui: 'Rajdhani', Inter, system-ui, sans-serif;
+  --glow: rgba(25, 240, 227, 0.12);
+  --r: 3px;
+  --acc-rgb: 25, 240, 227;
+  --board-bg: radial-gradient(ellipse at 50% 0%, #0f1330, #070816 70%);
+  --board-line: rgba(25, 240, 227, 0.26);
+  --board-edge: rgba(25, 240, 227, 0.7);
+  --fog: #03040b;
+  --scrim: 10, 11, 20;
+  --ruler-fx: drop-shadow(0 0 0.12px #19f0e3);
+}
+[data-theme='cyberpunk'] button.pri,
+[data-theme='cyberpunk'] button.on {
+  box-shadow: 0 0 14px rgba(25, 240, 227, 0.45);
+}
+[data-theme='cyberpunk'] button:hover {
+  box-shadow: 0 0 10px rgba(255, 46, 154, 0.35);
+  border-color: var(--acc-2);
+}
+[data-theme='cyberpunk'] .dlg {
+  border-color: var(--acc);
+  box-shadow:
+    0 0 0 1px rgba(25, 240, 227, 0.25),
+    0 0 40px rgba(25, 240, 227, 0.15),
+    0 30px 80px -20px #000;
+}
+[data-theme='cyberpunk'] .dlg h3 {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 12px rgba(25, 240, 227, 0.55);
+}
+[data-theme='cyberpunk'] #legacy-app::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
+  mix-blend-mode: overlay;
+}
+
+/* ---------- Terror ---------- */
+[data-theme='horror'] {
+  --bg: #120f0e;
+  --panel: #1d1816;
+  --panel-2: #251e1b;
+  --field: #120f0e;
+  --line: #3a2e2a;
+  --line-2: #4d3e38;
+  --txt: #e9dfd0;
+  --muted: #8e8073;
+  --soft: #cdbfae;
+  --acc: #a8322d;
+  --acc-2: #c9a66b;
+  --acc-ink: #fbefe6;
+  --danger: #d4483f;
+  --serif: 'EB Garamond', Georgia, serif;
+  --glow: rgba(168, 50, 45, 0.12);
+  --r: 4px;
+  --acc-rgb: 168, 50, 45;
+  --board-bg: #0e0b0a;
+  --board-line: rgba(233, 223, 208, 0.16);
+  --board-edge: rgba(168, 50, 45, 0.5);
+  --fog: #030202;
+  --scrim: 18, 15, 14;
+}
+[data-theme='horror'] #legacy-app::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+[data-theme='horror'] button.pri,
+[data-theme='horror'] button.on {
+  color: #fbefe6;
+}
+
+/* ---------- Ficção científica ---------- */
+[data-theme='scifi'] {
+  --bg: #0a1018;
+  --panel: #111b2a;
+  --panel-2: #16243a;
+  --field: #0a1018;
+  --line: #1f3350;
+  --line-2: #2c4770;
+  --txt: #e6f0ff;
+  --muted: #7e94b5;
+  --soft: #b7c9e6;
+  --acc: #4da3ff;
+  --acc-2: #8cc8ff;
+  --acc-ink: #04101d;
+  --danger: #ff6b6b;
+  --serif: 'Exo 2', system-ui, sans-serif;
+  --ui: 'Exo 2', Inter, system-ui, sans-serif;
+  --glow: rgba(77, 163, 255, 0.12);
+  --r: 10px;
+  --acc-rgb: 77, 163, 255;
+  --board-bg: #070d16;
+  --board-line: rgba(140, 200, 255, 0.22);
+  --board-edge: rgba(77, 163, 255, 0.55);
+  --fog: #03070d;
+  --scrim: 10, 16, 24;
+}
+[data-theme='scifi'] button.pri,
+[data-theme='scifi'] button.on {
+  box-shadow: 0 0 12px rgba(77, 163, 255, 0.4);
+}
+[data-theme='scifi'] .dlg h3 {
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Faroeste ---------- */
+[data-theme='western'] {
+  --bg: #1e1610;
+  --panel: #2e2118;
+  --panel-2: #382920;
+  --field: #1e1610;
+  --line: #503a2a;
+  --line-2: #654a36;
+  --txt: #f4e6d0;
+  --muted: #a8917a;
+  --soft: #e2cfb2;
+  --acc: #d2762e;
+  --acc-2: #e8a25a;
+  --acc-ink: #1c0f06;
+  --danger: #c0452f;
+  --serif: 'Rye', Georgia, serif;
+  --glow: rgba(210, 118, 46, 0.14);
+  --r: 5px;
+  --acc-rgb: 210, 118, 46;
+  --board-bg: #241a11;
+  --board-line: rgba(244, 230, 208, 0.2);
+  --fog: #0e0905;
+  --scrim: 30, 22, 16;
+}
+[data-theme='western'] .dlg h3 {
+  font-size: 20px;
+  letter-spacing: 0.03em;
+}
+
+/* detalhes do tabuleiro por tema */
+[data-theme='cyberpunk'] .tools .tg,
+[data-theme='scifi'] .tools .tg {
+  border-color: rgba(var(--acc-rgb), 0.35);
+}
+[data-theme='cyberpunk'] #dock,
+[data-theme='scifi'] #dock {
+  border-color: rgba(var(--acc-rgb), 0.45);
+  box-shadow:
+    0 0 22px rgba(var(--acc-rgb), 0.18),
+    0 12px 40px rgba(0, 0, 0, 0.6);
+}
+[data-theme='cyberpunk'] .token,
+[data-theme='scifi'] .token {
+  box-shadow:
+    0 0 0.9cqw rgba(var(--acc-rgb), 0.45),
+    0 0.2cqw 0.6cqw rgba(0, 0, 0, 0.6);
+}
+[data-theme='cyberpunk'] #rlabel {
+  color: var(--acc-2);
+  box-shadow: 0 0 12px rgba(255, 46, 154, 0.35);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+[data-theme='horror'] #board {
+  filter: saturate(0.9);
+}

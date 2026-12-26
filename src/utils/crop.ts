@@ -1,5 +1,9 @@
 /** Enquadramento quadrado de uma foto: `x`/`y` deslocam o centro da imagem, em pixels do quadro. */
-export interface Crop { zoom: number; x: number; y: number }
+export interface Crop {
+  zoom: number;
+  x: number;
+  y: number;
+}
 
 export const CROP_MAX_ZOOM = 4;
 
@@ -17,7 +21,12 @@ export function clampCrop(c: Crop, width: number, height: number, frame: number)
 }
 
 /** pedaço da imagem original que está dentro do quadro */
-export function cropRect(c: Crop, width: number, height: number, frame: number): { sx: number; sy: number; side: number } {
+export function cropRect(
+  c: Crop,
+  width: number,
+  height: number,
+  frame: number,
+): { sx: number; sy: number; side: number } {
   const scale = cropScale(c.zoom, width, height, frame);
   const side = frame / scale;
   return { sx: width / 2 - c.x / scale - side / 2, sy: height / 2 - c.y / scale - side / 2, side };

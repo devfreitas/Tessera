@@ -7,22 +7,35 @@ const db = vi.hoisted(() => ({
   campaignMember: { findUnique: vi.fn() },
   campaign: { update: vi.fn() },
 }));
-vi.mock('../server/db', () => ({ prisma: db }));
-vi.mock('../server/auth', () => ({
-  authMiddleware: (req: Request, _res: Response, next: NextFunction) => { req.user = { id: 'u1' } as Request['user']; next(); },
+vi.mock('../server/core/db', () => ({ prisma: db }));
+vi.mock('../server/accounts/auth', () => ({
+  authMiddleware: (req: Request, _res: Response, next: NextFunction) => {
+    req.user = { id: 'u1' } as Request['user'];
+    next();
+  },
   joinRateLimit: (_req: Request, _res: Response, next: NextFunction) => next(),
 }));
-const { registerCampaignRoutes } = await import('../server/campaigns');
+const { registerCampaignRoutes } = await import('../server/campaigns/campaigns');
 
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';
 
 describe('parseAvatar', () => {
   it('aceita JPEG, PNG e WebP em data URL', () => {
-    for (const type of ['jpeg', 'png', 'webp']) expect(parseAvatar(`data:image/${type};base64,AAAA`)).toBe(`data:image/${type};base64,AAAA`);
+    for (const type of ['jpeg', 'png', 'webp'])
+      expect(parseAvatar(`data:image/${type};base64,AAAA`)).toBe(`data:image/${type};base64,AAAA`);
   });
   it('null remove a foto', () => expect(parseAvatar(null)).toBeNull());
   it('recusa outros formatos, endereços externos e valores ausentes', () => {
-    for (const bad of [undefined, '', 12, {}, 'https://exemplo.com/a.png', 'data:image/svg+xml;base64,AAAA', 'data:text/html;base64,AAAA', `${PNG}" onerror="x`]) {
+    for (const bad of [
+      undefined,
+      '',
+      12,
+      {},
+      'https://exemplo.com/a.png',
+      'data:image/svg+xml;base64,AAAA',
+      'data:text/html;base64,AAAA',
+      `${PNG}" onerror="x`,
+    ]) {
       expect(parseAvatar(bad)).toBeUndefined();
     }
   });
@@ -39,14 +52,21 @@ describe('rota da foto da campanha', () => {
     app.use(express.json({ limit: '200kb' }));
     registerCampaignRoutes(app);
     const server = app.listen(0);
-    await new Promise<void>(resolve => server.once('listening', () => resolve()));
+    await new Promise<void>((resolve) => server.once('listening', () => resolve()));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    close = () => { server.close(); };
+    close = () => {
+      server.close();
+    };
   });
   afterAll(() => close());
   beforeEach(() => vi.clearAllMocks());
 
-  const put = (body: unknown) => fetch(`${base}/api/campaigns/c1/avatar`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const put = (body: unknown) =>
+    fetch(`${base}/api/campaigns/c1/avatar`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
 
   it('o Mestre salva e remove a foto', async () => {
     db.campaignMember.findUnique.mockResolvedValue({ role: 'GM' });
@@ -71,8 +91,9 @@ describe('rota da foto da campanha', () => {
 
 describe('aviso de mudança no arquivo', () => {
   it('chega só a quem está conectado na mesa da campanha', async () => {
-    const { notifyArchive, rooms } = await import('../server/room');
-    const open = { readyState: 1, send: vi.fn() }, gone = { readyState: 3, send: vi.fn() };
+    const { notifyArchive, rooms } = await import('../server/table/room');
+    const open = { readyState: 1, send: vi.fn() },
+      gone = { readyState: 3, send: vi.fn() };
     rooms.set('c9', { clients: new Set([open, gone]) } as never);
     notifyArchive('c9');
     notifyArchive('outra');

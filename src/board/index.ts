@@ -1,20 +1,20 @@
-import './board.css';
-import './themes.css';
-import './chrome.css';
+import './styles/board.css';
+import './styles/themes.css';
+import './styles/layout.css';
 import { icons } from './dom';
-import { initChat } from './chat';
-import { initPresence } from './presence';
-import { initDiceUi } from './dice-ui';
-import { initHandouts } from './handouts';
-import { initInitiative } from './initiative';
-import { initMenu } from './menu';
+import { initChat } from './table/chat';
+import { initPresence } from './table/presence';
+import { initDiceUi } from './dice/dice-ui';
+import { initHandouts } from './documents/handouts';
+import { initInitiative } from './table/initiative';
+import { initMenu } from './map/menu';
 import { connect } from './net';
-import { initPanels } from './panels';
-import { initNotes } from './notes';
-import { initScenes } from './scenes';
-import { initSession } from './session';
-import { initTools } from './tools';
-import { buildGrid, initView } from './view';
+import { initPanels } from './ui/panels';
+import { initNotes } from './documents/notes';
+import { initScenes } from './map/scenes';
+import { initSession } from './table/session';
+import { initTools } from './map/tools';
+import { buildGrid, initView } from './map/view';
 
 /** Liga todos os módulos ao markup do tabuleiro (src/board/board.html já precisa estar no DOM) e conecta. */
 export function startBoard(): void {

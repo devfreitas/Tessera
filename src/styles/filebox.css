@@ -1,0 +1,76 @@
+/* Campo de escolher imagem: o mesmo na página Documentos e no tabuleiro. */
+.filebox {
+  --fb-acc: var(--t-ink, var(--acc, #c5a36a));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-height: 8.5rem;
+  padding: 1.1rem;
+  border: 1px dashed color-mix(in srgb, var(--fb-acc) 55%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--fb-acc) 6%, transparent);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.filebox:hover,
+.filebox.is-over {
+  border-color: var(--fb-acc);
+  background: color-mix(in srgb, var(--fb-acc) 13%, transparent);
+}
+.filebox.is-over {
+  border-style: solid;
+}
+.filebox:focus-within {
+  outline: 2px solid var(--fb-acc);
+  outline-offset: 2px;
+}
+/* o campo do navegador fica invisível, mas continua acessível pelo teclado */
+.filebox input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.filebox .filebox-icon {
+  display: inline-flex;
+  margin-bottom: 0.2rem;
+  color: var(--fb-acc);
+}
+.filebox .filebox-icon svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.filebox .filebox-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--txt, #f1ebe2);
+}
+.filebox .filebox-hint {
+  font-size: 0.8rem;
+  color: var(--muted, #a89f93);
+}
+.filebox img {
+  display: none;
+}
+.filebox.has-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 12rem;
+  margin-bottom: 0.35rem;
+  border-radius: 4px;
+  object-fit: contain;
+}
+.filebox.has-image .filebox-icon,
+.filebox.has-image .filebox-hint {
+  display: none;
+}

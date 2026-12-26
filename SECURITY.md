@@ -2,7 +2,7 @@
 
 ## Reportando uma vulnerabilidade
 
-**Não abra uma issue pública.** Use o recurso *Report a vulnerability* na aba **Security** deste repositório
+**Não abra uma issue pública.** Use o recurso _Report a vulnerability_ na aba **Security** deste repositório
 (GitHub Private Vulnerability Reporting). Inclua:
 
 - descrição e impacto;

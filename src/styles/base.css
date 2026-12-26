@@ -1,0 +1,122 @@
+/* Reset do Tailwind e estilos globais. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ts-danger-bg: rgba(217, 107, 94, 0.1);
+  --ts-success-bg: rgba(121, 184, 137, 0.1);
+  --ts-font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
+}
+
+/* Base visual isolada (não força display:flex para permitir grid no AuthScreen) */
+.tessera-portal {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--ts-bg);
+  color: var(--ts-text);
+  font-family: var(--ts-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tessera-portal *,
+.tessera-portal *::before,
+.tessera-portal *::after {
+  box-sizing: border-box;
+  border-color: rgba(197, 163, 106, 0.22);
+}
+
+/* Shell específico da Home em coluna */
+
+.tessera-portal main {
+  display: block !important;
+  width: 100% !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  flex: 1 0 auto !important;
+}
+
+.tessera-portal ::selection {
+  background: rgba(197, 163, 106, 0.28);
+  color: var(--ts-text);
+}
+
+/* Reset seguro dentro de .tessera-portal contra regras globais de board.css */
+.tessera-portal input {
+  background-color: var(--ts-bg);
+  border: 1px solid var(--ts-border);
+  color: var(--ts-text);
+  padding: 0.72rem 0.95rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  width: 100%;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+.tessera-portal input::placeholder {
+  color: #6b696e;
+}
+
+.tessera-portal input:hover:not(:disabled) {
+  border-color: #4a4952;
+}
+
+.tessera-portal input:focus {
+  outline: none;
+  border-color: var(--ts-gold);
+  box-shadow: 0 0 0 3px rgba(197, 163, 106, 0.14);
+}
+
+/* Botões do portal */
+
+/* Arte editorial atmosférica da tela de autenticação */
+
+/* Grade cartográfica sutil */
+
+/* Botão flutuante de retorno da Board alinhado à identidade TESSERA */
+.leave-game {
+  position: fixed;
+  top: 9px;
+  left: 12px;
+  z-index: 95;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #222329;
+  border: 1px solid #35343a;
+  color: #f0ece5;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.leave-game:hover {
+  border-color: #c5a36a;
+  background: #292a30;
+  color: #c5a36a;
+}
+
+/* Animações intencionais */
+
+/* Estética Editorial / Grimório TESSERA */
+.ts-grimoire-bg {
+  background-color: #11100f;
+  background-image:
+    radial-gradient(ellipse 80% 55% at 50% 14%, rgba(197, 163, 106, 0.085) 0%, transparent 65%),
+    radial-gradient(ellipse 95% 85% at 50% 100%, rgba(8, 7, 6, 0.92) 0%, transparent 72%);
+}
+
+/* Overrides Landing Editorial TESSERA */

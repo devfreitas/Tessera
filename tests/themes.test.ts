@@ -6,7 +6,7 @@ describe('temas de campanha', () => {
     expect(isThemeId(DEFAULT_THEME)).toBe(true);
   });
   it('ids são únicos e cabem no campo do banco (24)', () => {
-    const ids = THEMES.map(t => t.id);
+    const ids = THEMES.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id.length).toBeLessThanOrEqual(24);
   });
@@ -14,7 +14,7 @@ describe('temas de campanha', () => {
     for (const v of ['', 'neon', null, undefined, 42, '__proto__']) expect(isThemeId(v)).toBe(false);
   });
   it('todo tema tem CSS correspondente em themes.css', async () => {
-    const css = (await import('node:fs')).readFileSync('src/board/themes.css', 'utf8');
-    for (const t of THEMES) if (t.id !== 'classic') expect(css).toContain(`[data-theme="${t.id}"]`);
+    const css = (await import('node:fs')).readFileSync('src/board/styles/themes.css', 'utf8');
+    for (const t of THEMES) if (t.id !== 'classic') expect(css).toMatch(new RegExp(`\\[data-theme=['"]${t.id}['"]\\]`));
   });
 });

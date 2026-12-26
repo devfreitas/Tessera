@@ -1,13 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
-import { allowMessage, canSee } from '../server/net';
-import type { Client, Room } from '../server/room';
+import { allowMessage, canSee } from '../server/table/net';
+import type { Client, Room } from '../server/table/room';
 import { COLS } from '../src/shared/constants';
 import type { Token } from '../src/shared/types';
 
-const client = (over: Partial<Client> = {}) => ({ close: vi.fn(), role: 'PLAYER', pidHash: 'me', ...over }) as unknown as Client;
+const client = (over: Partial<Client> = {}) =>
+  ({ close: vi.fn(), role: 'PLAYER', pidHash: 'me', ...over }) as unknown as Client;
 
-const token = (over: Partial<Token> = {}): Token =>
-  ({ id: 't', name: 'T', color: '#ffffff', col: 2, row: 2, size: 1, owner: 'other', ownerName: null, ...over });
+const token = (over: Partial<Token> = {}): Token => ({
+  id: 't',
+  name: 'T',
+  color: '#ffffff',
+  col: 2,
+  row: 2,
+  size: 1,
+  owner: 'other',
+  ownerName: null,
+  ...over,
+});
 
 const room = (fog: number[] = []): Room =>
   ({ scenes: [{ id: 's', name: 'S', fog, tokens: [] }], current: 's' }) as unknown as Room;
@@ -30,7 +40,7 @@ describe('canSee', () => {
   });
   it('peão grande só some se todas as células estiverem sob neblina', () => {
     const t = token({ size: 2 });
-    const full = [2, 3].flatMap(r => [2, 3].map(c => r * COLS + c));
+    const full = [2, 3].flatMap((r) => [2, 3].map((c) => r * COLS + c));
     expect(canSee(room(full), client(), t)).toBe(false);
     expect(canSee(room(full.slice(1)), client(), t)).toBe(true);
   });
@@ -41,7 +51,7 @@ describe('allowMessage', () => {
     const ws = client();
     const ok = Array.from({ length: 70 }, () => allowMessage(ws, 1000));
     expect(ok.filter(Boolean)).toHaveLength(60);
-    expect(allowMessage(ws, 2500)).toBe(true);   // nova janela
+    expect(allowMessage(ws, 2500)).toBe(true); // nova janela
   });
   it('desconecta quem estoura o limite em janelas seguidas', () => {
     const ws = client();
